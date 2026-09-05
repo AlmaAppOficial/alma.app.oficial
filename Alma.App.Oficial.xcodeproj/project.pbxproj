@@ -134,6 +134,8 @@
 		98F3617FB74D000000000000 /* Corpo/QuebraDeJejumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E655D2B964BFD012753CB9B8 /* Corpo/QuebraDeJejumView.swift */; };
 		8FA6E4543761000000000000 /* Corpo/JejumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 632187A48393692BF1808F8F /* Corpo/JejumView.swift */; };
 		6E86FA43B51C000000000000 /* Corpo/JejumStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37FD5B6B084F725FE13F6B62 /* Corpo/JejumStore.swift */; };
+		A1D0000000000000000T0004 /* Corpo/TreinoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000T0003 /* Corpo/TreinoStore.swift */; };
+		A1D0000000000000000T0002 /* Corpo/TreinoEmCurso.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000T0001 /* Corpo/TreinoEmCurso.swift */; };
 		B374745077D9000000000000 /* Corpo/QuebraDeJejum.swift in Sources */ = {isa = PBXBuildFile; fileRef = A24655EE7855E4356362D2FF /* Corpo/QuebraDeJejum.swift */; };
 		92C5FE6D3CA3000000000000 /* Corpo/JejumConteudo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 096B054603D5CB837C33C21D /* Corpo/JejumConteudo.swift */; };
 		A794EAB2133B000000000000 /* Corpo/Jejum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 004A1B381381B79242047733 /* Corpo/Jejum.swift */; };
@@ -345,6 +347,8 @@
 		E655D2B964BFD012753CB9B8 /* Corpo/QuebraDeJejumView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/QuebraDeJejumView.swift"; sourceTree = "<group>"; };
 		632187A48393692BF1808F8F /* Corpo/JejumView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/JejumView.swift"; sourceTree = "<group>"; };
 		37FD5B6B084F725FE13F6B62 /* Corpo/JejumStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/JejumStore.swift"; sourceTree = "<group>"; };
+		A1D0000000000000000T0003 /* Corpo/TreinoStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/TreinoStore.swift"; sourceTree = "<group>"; };
+		A1D0000000000000000T0001 /* Corpo/TreinoEmCurso.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/TreinoEmCurso.swift"; sourceTree = "<group>"; };
 		A24655EE7855E4356362D2FF /* Corpo/QuebraDeJejum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/QuebraDeJejum.swift"; sourceTree = "<group>"; };
 		096B054603D5CB837C33C21D /* Corpo/JejumConteudo.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/JejumConteudo.swift"; sourceTree = "<group>"; };
 		004A1B381381B79242047733 /* Corpo/Jejum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/Jejum.swift"; sourceTree = "<group>"; };
@@ -721,6 +725,8 @@
 				E655D2B964BFD012753CB9B8 /* Corpo/QuebraDeJejumView.swift */,
 				632187A48393692BF1808F8F /* Corpo/JejumView.swift */,
 				37FD5B6B084F725FE13F6B62 /* Corpo/JejumStore.swift */,
+				A1D0000000000000000T0003 /* Corpo/TreinoStore.swift */,
+				A1D0000000000000000T0001 /* Corpo/TreinoEmCurso.swift */,
 				A24655EE7855E4356362D2FF /* Corpo/QuebraDeJejum.swift */,
 				096B054603D5CB837C33C21D /* Corpo/JejumConteudo.swift */,
 				004A1B381381B79242047733 /* Corpo/Jejum.swift */,
@@ -1292,6 +1298,8 @@
 				98F3617FB74D000000000000 /* Corpo/QuebraDeJejumView.swift in Sources */,
 				8FA6E4543761000000000000 /* Corpo/JejumView.swift in Sources */,
 				6E86FA43B51C000000000000 /* Corpo/JejumStore.swift in Sources */,
+				A1D0000000000000000T0004 /* Corpo/TreinoStore.swift in Sources */,
+				A1D0000000000000000T0002 /* Corpo/TreinoEmCurso.swift in Sources */,
 				B374745077D9000000000000 /* Corpo/QuebraDeJejum.swift in Sources */,
 				92C5FE6D3CA3000000000000 /* Corpo/JejumConteudo.swift in Sources */,
 				A794EAB2133B000000000000 /* Corpo/Jejum.swift in Sources */,

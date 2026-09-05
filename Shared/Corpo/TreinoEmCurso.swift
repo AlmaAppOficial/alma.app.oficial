@@ -1,0 +1,293 @@
+//
+//  TreinoEmCurso.swift
+//  Corpo & Alma
+//
+//  O treino que está acontecendo AGORA, como dado. Porte 1:1 de
+//  `corpo/data/TreinoEmCurso.kt` (Android) — mesmos nomes, mesmas regras.
+//
+//  ═══════════════════════════════════════════════════════════════════════════
+//  O DEFEITO QUE ISTO FECHA (2026-09-05)
+//
+//  Até aqui a sessão de treino vivia inteira em `@State` privado da
+//  `WorkoutSessionView` (`currentIndex`, `currentSet`, `phase`, `restSeconds`,
+//  `inicio`, `sessaoId`…). Nada disso era persistido: o app ia para segundo
+//  plano numa ligação longa, o sistema o encerrava, e a pessoa voltava para a
+//  lista de treinos como se nunca tivesse começado. Ficavam só as séries já
+//  gravadas em `registroDeSeries`.
+//
+//  O jejum nunca teve esse problema porque nasceu como dado de processo
+//  (`JejumStore`: singleton + `@Published` + `UserDefaults`). O treino passa a
+//  ser igual. Este arquivo DECIDE (funções puras); `TreinoStore.swift` LEMBRA.
+//
+//  ═══════════════════════════════════════════════════════════════════════════
+//  RELÓGIO DE PAREDE, COMO NO JEJUM
+//
+//  `comecouEm` e `descansoTerminaEm` são instantes. O descanso NÃO é guardado
+//  como "faltam 37 s": um contador desses, restaurado dez minutos depois,
+//  contaria 37 s de novo. Guarda-se QUANDO ele termina; o restante é derivado.
+//
+//  ═══════════════════════════════════════════════════════════════════════════
+//  O QUE VIAJA COM A SESSÃO — E POR QUE É UMA CÓPIA
+//
+//  `exercicios` é a lista já vestida com o padrão da pessoa (`AppModel.comPadrao`),
+//  congelada no início: mudar o padrão no meio do treino não mexe na sessão de
+//  hoje; um treino da pessoa apagado enquanto a sessão dormia ainda restaura;
+//  e é exatamente o payload que o relógio vai receber (slug, nome, séries, reps).
+//
+//  Identidade do exercício é o **slug** (`slugDeExercicio`), nunca `Exercise.id`
+//  (UUID por instância) nem `Workout.id` (idem). É a mesma chave de
+//  `SerieRegistrada` e `PadraoDoExercicio`.
+//
+//  ═══════════════════════════════════════════════════════════════════════════
+//  ⚠️ O JSON ESTÁ NO DISCO DE QUEM USA O APP — E É O MESMO DO ANDROID
+//
+//  Chave `treinoEmCurso`, nomes de campo idênticos ao Kotlin, e datas em
+//  **milissegundos de época** (`Int64`) nos dois lados — a divergência que o
+//  jejum declarou (`JejumStore.kt:57-62`) não foi repetida aqui. Um `Date` no
+//  modelo entraria pelo `JSONEncoder` padrão como segundos desde 2001 e quebraria
+//  isso em silêncio; por isso os instantes são `Int64` no tipo.
+//
+//  Campo novo é **opcional com default** na decodificação (`decodeIfPresent`).
+//  Um campo obrigatório novo faria `try? decode` devolver `nil` para o JSON da
+//  versão anterior — e a sessão da pessoa sumiria sem erro (o modo de falha
+//  documentado em `Models.swift` para `customWorkouts`). `_scripts/testes_treino_store.swift`
+//  carrega o formato v1 e prova que ele abre.
+//
+
+import Foundation
+
+/// Um exercício como a sessão o vê: identidade estável + o alvo do dia.
+public struct ExercicioDaSessao: Codable, Equatable {
+    public var slug: String
+    public var nome: String
+    /// Séries-alvo (do catálogo ou do padrão da pessoa), ≥ 1.
+    public var series: Int
+    /// Texto do catálogo/padrão: "12 reps", "30 s", "8-12".
+    public var reps: String
+
+    public init(slug: String, nome: String, series: Int, reps: String) {
+        self.slug = slug
+        self.nome = nome
+        self.series = max(1, series)
+        self.reps = reps
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let nome = try c.decode(String.self, forKey: .nome)
+        let slug = try c.decodeIfPresent(String.self, forKey: .slug) ?? ""
+        self.nome = nome
+        self.slug = slug.isEmpty ? slugDeExercicio(nome) : slug
+        self.series = max(1, try c.decodeIfPresent(Int.self, forKey: .series) ?? 1)
+        self.reps = try c.decodeIfPresent(String.self, forKey: .reps) ?? ""
+    }
+}
+
+extension ExercicioDaSessao {
+    static func de(_ ex: Exercise) -> ExercicioDaSessao {
+        ExercicioDaSessao(slug: slugDeExercicio(ex.name), nome: ex.name,
+                          series: ex.sets, reps: ex.reps)
+    }
+}
+
+/// As três fases da sessão. Espelha `FaseDaSessao` do Android e o antigo
+/// `WorkoutSessionView.Phase`. Os `rawValue` vão para o disco.
+public enum FaseDaSessao: String, Codable {
+    case exercitando = "EXERCITANDO"
+    case descansando = "DESCANSANDO"
+    case concluida   = "CONCLUIDA"
+}
+
+/// O treino em curso num instante. Imutável; cada transição devolve uma cópia.
+public struct TreinoEmCurso: Codable, Equatable {
+    /// Agrupa as séries desta sessão em `SerieRegistrada.sessao`.
+    public var sessaoId: String
+    /// Identificador do treino para reencontrar o `Workout` ao restaurar. No
+    /// iOS `Workout.id` é UUID por instância — então aqui vai o **nome** do
+    /// treino como chave de busca (`treinoNome`), e `treinoId` é o `hashValue`
+    /// estável do nome, só para o campo existir com o mesmo nome do Android.
+    public var treinoId: Int
+    public var treinoNome: String
+    public var exercicios: [ExercicioDaSessao]
+    /// ms de época.
+    public var comecouEm: Int64
+    public var indice: Int
+    public var serie: Int
+    public var fase: FaseDaSessao
+    public var concluidos: Int
+    /// ms de época em que o descanso acaba; `nil` fora do descanso.
+    public var descansoTerminaEm: Int64?
+    public var seriesAnotadas: Int
+    /// O `workoutDays` da conclusão já foi gravado? Segura a gravação dupla.
+    public var logRegistrado: Bool
+
+    public static let segundosDeDescanso = 60
+
+    public init(sessaoId: String, treinoId: Int, treinoNome: String,
+                exercicios: [ExercicioDaSessao], comecouEm: Int64,
+                indice: Int = 0, serie: Int = 1, fase: FaseDaSessao = .exercitando,
+                concluidos: Int = 0, descansoTerminaEm: Int64? = nil,
+                seriesAnotadas: Int = 0, logRegistrado: Bool = false) {
+        self.sessaoId = sessaoId
+        self.treinoId = treinoId
+        self.treinoNome = treinoNome
+        self.exercicios = exercicios
+        self.comecouEm = comecouEm
+        self.indice = indice
+        self.serie = serie
+        self.fase = fase
+        self.concluidos = concluidos
+        self.descansoTerminaEm = descansoTerminaEm
+        self.seriesAnotadas = seriesAnotadas
+        self.logRegistrado = logRegistrado
+    }
+
+    /// Tolerante: só `sessaoId` e uma lista não vazia de exercícios são
+    /// obrigatórios. Todo o resto tem default. Ver o aviso do cabeçalho.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let sessaoId = try c.decode(String.self, forKey: .sessaoId)
+        guard !sessaoId.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .sessaoId, in: c,
+                                                   debugDescription: "sessaoId vazio")
+        }
+        let exercicios = try c.decode([Tolerante<ExercicioDaSessao>].self, forKey: .exercicios)
+            .compactMap(\.valor)
+        guard !exercicios.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .exercicios, in: c,
+                                                   debugDescription: "sem exercícios")
+        }
+        self.sessaoId = sessaoId
+        self.exercicios = exercicios
+        self.treinoNome = try c.decodeIfPresent(String.self, forKey: .treinoNome) ?? ""
+        self.treinoId = try c.decodeIfPresent(Int.self, forKey: .treinoId) ?? 0
+        self.comecouEm = try c.decodeIfPresent(Int64.self, forKey: .comecouEm)
+            ?? Int64(Date().timeIntervalSince1970 * 1000)
+        self.indice = min(max(0, try c.decodeIfPresent(Int.self, forKey: .indice) ?? 0),
+                          exercicios.count - 1)
+        self.serie = max(1, try c.decodeIfPresent(Int.self, forKey: .serie) ?? 1)
+        self.fase = FaseDaSessao(rawValue: try c.decodeIfPresent(String.self, forKey: .fase) ?? "")
+            ?? .exercitando
+        self.concluidos = try c.decodeIfPresent(Int.self, forKey: .concluidos) ?? 0
+        self.descansoTerminaEm = try c.decodeIfPresent(Int64.self, forKey: .descansoTerminaEm)
+        self.seriesAnotadas = try c.decodeIfPresent(Int.self, forKey: .seriesAnotadas) ?? 0
+        self.logRegistrado = try c.decodeIfPresent(Bool.self, forKey: .logRegistrado) ?? false
+    }
+
+    // MARK: Derivados
+
+    public var total: Int { exercicios.count }
+    public var exercicioAtual: ExercicioDaSessao? {
+        indice < exercicios.count ? exercicios[indice] : nil
+    }
+    public var concluido: Bool { fase == .concluida }
+
+    /// Segundos de descanso que faltam, derivados do relógio — nunca de um
+    /// contador guardado. Zero fora do descanso ou quando o instante já passou.
+    public func segundosDeDescansoRestantes(agora: Int64) -> Int {
+        guard fase == .descansando, let fim = descansoTerminaEm else { return 0 }
+        return max(0, Int((fim - agora + 999) / 1000))
+    }
+
+    /// O estado como a tela deve desenhá-lo AGORA: um descanso que venceu
+    /// enquanto o app dormia vira `.exercitando` na hora. Idempotente.
+    public func sincronizado(agora: Int64) -> TreinoEmCurso {
+        guard fase == .descansando else { return self }
+        if segundosDeDescansoRestantes(agora: agora) <= 0 { return pulandoDescanso() }
+        return self
+    }
+
+    // MARK: Transições (a mesma máquina de `SessaoDeTreino.kt` e do antigo
+    // `completeSerie`/`advanceExercise` da View)
+
+    /// Se ainda há série no mesmo exercício, avança a série e entra em descanso.
+    /// Se era a última, zera a série e avança o exercício contando-o como feito.
+    public func completandoSerie(agora: Int64) -> TreinoEmCurso {
+        guard let ex = exercicioAtual else { return self }
+        var n = self
+        if serie < ex.series {
+            n.serie = serie + 1
+            n.fase = .descansando
+            n.descansoTerminaEm = agora + Int64(Self.segundosDeDescanso) * 1000
+            return n
+        }
+        n.serie = 1
+        return n.avancando(concluiu: true)
+    }
+
+    /// Pular NÃO conta como concluído — senão o resumo diria "8 de 8" para
+    /// quem pulou os oito.
+    public func pulandoExercicio() -> TreinoEmCurso { avancando(concluiu: false) }
+
+    public func pulandoDescanso() -> TreinoEmCurso {
+        var n = self
+        n.fase = .exercitando
+        n.descansoTerminaEm = nil
+        return n
+    }
+
+    public func comSerieAnotada() -> TreinoEmCurso {
+        var n = self; n.seriesAnotadas += 1; return n
+    }
+
+    public func comLogRegistrado() -> TreinoEmCurso {
+        var n = self; n.logRegistrado = true; return n
+    }
+
+    private func avancando(concluiu: Bool) -> TreinoEmCurso {
+        var n = self
+        if concluiu { n.concluidos += 1 }
+        n.descansoTerminaEm = nil
+        n.serie = 1
+        let proximo = indice + 1
+        if proximo >= total {
+            n.fase = .concluida
+        } else {
+            n.indice = proximo
+            n.fase = .exercitando
+        }
+        return n
+    }
+
+    /// Duração MEDIDA, em minutos, piso 1 — o número que o iOS teve de
+    /// consertar em 03/08 por mostrar a duração do template.
+    public func duracaoRealMin(agora: Int64) -> Int {
+        max(1, Int((agora - comecouEm) / 60_000))
+    }
+
+    public func duracaoRealTexto(agora: Int64) -> String {
+        let m = duracaoRealMin(agora: agora)
+        return m == 1 ? "1 min" : "\(m) min"
+    }
+
+    // MARK: Fábrica
+
+    /// Uma sessão nova para `workout`, com os exercícios já vestidos com o
+    /// padrão da pessoa. `sessaoId` e `agora` entram como parâmetro para o
+    /// harness poder fixá-los.
+    static func comecando(nomeDoTreino: String, exerciciosVestidos: [Exercise],
+                          agora: Int64, sessaoId: String) -> TreinoEmCurso {
+        TreinoEmCurso(sessaoId: sessaoId,
+                      treinoId: idEstavel(nomeDoTreino),
+                      treinoNome: nomeDoTreino,
+                      exercicios: exerciciosVestidos.map(ExercicioDaSessao.de),
+                      comecouEm: agora)
+    }
+
+    /// `hashValue` do Swift é aleatório por processo — não serve para disco.
+    /// FNV-1a de 32 bits sobre o UTF-8 do nome, sempre positivo.
+    public static func idEstavel(_ nome: String) -> Int {
+        var h: UInt32 = 2_166_136_261
+        for b in nome.utf8 { h = (h ^ UInt32(b)) &* 16_777_619 }
+        return Int(h & 0x7FFF_FFFF)
+    }
+
+    public static func agoraMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+}
+
+/// Decodifica item a item sem derrubar a lista — a mesma `Tolerante<T>` de
+/// `RegistroDeSeries.swift`, repetida aqui porque é `private` lá.
+private struct Tolerante<T: Decodable>: Decodable {
+    let valor: T?
+    init(from decoder: Decoder) throws { valor = try? T(from: decoder) }
+}

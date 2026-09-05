@@ -17,12 +17,44 @@
 //  A decisão "há algo a gravar?" e a escrita moram no `AppModel`
 //  (`registrarSerie`) e em `RegistroDeSeries.swift` — a View só digita.
 //
+//  [2026-09-05] A SESSÃO NÃO MORA MAIS AQUI. Até 03/09 `currentIndex`,
+//  `currentSet`, `phase`, `restSeconds`, `inicio`, `sessaoId` e `concluidos`
+//  eram `@State` privados desta View — e morriam com ela. Uma ligação longa,
+//  o sistema encerrando o app em segundo plano, e a pessoa voltava para a lista
+//  como se nunca tivesse começado. Agora a sessão é dado de processo, no
+//  `TreinoStore` (singleton + `@Published` + `UserDefaults`), no molde do
+//  `JejumStore`. Esta View DESENHA o que o store diz e chama as transições
+//  dele. O que continua em `@State` é só o que está nos campos de texto.
+//
 //  [2026-09-07] O descanso deixou de ser CONTADO e passou a ser LIDO do
 //  relógio. O defeito relatado — "travei o telefone e o contador ficou parado"
 //  — era um `Timer` decrementando `restSeconds`, que o iOS suspende junto com
 //  o app. A decisão inteira mudou para `DescansoDoTreino.swift`, onde ela é
 //  pura, testável e reprovável por mutação; o que sobrou aqui é encanamento.
 //  Leia aquele cabeçalho antes de mexer em qualquer coisa abaixo.
+//
+//  ═══════════════════════════════════════════════════════════════════════════
+//  COMO AS DUAS MUDANÇAS ACIMA FORAM CASADAS (2026-09-07, resolução de merge)
+//
+//  Elas nasceram em branches paralelos e reescreveram esta View ao mesmo tempo.
+//  A resolução foi decidida pelo Assis e é DIRECIONAL, não um meio-termo:
+//
+//    · a SESSÃO vem do `TreinoStore` (05/09). Não há `@State` de sessão aqui,
+//      e por isso não existe segunda cópia para divergir do disco — que é a
+//      pré-condição de qualquer botão fora do app;
+//    · o DESCANSO continua sendo o de 07/09: `DescansoEmCurso` para o
+//      mostrador (o `ceil`, o teto contra relógio atrasado, a fração do anel),
+//      o gancho de `scenePhase`, e o AVISO LOCAL de fim de descanso.
+//
+//  O que foi DESCARTADO do lado de 05/09, de propósito: o `Timer` de 1 s com
+//  `agoraMs` próprio. Ele não contava (lia o relógio, como deve ser), mas não
+//  tinha o gancho de `scenePhase` nem agendava aviso — e o aviso é o que faz o
+//  descanso valer com o telefone no bolso. O conserto de 07/09 tem prova por
+//  SIGSTOP com controle positivo (o código antigo congelou em 5 de 8 no mesmo
+//  processo); perdê-lo num merge seria desfazer a prova junto com o código.
+//
+//  O `DescansoEmCurso` desta tela é RECONSTRUÍDO do `descansoTerminaEm` do
+//  store — não é um segundo estado. Ver `descanso` abaixo.
 //
 import SwiftUI
 import UserNotifications
@@ -35,20 +67,16 @@ struct WorkoutSessionView: View {
     /// e por isso o app voltava exibindo o número congelado da suspensão.
     @Environment(\.scenePhase) private var scenePhase
 
+    @ObservedObject private var sessao = TreinoStore.shared
+
     let workout: Workout
 
-    @State private var currentIndex = 0
-    @State private var currentSet   = 1
-    @State private var phase: Phase = .exercising
-
-    /// O descanso que está correndo, representado pelo instante em que ACABA.
-    /// `nil` fora da fase de descanso. Ver `DescansoDoTreino.swift`.
-    @State private var descanso: DescansoEmCurso? = nil
     /// A hora que a tela está desenhando. Só existe para forçar o redesenho —
-    /// nenhum número sai dela, todos saem de `descanso` + esta data. Se este
-    /// campo parar de ser atualizado (app suspenso), a tela para de se
-    /// redesenhar e nada mais acontece: ao voltar, uma leitura do relógio põe
-    /// tudo no lugar. É a diferença entre um mostrador parado e um tempo perdido.
+    /// nenhum número sai dela, todos saem do `descansoTerminaEm` do store mais
+    /// esta data. Se este campo parar de ser atualizado (app suspenso), a tela
+    /// para de se redesenhar e nada mais acontece: ao voltar, uma leitura do
+    /// relógio põe tudo no lugar. É a diferença entre um mostrador parado e um
+    /// tempo perdido.
     @State private var agora = Date()
 
     /// Meio segundo, não um segundo: com um segundo cheio o mostrador e o
@@ -56,41 +84,68 @@ struct WorkoutSessionView: View {
     /// Este publisher NÃO conta nada — ele só diz "olhe o relógio de novo".
     private let batida = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
-    /// [2026-08-03] Quando a sessão realmente começou. O resumo mostrava
-    /// `workout.durationMin` — a duração PLANEJADA no template — como se fosse
-    /// o que a pessoa fez: "45 minutos" para quem pulou tudo em 4 (revisão
-    /// independente, A17).
-    @State private var inicio = Date()
-    /// Quantos exercícios foram efetivamente concluídos (não pulados).
-    @State private var concluidos = 0
-
     // ── Registro de séries ────────────────────────────────────────────────
-    /// Agrupa as séries desta abertura da tela. Uma por sessão.
-    @State private var sessaoId = UUID()
     /// O que está nos campos. Sobrevivem entre séries do MESMO exercício
     /// (pré-preenchimento visível) e zeram ao trocar de exercício.
     @State private var textoReps  = ""
     @State private var textoCarga = ""
     /// Peso corporal: o campo de carga só aparece depois de "+ peso extra".
     @State private var mostrarCarga = false
-    /// Quantas séries desta sessão foram de fato gravadas (para o resumo).
-    @State private var seriesAnotadas = 0
     @FocusState private var campoFocado: CampoDaSerie?
 
-    enum Phase { case exercising, resting, done }
     enum CampoDaSerie: Hashable { case reps, carga }
 
-    /// [2026-09-03] Vestido com o PADRÃO da pessoa (`PadraoDoExercicio.swift`):
-    /// quem definiu "3 séries" faz três, não as quatro do catálogo. É aqui que
-    /// o padrão entra na sessão — `completeSerie` compara `currentSet` com
-    /// `ex.sets`, então basta este ponto para o laço inteiro obedecer.
-    private var currentExercise: Exercise? {
-        guard currentIndex < workout.exercises.count else { return nil }
-        return model.comPadrao(workout.exercises[currentIndex])
+    // MARK: - Leituras do store
+
+    /// A sessão DESTE treino. `nil` no quadro entre a entrada e o `iniciar`.
+    private var emCurso: TreinoEmCurso? {
+        guard let s = sessao.emCurso, s.treinoNome == workout.name else { return nil }
+        return s
     }
-    private var nextPreview: Exercise? {
-        let i = currentIndex + 1
-        return i < workout.exercises.count ? model.comPadrao(workout.exercises[i]) : nil
+    private var currentIndex: Int { emCurso?.indice ?? 0 }
+    private var currentSet: Int { emCurso?.serie ?? 1 }
+    private var concluidos: Int { emCurso?.concluidos ?? 0 }
+    private var seriesAnotadas: Int { emCurso?.seriesAnotadas ?? 0 }
+    private var sessaoId: UUID { UUID(uuidString: emCurso?.sessaoId ?? "") ?? UUID() }
+
+    /// O "agora" da tela em ms de época — a MESMA data de `agora`, convertida.
+    /// Duas fontes de tempo na mesma View seria o começo de duas verdades.
+    private var agoraMs: Int64 { Int64(agora.timeIntervalSince1970 * 1000) }
+
+    /// O descanso como `DescansoDoTreino.swift` o representa, RECONSTRUÍDO do
+    /// store. Não é estado: é uma leitura do `descansoTerminaEm` persistido.
+    ///
+    /// Existe para que o mostrador continue usando as decisões provadas de
+    /// 07/09 — `ceil` no número, teto contra relógio atrasado, fração do anel —
+    /// em vez de uma segunda conta escrita à mão aqui. A duração vem de
+    /// `TreinoEmCurso.segundosDeDescanso`, que é a mesma constante que o store
+    /// usou para calcular o instante de término, então a reconstrução é exata.
+    private var descanso: DescansoEmCurso? {
+        guard let s = emCurso, s.fase == .descansando, let fimMs = s.descansoTerminaEm else { return nil }
+        let duracao = TimeInterval(TreinoEmCurso.segundosDeDescanso)
+        let fim = Date(timeIntervalSince1970: TimeInterval(fimMs) / 1000)
+        return DescansoEmCurso(comecouEm: fim.addingTimeInterval(-duracao), duracao: duracao)
+    }
+
+    /// [2026-09-03] Vestido com o PADRÃO da pessoa (`PadraoDoExercicio.swift`).
+    /// [2026-09-05] O ALVO (séries/reps) vem do snapshot congelado no store —
+    /// mudar o padrão no meio do treino não mexe na sessão de hoje. O `Exercise`
+    /// completo (instruções, músculo, símbolo) é reencontrado pelo SLUG, só
+    /// para decorar. Sem ele (treino da pessoa apagado enquanto a sessão dormia),
+    /// desenha-se o mínimo.
+    private var currentExercise: Exercise? {
+        guard let alvo = emCurso?.exercicioAtual else { return nil }
+        return exercicioCompleto(para: alvo)
+    }
+    private func exercicioCompleto(para alvo: ExercicioDaSessao) -> Exercise {
+        if let ex = workout.exercises.first(where: { slugDeExercicio($0.name) == alvo.slug }) {
+            return Exercise(name: ex.name, sets: alvo.series, reps: alvo.reps,
+                            equipment: ex.equipment, muscle: ex.muscle,
+                            symbol: ex.symbol, instructions: ex.instructions)
+        }
+        return Exercise(name: alvo.nome, sets: alvo.series, reps: alvo.reps,
+                        equipment: .corporal, muscle: "", symbol: "figure.strengthtraining.traditional",
+                        instructions: [])
     }
 
     // MARK: - Body
@@ -98,16 +153,18 @@ struct WorkoutSessionView: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            switch phase {
-            case .exercising: exerciseView
-            case .resting:    restView
-            case .done:       completionView
+            switch emCurso?.fase {
+            case .descansando: restView
+            case .concluida:   completionView
+            case .exercitando, .none: exerciseView
             }
         }
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Sair") { encerrarDescanso(); dismiss() }
+                // Sair no meio: a sessão acaba. Não há "retomar" um treino
+                // abandonado de propósito — quem saiu, saiu.
+                Button("Sair") { encerrarESair() }
                     .foregroundStyle(Theme.coral)
             }
             // Teclado numérico não tem "return": este OK é a saída.
@@ -117,14 +174,17 @@ struct WorkoutSessionView: View {
                     .font(.headline)
             }
         }
-        .onAppear { prePreencherDoPadrao() }
+        .onAppear { garantirSessao(); prePreencherDoPadrao(); sincronizarAvisoComAFase() }
         // Sair da tela cancela o aviso: um "Descanso terminado" chegando meia
         // hora depois, para quem já fechou o treino, é aviso órfão — o mesmo
         // defeito que os `addiction_*` tinham (ver `GradeDeLembretes`).
-        .onDisappear { encerrarDescanso() }
+        //
+        // ⚠️ Cancela o AVISO, não a sessão: a sessão sobrevive de propósito
+        // (é o conserto de 05/09). Quem quis mesmo parar aperta "Sair".
+        .onDisappear { cancelarAvisoDeFimDeDescanso() }
         // Só redesenha; não conta. Ver o comentário de `batida`.
         .onReceive(batida) { instante in
-            guard phase == .resting else { return }
+            guard emCurso?.fase == .descansando else { return }
             agora = instante
             conferirDescansoContraORelogio()
         }
@@ -136,6 +196,15 @@ struct WorkoutSessionView: View {
             agora = Date()
             conferirDescansoContraORelogio()
         }
+        .onChange(of: emCurso?.fase) { fase in
+            sincronizarAvisoComAFase()
+            // O registro da conclusão acontece UMA vez, e a trava mora no
+            // store, persistida: rotação, restauração depois de kill, nada
+            // grava o dia duas vezes.
+            if fase == .concluida, sessao.marcarLogRegistrado() {
+                registrarTreinoConcluido()
+            }
+        }
     }
 
     // MARK: - O relógio manda
@@ -143,11 +212,32 @@ struct WorkoutSessionView: View {
     /// Pergunta ao relógio se o descanso acabou e age. Chamada na batida de
     /// desenho e na volta do segundo plano — os dois caminhos passam pela mesma
     /// decisão, que mora em `DescansoEmCurso.acabou(agora:)`.
+    ///
+    /// Quem MUDA a fase é o store (`sincronizar`), não esta View: a tela não
+    /// tem estado de sessão para mudar. Aqui só se pergunta e se repassa.
     private func conferirDescansoContraORelogio() {
-        guard phase == .resting, let d = descanso else { return }
-        guard d.acabou(agora: agora) else { return }
-        encerrarDescanso()
-        phase = .exercising
+        guard let d = descanso, d.acabou(agora: agora) else { return }
+        sessao.sincronizar(agora: agoraMs)
+    }
+
+    /// Garante que há sessão para ESTE treino. Se o store já tem uma
+    /// (restauração depois de o processo morrer, ou só o reaparecimento da
+    /// View), sincroniza o descanso pelo relógio. Se não tem, ou é de outro
+    /// treino, começa uma — com os exercícios já vestidos com o padrão.
+    private func garantirSessao() {
+        if let s = sessao.emCurso, s.treinoNome == workout.name {
+            sessao.sincronizar()
+            if s.fase == .concluida, sessao.marcarLogRegistrado() { registrarTreinoConcluido() }
+        } else {
+            sessao.iniciar(nomeDoTreino: workout.name,
+                           exerciciosVestidos: workout.exercises.map { model.comPadrao($0) })
+        }
+    }
+
+    private func encerrarESair() {
+        cancelarAvisoDeFimDeDescanso()
+        sessao.encerrar()
+        dismiss()
     }
 
     /// [2026-09-03] O padrão da pessoa já vem NOS CAMPOS — era o pedido: "na
@@ -158,8 +248,8 @@ struct WorkoutSessionView: View {
     /// Fugir do padrão hoje NÃO altera o padrão — o que for digitado aqui vai
     /// para o registro do dia, e só. Quem muda o padrão é o editor, de propósito.
     private func prePreencherDoPadrao() {
-        guard currentIndex < workout.exercises.count else { return }
-        let padrao = model.padrao(de: workout.exercises[currentIndex])
+        guard let alvo = sessao.emCurso?.exercicioAtual else { return }
+        let padrao = model.padroes.padrao(slug: alvo.slug)
         textoReps  = RegrasDePadrao.repsPrePreenchidas(padrao)
         textoCarga = RegrasDePadrao.cargaPrePreenchida(padrao)
         // Peso corporal com carga-alvo definida: o campo já nasce aberto, senão
@@ -241,7 +331,7 @@ struct WorkoutSessionView: View {
 
                     // Pular NÃO conta como exercício feito — senão o resumo
                     // diria "8 de 8" para quem pulou os oito.
-                    Button { advanceExercise(concluiu: false) } label: {
+                    Button { pularExercicio() } label: {
                         Text(currentIndex + 1 < workout.exercises.count ? "Pular exercício" : "Finalizar treino")
                             .font(.subheadline)
                             .foregroundStyle(Theme.inkSoft)
@@ -283,12 +373,18 @@ struct WorkoutSessionView: View {
                 }
             }
 
-            if let next = nextPreview {
+            // [2026-09-05] Era `nextPreview` com o rótulo "A seguir:" — mostrava
+            // o nome do exercício SEGUINTE e casava o contador de série do atual
+            // com o total do seguinte ("Série 2 de 3" com 4 e 3 séries). O
+            // descanso só existe ENTRE SÉRIES DO MESMO EXERCÍCIO, então o que
+            // vem a seguir é mais uma série dele. O Android já desenhava certo
+            // (`SessaoDeTreinoScreen.kt`, "POR QUE É indice E NÃO indice + 1").
+            if let atual = currentExercise {
                 VStack(spacing: 4) {
-                    Text("A seguir: \(next.name)")
+                    Text("Próxima série: \(atual.name)")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.ink)
-                    Text("Série \(currentSet) de \(next.sets) · \(next.reps)")
+                    Text("Série \(currentSet) de \(atual.sets) · \(atual.reps)")
                         .font(.caption)
                         .foregroundStyle(Theme.inkSoft)
                 }
@@ -344,7 +440,7 @@ struct WorkoutSessionView: View {
                     .foregroundStyle(Theme.inkSoft)
             }
             Spacer()
-            Button { dismiss() } label: {
+            Button { encerrarESair() } label: {
                 Text("Fechar")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
@@ -373,13 +469,11 @@ struct WorkoutSessionView: View {
         guard let ex = currentExercise else { return }
         campoFocado = nil
         anotarSerie(ex)
-        if currentSet < ex.sets {
-            currentSet += 1
-            startRest()
-        } else {
-            currentSet = 1
-            advanceExercise()
-        }
+        let antes = currentIndex
+        sessao.completarSerie()
+        // Exercício novo, campos novos. O que valia para o supino não vale
+        // para a remada — mas o PADRÃO da remada vale, e é ele que entra.
+        if currentIndex != antes { prePreencherDoPadrao() }
     }
 
     /// Grava o que está nos campos — se houver algo. Em branco, nada acontece.
@@ -398,24 +492,15 @@ struct WorkoutSessionView: View {
             repeticoes: medida == .repeticoes ? n : nil,
             segundos: medida == .segundos ? n : nil,
             cargaKg: RegrasDeSeries.carga(de: textoCarga))
-        if gravada != nil { seriesAnotadas += 1 }
+        if gravada != nil { sessao.anotouSerie() }
     }
 
-    private func advanceExercise(concluiu: Bool = true) {
-        encerrarDescanso()
+    /// "Pular exercício" / "Finalizar treino". Pular NÃO conta como feito — a
+    /// regra vive em `TreinoEmCurso.pulandoExercicio`, testada no harness.
+    private func pularExercicio() {
         campoFocado = nil
-        if concluiu { concluidos += 1 }
-        let next = currentIndex + 1
-        if next >= workout.exercises.count {
-            registrarTreinoConcluido()
-            phase = .done
-        } else {
-            currentIndex = next
-            // Exercício novo, campos novos. O que valia para o supino não vale
-            // para a remada — mas o PADRÃO da remada vale, e é ele que entra.
-            prePreencherDoPadrao()
-            phase = .exercising
-        }
+        sessao.pularExercicio()
+        prePreencherDoPadrao()
     }
 
     /// [2026-08-03 — BUG B3 da revisão independente]
@@ -440,39 +525,54 @@ struct WorkoutSessionView: View {
         model.registrarTreinoConcluido()
     }
 
-    /// Duração medida do relógio, não a do template.
+    /// Duração medida do relógio, não a do template — agora lida do store, que
+    /// guarda QUANDO a sessão começou e sobrevive ao app morrer.
     private var duracaoRealTexto: String {
-        let minutos = max(1, Int(Date().timeIntervalSince(inicio) / 60))
-        return minutos == 1 ? "1 min" : "\(minutos) min"
+        emCurso?.duracaoRealTexto(agora: TreinoEmCurso.agoraMs()) ?? "1 min"
     }
 
-    /// Começa o descanso.
+    /// Põe o AVISO de acordo com a fase que o store está publicando.
     ///
-    /// Duas linhas fazem o trabalho: grava-se o instante em que ele acaba e
-    /// agenda-se o aviso para esse mesmo instante. Não há timer, não há
-    /// contador, não há nada que possa ser suspenso junto com o app.
-    private func startRest() {
-        let inicioDoDescanso = Date()
-        descanso = DescansoEmCurso(comecouEm: inicioDoDescanso,
-                                   duracao: RegrasDeDescanso.duracaoPadrao)
-        agora = inicioDoDescanso
-        phase = .resting
-        agendarAvisoDeFimDeDescanso(daquiA: RegrasDeDescanso.duracaoPadrao)
+    /// [2026-09-07, resolução de merge] Este método substitui o `ajustarTimer`
+    /// de 05/09 e o `startRest` de 07/09 ao mesmo tempo, e a troca não é
+    /// cosmética:
+    ///
+    ///   · não há mais `startRest`, porque quem entra em descanso é o STORE
+    ///     (`TreinoEmCurso.completandoSerie`), que grava `descansoTerminaEm`.
+    ///     Uma View que também decidisse isso seria a segunda cópia de novo;
+    ///   · não há mais `Timer` de 1 s próprio: a `batida` de 0,5 s já redesenha,
+    ///     e nenhuma das duas conta nada;
+    ///   · o aviso VOLTOU, e é o que faz o descanso valer com o telefone no
+    ///     bolso. O lado de 05/09 não o tinha.
+    ///
+    /// `daquiA` sai do RELÓGIO, não da constante: uma sessão restaurada depois
+    /// de o app morrer no meio do descanso reagenda para o tempo que sobrou, e
+    /// não para 60 s novos. Agendar a constante daria à pessoa um descanso mais
+    /// longo do que o que a tela está mostrando.
+    private func sincronizarAvisoComAFase() {
+        cancelarAvisoDeFimDeDescanso()
+        guard let d = descanso else { return }
+        agora = Date()
+        agendarAvisoDeFimDeDescanso(daquiA: d.restante(agora: agora))
     }
 
     /// "Pular descanso". Cancelar o aviso agendado é OBRIGATÓRIO aqui: sem
     /// isso, quem pula o descanso recebe "Descanso terminado" no meio da série
     /// seguinte, avisando do fim de um descanso que não existe mais.
+    ///
+    /// O cancelamento vem de graça pelo `onChange(of: emCurso?.fase)`, que
+    /// chama `sincronizarAvisoComAFase`. Chamar aqui também é redundância
+    /// barata: a fase pode ir e voltar dentro do mesmo quadro sem o `onChange`
+    /// disparar, e um aviso órfão é pior que uma chamada repetida.
     private func skipRest() {
-        encerrarDescanso()
-        phase = .exercising
+        sessao.pularDescanso()
+        cancelarAvisoDeFimDeDescanso()
     }
 
-    /// Apaga o descanso e o aviso que ele agendou. Ponto único de saída — todos
-    /// os caminhos (pular, avançar, sair, fechar a tela, vencer) passam por aqui,
-    /// que é o que garante que não fica aviso órfão por nenhum deles.
-    private func encerrarDescanso() {
-        descanso = nil
+    /// Apaga o aviso agendado. Ponto único de saída — todos os caminhos (pular,
+    /// avançar, sair, fechar a tela, vencer) passam por aqui, que é o que
+    /// garante que não fica aviso órfão por nenhum deles.
+    private func cancelarAvisoDeFimDeDescanso() {
         UNUserNotificationCenter.current()
             .removePendingNotificationRequests(withIdentifiers: [RegrasDeDescanso.idDoAviso])
     }

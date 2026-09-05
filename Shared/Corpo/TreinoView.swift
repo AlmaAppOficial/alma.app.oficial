@@ -19,6 +19,43 @@ struct TreinoView: View {
     @State private var selectedExercise: Exercise? = nil
     @State private var showMuscleMap = false
 
+    /// [2026-09-05] RETOMADA. Se o processo morreu no meio de um treino, o
+    /// `TreinoStore` ainda tem a sessão: ao abrir a aba, a sessão reabre onde a
+    /// pessoa parou. O `Workout` é reencontrado pelo NOME (o `id` do iOS é UUID
+    /// por instância, não serve); se não for (treino da pessoa apagado nesse
+    /// meio-tempo), o snapshot da sessão basta para desenhar.
+    @ObservedObject private var treinoStore = TreinoStore.shared
+    @State private var sessaoARetomar: Workout? = nil
+
+    private func retomarSeHouver() {
+        guard sessaoARetomar == nil, !showSession, let s = treinoStore.emCurso else { return }
+        if let w = model.workouts.first(where: { $0.name == s.treinoNome }) {
+            sessaoARetomar = w
+        } else if let cw = model.customWorkouts.first(where: { $0.name == s.treinoNome }) {
+            sessaoARetomar = Self.comoWorkout(cw)
+        } else {
+            sessaoARetomar = Workout(
+                name: s.treinoNome, focus: "", durationMin: s.total * 8, kcal: 0,
+                systemImage: "figure.strengthtraining.traditional", tint: Theme.primary,
+                exercises: s.exercicios.map {
+                    Exercise(name: $0.nome, sets: $0.series, reps: $0.reps, equipment: .corporal,
+                             muscle: "", symbol: "figure.strengthtraining.traditional", instructions: [])
+                })
+        }
+    }
+
+    /// Um treino da pessoa visto como `Workout` — a mesma conversão que o
+    /// `navigationDestination` de `selectedCustomWorkout` faz inline.
+    static func comoWorkout(_ cw: CustomWorkout) -> Workout {
+        Workout(name: cw.name,
+                focus: "Personalizado · \(cw.exercises.count) exercícios",
+                durationMin: cw.exercises.count * 8,
+                kcal: cw.exercises.count * 45,
+                systemImage: "figure.strengthtraining.traditional",
+                tint: Theme.primary,
+                exercises: cw.exercises)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -83,6 +120,14 @@ struct TreinoView: View {
                     }
                 }
             }
+            // [2026-09-05] A sessão retomada depois de o app morrer.
+            .fullScreenCover(item: $sessaoARetomar) { w in
+                NavigationStack {
+                    WorkoutSessionView(workout: w)
+                        .environmentObject(model)
+                }
+            }
+            .onAppear { retomarSeHouver() }
             // Destinos de navegação — só alcançáveis com premium.
             // [Fusão 2026-08-02] `navigationDestination(item:)` é iOS 17+; o Alma
             // suporta iOS 16. Trocado pela variante `isPresented:` com binding
