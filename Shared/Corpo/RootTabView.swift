@@ -51,13 +51,23 @@ struct RootTabView: View {
         // apresenta o módulo, esta view NASCE já com a aba pendente esperando.
         // `onChange` cobre o módulo já aberto (a pessoa está no Corpo, chega a
         // notificação de treino, toca — a aba troca sem fechar nada).
-        .onAppear { aplicarAbaPendente() }
+        .onAppear { aplicarAbaPendente(); retomarTreinoSeHouver() }
         .onChange(of: roteador.abaDoCorpoPendente) { _ in aplicarAbaPendente() }
     }
 
     private func aplicarAbaPendente() {
         guard let aba = roteador.consumirAbaDoCorpo() else { return }
         selection = aba.rawValue
+    }
+
+    /// [2026-09-05] Quem parou no meio do treino não deve ter que lembrar por
+    /// qual porta entrar: se o `TreinoStore` tem sessão em curso, o módulo já
+    /// abre na aba Treino — e a `TreinoView` faz o resto (`retomarSeHouver`).
+    /// Só age quando não há aba pedida por notificação, que tem prioridade.
+    private func retomarTreinoSeHouver() {
+        guard TreinoStore.shared.emCurso != nil,
+              roteador.abaDoCorpoPendente == nil else { return }
+        selection = 3
     }
 }
 
