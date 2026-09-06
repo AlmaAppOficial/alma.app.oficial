@@ -189,6 +189,125 @@ enum TestePersistencia {
             log("   O resultado inteiro deste bloco está descartado.")
         }
 
+        // ═══════════════════════════════════════════════════════════════════
+        // PLANO DO SCAN NA DIETA — a virada do dia com plano aplicado
+        //
+        // [2026-09-06 — DEFEITO fotografado pelo Assis às 8:01]
+        // "Plano aplicado à Dieta e ao Treino ✓" na Saúde, e "Toque em + para
+        // adicionar alimentos" na Dieta.
+        //
+        // A REGRA (prefixo, ids, macros, aplicar, desfazer) é exercitada em
+        // `_scripts/testes_plano_na_dieta.swift`, com seis mutações. O que ESTE
+        // bloco prova é o outro lado, que só existe dentro do app: que o
+        // `AppModel` grava o MODELO do dia e que `reavaliarDiaAtual` semeia a
+        // partir dele. Sem isto, a regra estaria certa e a tela continuaria
+        // vazia — que é exatamente o que aconteceu.
+        //
+        // `MockAIPlanService` para não depender de rede; é o mesmo caminho que
+        // o `SmokeTestTelas` usa (serviço → `applyPlan`), nada montado à mão.
+        log("───── dieta: o plano do scan sobrevive à virada do dia ─────")
+
+        var plano: ScanResult?
+        let esperaPlano = DispatchSemaphore(value: 0)
+        Task.detached {
+            plano = try? await MockAIPlanService().analyze(
+                ScanInput(weightKg: 78, heightCm: 178, ageYears: 34, bodyFat: 18,
+                          goal: Goal.ganhar.rawValue, frontPhoto: nil, sidePhoto: nil))
+            esperaPlano.signal()
+        }
+        _ = esperaPlano.wait(timeout: .now() + 10)
+
+        if let plano {
+            // Estado inicial: um dia comum, com a pessoa já tendo comido algo.
+            UserDefaults().removePersistentDomain(forName: suite)
+            let mP = AppModel(store: store)
+            mP.customKcalGoal = 2100          // a meta que ELA digitou, antes do plano
+            let comidoAntes = Meal(type: .lanche, name: "Banana · 120 g", kcal: 105,
+                                   protein: 1, carbs: 27, fat: 0, done: true)
+            mP.meals.append(comidoAntes)
+
+            mP.applyPlan(plano)
+
+            // (a) APLICAR NÃO APAGA FATO — o defeito nº 2, o mais caro.
+            confere(mP.meals.contains(where: { $0.id == comidoAntes.id && $0.done }),
+                    "o que ela já tinha comido SOBREVIVE ao aplicar o plano",
+                    "veio \(mP.meals.map(\.name))")
+            confere(mP.meals.contains(where: { PlanoNaDieta.ehDoPlano($0) }),
+                    "as refeições do plano entraram no diário de hoje")
+            confere(mP.planoAplicado, "planoAplicado é verdadeiro pela PRESENÇA")
+
+            // (b) A VIRADA DO DIA — o defeito nº 1, o que ele fotografou.
+            store.set(Calendar.current.date(byAdding: .day, value: -1, to: Date()),
+                      forKey: AppModel.mealsDateKey)
+            let mAmanha = AppModel(store: store)
+            mAmanha.reavaliarDiaAtual()
+            let doPlanoAmanha = mAmanha.meals.filter { PlanoNaDieta.ehDoPlano($0) }
+            confere(doPlanoAmanha.count == 4,
+                    "no dia seguinte a Dieta NASCE com o plano (era aqui que ele morria)",
+                    "veio \(mAmanha.meals.map { "\($0.name) \($0.kcal)kcal" })")
+            confere(doPlanoAmanha.allSatisfy { !$0.done },
+                    "e nasce como sugestão, não como comida de ontem")
+            confere(mAmanha.meals.allSatisfy { $0.kcal > 0 },
+                    "nenhum modelo vazio sobrou junto",
+                    "veio \(mAmanha.meals.map(\.kcal))")
+
+            // (b2) CANÁRIO da virada (regra 2 do CLAUDE.md): SEM plano
+            // aplicado, a virada do dia tem de continuar zerando. Se este
+            // passar como "ficou cheio", o reset foi desligado e (b) só está
+            // medindo que nada mais zera nada.
+            let mSemPlano = AppModel(store: store)
+            mSemPlano.undoAppliedPlan()                     // tira o plano
+            mSemPlano.meals.append(Meal(type: .jantar, name: "Sopa", kcal: 300,
+                                        protein: 10, carbs: 30, fat: 8, done: false))
+            store.set(Calendar.current.date(byAdding: .day, value: -1, to: Date()),
+                      forKey: AppModel.mealsDateKey)
+            let mCanarioPlano = AppModel(store: store)
+            mCanarioPlano.reavaliarDiaAtual()
+            if mCanarioPlano.meals.allSatisfy({ $0.kcal == 0 }) {
+                log("✓ detector vivo — SEM plano, a virada do dia continua zerando")
+            } else {
+                falhas += 1
+                log("✗✗ DETECTOR CEGO — a virada não zera mais nem sem plano.")
+                log("   O resultado do bloco do plano está descartado.")
+            }
+
+            // (c) DESFAZER devolve o estado anterior — o defeito nº 3.
+            UserDefaults().removePersistentDomain(forName: suite)
+            let mU = AppModel(store: store)
+            mU.customKcalGoal = 2100
+            mU.applyPlan(plano)
+            confere(mU.customKcalGoal == plano.plan.dailyKcal,
+                    "a meta passou a ser a do plano",
+                    "veio \(mU.customKcalGoal ?? -1)")
+            // ela come o almoço do plano antes de desfazer
+            if let almoco = mU.meals.first(where: { $0.type == .almoco }) { mU.toggleMeal(almoco) }
+            let kcalDoAlmoco = mU.meals.first { $0.type == .almoco }?.kcal ?? 0
+            mU.undoAppliedPlan()
+
+            confere(mU.customKcalGoal == 2100,
+                    "desfazer devolve a meta MANUAL de antes (era `= nil`)",
+                    "veio \(mU.customKcalGoal ?? -1)")
+            confere(!mU.meals.contains(where: { PlanoNaDieta.ehDoPlano($0) }),
+                    "desfazer tira as refeições do plano")
+            confere(mU.meals.contains(where: { $0.done && $0.kcal == kcalDoAlmoco }),
+                    "mas o almoço que ela COMEU fica, como registro comum",
+                    "veio \(mU.meals.map { "\($0.name) done=\($0.done)" })")
+            confere(!mU.planoAplicado, "e o plano não conta mais como aplicado")
+
+            // (d) Depois de desfazer, a virada do dia volta ao comportamento
+            // de sempre — o modelo do plano foi mesmo esquecido.
+            store.set(Calendar.current.date(byAdding: .day, value: -1, to: Date()),
+                      forKey: AppModel.mealsDateKey)
+            let mDepoisDoUndo = AppModel(store: store)
+            mDepoisDoUndo.reavaliarDiaAtual()
+            confere(mDepoisDoUndo.meals.allSatisfy { $0.kcal == 0 },
+                    "depois de desfazer, o dia novo volta a nascer vazio",
+                    "veio \(mDepoisDoUndo.meals.map(\.kcal))")
+        } else {
+            falhas += 1
+            log("FALHA plano do scan: MockAIPlanService não devolveu resultado")
+        }
+
         UserDefaults().removePersistentDomain(forName: suite)
         log(falhas == 0 ? "───── TUDO PASSOU ─────" : "───── \(falhas) FALHA(S) ─────")
     }

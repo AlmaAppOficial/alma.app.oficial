@@ -13,6 +13,11 @@
 
 #if DEBUG
 import Foundation
+// [2026-09-06] Para a captura da Dieta: `DietaView` é SwiftUI e o desenho sai
+// por `UIHostingController`/`UIGraphicsImageRenderer` (o mesmo caminho do
+// `SmokeTestTelas.render`, e não o `ImageRenderer` que mentia).
+import SwiftUI
+import UIKit
 
 /// [2026-08-04] Valores de saúde para a validação do contexto da IA.
 ///
@@ -135,6 +140,114 @@ enum DebugContextDump {
         NSLog("[SEMEADO] jejum encerrado e atividade ao vivo removida")
         #endif
     }
+
+    /// [2026-09-06] Deixa o simulador no estado exato do defeito que o Assis
+    /// fotografou — plano aplicado **e o dia virado** — para a Dieta poder ser
+    /// capturada de verdade, com o app rodando.
+    ///
+    /// Build verde não é prova, e teste unitário também não: os dois provam a
+    /// regra, não a tela. Só a captura mostra que a lista chega à `DietaView`.
+    ///
+    /// O que faz, na ordem em que o app faria:
+    ///   1. aplica o plano pelo MESMO caminho da tela (`AppModel.applyPlan`,
+    ///      com o `ScanResult` do `MockAIPlanService` — nada montado à mão);
+    ///   2. marca o café como comido, para a captura também mostrar que o fato
+    ///      convive com a sugestão;
+    ///   3. **recua o carimbo do diário para ontem** e chama
+    ///      `reavaliarDiaAtual()` — a virada do dia, sem esperar meia-noite.
+    ///
+    /// Depois disto, a Dieta que aparecer na tela é a que a pessoa veria hoje
+    /// de manhã. Antes de 06/09 ela viria vazia.
+    ///
+    /// `-semearPlanoNaDieta 1`. Escreve em `.standard`, então só em simulador
+    /// descartável — nunca no aparelho de ninguém. É DEBUG e nunca chamado sem
+    /// o argumento de lançamento.
+    @MainActor
+    static func semearPlanoNaDietaComViradaDoDia() async {
+        guard UserDefaults.standard.bool(forKey: "semearPlanoNaDieta") else { return }
+        #if DEBUG
+        guard let plano = try? await MockAIPlanService().analyze(
+                ScanInput(weightKg: 78, heightCm: 178, ageYears: 34, bodyFat: 18,
+                          goal: Goal.ganhar.rawValue, frontPhoto: nil, sidePhoto: nil))
+        else {
+            NSLog("[SEMEADO] plano na dieta: o serviço não devolveu plano")
+            return
+        }
+
+        let m = AppModel()
+        m.applyPlan(plano)
+        NSLog("[SEMEADO] plano aplicado — %d refeições, meta %d kcal",
+              m.meals.count, m.customKcalGoal ?? -1)
+
+        // O café do plano vira FATO: a pessoa comeu.
+        if let cafe = m.meals.first(where: { $0.type == .cafe }) { m.toggleMeal(cafe) }
+
+        // A virada do dia, forçada: o carimbo do diário passa a ser de ontem.
+        let ontem = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+        UserDefaults.standard.set(ontem, forKey: AppModel.mealsDateKey)
+
+        let depois = AppModel()          // como o app reabrindo hoje de manhã
+        depois.reavaliarDiaAtual()
+        NSLog("[SEMEADO] depois da virada do dia: %d refeições na Dieta — %@",
+              depois.meals.count,
+              depois.meals.map { "\($0.name) (\($0.kcal) kcal)" }.joined(separator: " | "))
+
+        capturarDieta(model: depois)
+        #endif
+    }
+
+    #if DEBUG
+    /// Desenha a `DietaView` de verdade e grava o PNG em Documents.
+    ///
+    /// Monta num `UIWindow` com `UIHostingController` e força o layout, em vez
+    /// de usar `ImageRenderer` — foi o `ImageRenderer` que, em 04/08, "aprovou"
+    /// 43 telas produzindo 9 imagens, quase todas o placeholder amarelo do
+    /// SwiftUI. Este é o mesmo caminho do `SmokeTestTelas.render`, que é o que
+    /// realmente roda o `body`.
+    ///
+    /// Não substitui a captura do simulador; é o que dá para automatizar sem
+    /// depender de alguém tocar nos diálogos de permissão do sistema.
+    @MainActor
+    private static func capturarDieta(model: AppModel) {
+        let quadro = CGRect(origin: .zero, size: UIScreen.main.bounds.size)
+        let conteudo = DietaView()
+            .environment(\.locale, Locale(identifier: "pt_BR"))
+            .environmentObject(model)
+            .environmentObject(HealthManager())
+            .environmentObject(StoreManager())
+            .environmentObject(AccessManager())
+            .environmentObject(StoreKitManager())
+            .environmentObject(HealthKitManager())
+
+        let host = UIHostingController(rootView: AnyView(conteudo))
+        host.view.frame = quadro
+        host.view.backgroundColor = .systemBackground
+        let janela = UIWindow(frame: quadro)
+        janela.rootViewController = host
+        janela.isHidden = false          // sem estar "na tela", o body não roda
+        janela.layoutIfNeeded()
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+
+        let imagem = UIGraphicsImageRenderer(bounds: quadro).image { _ in
+            host.view.drawHierarchy(in: quadro, afterScreenUpdates: true)
+        }
+        janela.isHidden = true
+        janela.rootViewController = nil
+
+        guard let png = imagem.pngData(),
+              let base = FileManager.default.urls(for: .documentDirectory,
+                                                  in: .userDomainMask).first else {
+            NSLog("[SEMEADO] captura da Dieta: não consegui gerar o PNG")
+            return
+        }
+        let destino = base.appendingPathComponent("dieta_apos_virada_do_dia.png")
+        try? png.write(to: destino)
+        NSLog("[SEMEADO] captura da Dieta em %@ (%d bytes)",
+              destino.path, png.count)
+    }
+    #endif
 
     /// [2026-08-04] Semeia as fontes que o simulador não consegue produzir
     /// sozinho: HealthKit (via `SementeDeSaude`, lida dentro do

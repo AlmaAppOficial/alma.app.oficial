@@ -614,6 +614,111 @@ final class AppModel: ObservableObject {
     static let mealsKey = "mealsToday"
     static let mealsDateKey = "mealsDate"
 
+    // ── O MODELO DO DIA ────────────────────────────────────────────────────
+    //
+    // [2026-09-06] `meals` sempre foi o DIÁRIO (o que aconteceu hoje). Não
+    // havia, no iOS, a noção de MODELO (com o que cada dia novo começa) — a
+    // virada do dia caía sempre nos quatro `emptyMealTemplates()`. Era essa
+    // ausência, e não a comparação de data, que fazia o plano do scan durar um
+    // só dia enquanto `planAppliedAt` continuava dizendo "aplicado".
+    //
+    // O modelo é `[Meal]` codificado, lido com `try?` como todo o resto: um
+    // JSON que este build não saiba ler vira "sem modelo", que é o
+    // comportamento de antes — nunca dia em branco por exceção.
+    //
+    // As três chaves do "antes" existem para desfazer devolver o que havia.
+    // `metaAntesDoPlanoKey` guarda `Int` e a AUSÊNCIA da chave é "nunca
+    // fotografado"; `metaAntesDoPlanoSugeridaKey` distingue "a pessoa usava a
+    // meta sugerida" (`customKcalGoal == nil`) de "nunca fotografado", que em
+    // `UserDefaults` seriam os dois o mesmo zero.
+    static let mealPlanModelKey = "mealPlanModel"
+    static let mealPlanModelAntesKey = "mealPlanModelAntesDoPlano"
+    static let metaAntesDoPlanoKey = "customKcalGoalAntesDoPlano"
+    static let metaAntesDoPlanoSugeridaKey = "customKcalGoalAntesDoPlanoEraSugerida"
+
+    /// O modelo gravado, ou `nil` se não houver (ou se não for legível).
+    static func modeloDoDia(from store: UserDefaults) -> [Meal]? {
+        guard let d = store.data(forKey: mealPlanModelKey),
+              let lista = try? JSONDecoder().decode([Meal].self, from: d),
+              !lista.isEmpty else { return nil }
+        return lista
+    }
+
+    /// Com o que um dia NOVO começa.
+    ///
+    /// Fonte única: `loadMealsForToday` (abertura do app) e `reavaliarDiaAtual`
+    /// (virada do dia com o app aberto) passam as duas por aqui, pelo mesmo
+    /// motivo de `dadoDiarioAindaVale` — se divergissem, o app semearia uma
+    /// coisa ao abrir e outra à meia-noite.
+    ///
+    /// O `planAppliedAt` é o portão: enquanto o plano estiver aplicado, o dia
+    /// nasce com ele. Sem plano, nasce com os modelos vazios, como sempre.
+    /// `done` é forçado a `false` — o modelo é sugestão; o que foi comido
+    /// pertence ao dia em que foi comido.
+    static func sementeDoDia(from store: UserDefaults) -> [Meal] {
+        guard store.double(forKey: "planAppliedAt") > 0,
+              let modelo = modeloDoDia(from: store) else {
+            return emptyMealTemplates()
+        }
+        return modelo.map { m in
+            Meal(id: m.id, type: m.type, name: m.name, kcal: m.kcal,
+                 protein: m.protein, carbs: m.carbs, fat: m.fat,
+                 done: false, componentes: m.componentes)
+        }
+    }
+
+    private func salvarModeloDoDia(_ modelo: [Meal]) {
+        guard let d = try? JSONEncoder().encode(modelo) else { return }
+        store.set(d, forKey: Self.mealPlanModelKey)
+    }
+
+    private func limparModeloDoDia() {
+        store.removeObject(forKey: Self.mealPlanModelKey)
+    }
+
+    /// Fotografa a Dieta de AGORA (modelo + meta manual) para o desfazer.
+    ///
+    /// **Só grava se ainda não houver foto.** Reaplicar o plano — outro scan no
+    /// mesmo período — não pode sobrescrever o "antes" com uma Dieta que já é a
+    /// do plano; senão desfazer devolveria o próprio plano.
+    private func guardarDietaAntesDoPlano() {
+        guard store.object(forKey: Self.metaAntesDoPlanoKey) == nil,
+              store.object(forKey: Self.metaAntesDoPlanoSugeridaKey) == nil else { return }
+        if let d = store.data(forKey: Self.mealPlanModelKey) {
+            store.set(d, forKey: Self.mealPlanModelAntesKey)   // cru, byte a byte
+        } else {
+            store.removeObject(forKey: Self.mealPlanModelAntesKey)
+        }
+        if let meta = customKcalGoal {
+            store.set(meta, forKey: Self.metaAntesDoPlanoKey)
+            store.removeObject(forKey: Self.metaAntesDoPlanoSugeridaKey)
+        } else {
+            store.removeObject(forKey: Self.metaAntesDoPlanoKey)
+            store.set(true, forKey: Self.metaAntesDoPlanoSugeridaKey)
+        }
+    }
+
+    /// O que `guardarDietaAntesDoPlano` guardou, ou `nil` se nada foi guardado
+    /// (plano aplicado por um build anterior a 06/09, que não fotografava).
+    /// Modelo ausente ou ilegível vira os modelos vazios — o mesmo que a Dieta
+    /// mostraria a quem nunca teve modelo.
+    private func dietaAntesDoPlano() -> DietaAntesDoPlano? {
+        let temMeta = store.object(forKey: Self.metaAntesDoPlanoKey) != nil
+        let eraSugerida = store.object(forKey: Self.metaAntesDoPlanoSugeridaKey) != nil
+        guard temMeta || eraSugerida else { return nil }
+        let modelo: [Meal] = (store.data(forKey: Self.mealPlanModelAntesKey)
+            .flatMap { try? JSONDecoder().decode([Meal].self, from: $0) })
+            ?? Self.emptyMealTemplates()
+        return DietaAntesDoPlano(modelo: modelo,
+                                 metaManual: temMeta ? store.integer(forKey: Self.metaAntesDoPlanoKey) : nil)
+    }
+
+    /// Esquece o "antes". Chamado ao desfazer, depois de repor.
+    private func esquecerDietaAntesDoPlano() {
+        [Self.mealPlanModelAntesKey, Self.metaAntesDoPlanoKey,
+         Self.metaAntesDoPlanoSugeridaKey].forEach { store.removeObject(forKey: $0) }
+    }
+
     private func persistMeals() {
         guard let data = try? JSONEncoder().encode(meals) else { return }
         store.set(data, forKey: Self.mealsKey)
@@ -655,7 +760,9 @@ final class AppModel: ObservableObject {
               let data = store.data(forKey: mealsKey),
               let saved = try? JSONDecoder().decode([Meal].self, from: data),
               !saved.isEmpty else {
-            return emptyMealTemplates()
+            // [2026-09-06] Era `emptyMealTemplates()` direto. Agora passa pela
+            // semente: com plano aplicado, o dia novo nasce com o plano.
+            return sementeDoDia(from: store)
         }
         return saved
     }
@@ -689,7 +796,10 @@ final class AppModel: ObservableObject {
         if !Self.dadoDiarioAindaVale(gravadoEm: store.object(forKey: Self.mealsDateKey) as? Date,
                                      agora: agora,
                                      calendario: calendario) {
-            meals = Self.emptyMealTemplates()
+            // [2026-09-06] Era `emptyMealTemplates()` direto — e era aqui que o
+            // plano do scan morria toda madrugada enquanto `planAppliedAt`
+            // continuava dizendo "aplicado". Ver `sementeDoDia`.
+            meals = Self.sementeDoDia(from: store)
         }
 
         if !Self.dadoDiarioAindaVale(gravadoEm: store.object(forKey: "lastWaterDate") as? Date,
@@ -1029,26 +1139,58 @@ final class AppModel: ObservableObject {
 
     // MARK: - [F6] Aplicar o plano do scan na Dieta e no Treino
 
-    /// Substitui o diário de hoje pelas refeições do plano, cria os treinos da
-    /// semana como treinos do usuário e alinha a meta calórica à do plano.
+    /// As refeições e os números do plano no vocabulário puro de
+    /// `PlanoNaDieta`. Curta de propósito: toda decisão mora lá, para poder ser
+    /// exercitada sem simulador (ver o cabeçalho de `PlanoNaDieta.swift`).
+    static func refeicoesDoPlano(_ plan: GeneratedPlan) -> [RefeicaoDoPlano] {
+        plan.meals.map { RefeicaoDoPlano(tipo: $0.type, titulo: $0.title,
+                                         kcal: $0.kcal, itens: $0.items) }
+    }
+
+    static func numerosDoPlano(_ plan: GeneratedPlan) -> NumerosDoPlano {
+        NumerosDoPlano(kcalDiarias: plan.dailyKcal, proteinaG: plan.proteinG,
+                       carboidratoG: plan.carbsG, gorduraG: plan.fatG)
+    }
+
+    /// O plano está aplicado AGORA? É a presença das coisas dele — treinos ou
+    /// refeições — e não a flag.
+    ///
+    /// [2026-09-06] A tela lia `planAppliedAt != nil`, e foi exatamente essa
+    /// flag que continuou dizendo "Plano aplicado à Dieta e ao Treino ✓" com a
+    /// Dieta vazia depois da virada do dia. Um rótulo que descreve o disco não
+    /// pode ser a única coisa que a pessoa tem para saber o que a tela dela
+    /// contém.
+    var planoAplicado: Bool {
+        PlanoNaDieta.aplicado(nomesDeTreinos: customWorkouts.map { $0.name }, meals: meals)
+    }
+
+    /// Leva o plano para a Dieta (diário de hoje **e** modelo do dia), cria os
+    /// treinos da semana como treinos do usuário e alinha a meta calórica.
+    ///
+    /// [2026-09-06 — três defeitos fechados de uma vez]
+    ///
+    /// 1. Era `meals = plan.meals.map { … }`. `meals` é o DIÁRIO de hoje, e
+    ///    `reavaliarDiaAtual`/`loadMealsForToday` o zeram na virada do dia — o
+    ///    plano durava um dia e a flag continuava dizendo que não. Agora as
+    ///    refeições também viram o MODELO (`salvarModeloDoDia`), de onde
+    ///    `sementeDoDia` semeia cada dia novo.
+    /// 2. Aquela mesma linha **apagava o que a pessoa já tinha comido hoje**.
+    ///    `PlanoNaDieta.aplicar` mantém `done == true` e troca só as sugestões.
+    /// 3. Não havia como desfazer para o estado anterior. `guardarDietaAntesDoPlano`
+    ///    fotografa modelo e meta manual na PRIMEIRA aplicação.
+    ///
+    /// A ordem importa: a foto do "antes" é tirada ANTES de qualquer escrita.
     func applyPlan(_ result: ScanResult) {
+        guardarDietaAntesDoPlano()
         scanResult = result
         let plan = result.plan
 
-        // Dieta: refeições do plano viram o diário do dia (não marcadas como feitas).
-        let macros = mealMacros(plan: plan)
-        meals = plan.meals.map { pm in
-            let share = plan.dailyKcal > 0 ? Double(pm.kcal) / Double(plan.dailyKcal) : 0
-            return Meal(
-                type: MealType(rawValue: pm.type) ?? .lanche,
-                name: pm.title + (pm.items.isEmpty ? "" : " — " + pm.items.joined(separator: ", ")),
-                kcal: pm.kcal,
-                protein: Int((Double(macros.protein) * share).rounded()),
-                carbs: Int((Double(macros.carbs) * share).rounded()),
-                fat: Int((Double(macros.fat) * share).rounded()),
-                done: false
-            )
-        }
+        // Dieta: as refeições do plano entram no diário de hoje E no modelo do
+        // dia. O que já foi marcado como comido fica.
+        let doPlano = PlanoNaDieta.refeicoesComoMeals(
+            refeicoes: Self.refeicoesDoPlano(plan), plano: Self.numerosDoPlano(plan))
+        meals = PlanoNaDieta.aplicar(diario: meals, doPlano: doPlano)
+        salvarModeloDoDia(doPlano)
 
         // Treino: cada dia do plano vira um treino do usuário (removível).
         // `compactMap`: um nome que não casa com o catálogo é DESCARTADO, não
@@ -1061,24 +1203,40 @@ final class AppModel: ObservableObject {
                 exercises: day.exercises.compactMap { resolveExercise(named: $0) }
             )
         }
-        customWorkouts.removeAll { $0.name.hasPrefix("Plano · ") }
+        customWorkouts.removeAll { PlanoNaDieta.ehTreinoDoPlano(nome: $0.name) }
         customWorkouts.append(contentsOf: planWorkouts)
 
-        // Meta: o plano alimenta a mesma fonte de verdade da F4.
-        customKcalGoal = max(plan.dailyKcal, NutritionEngine.minKcal)
+        // Meta: o plano alimenta a mesma fonte de verdade da F4 — agora dentro
+        // da MESMA faixa que a tela de meta manual impõe (antes só havia piso).
+        customKcalGoal = PlanoNaDieta.metaDoPlano(Self.numerosDoPlano(plan),
+                                                  minKcal: NutritionEngine.minKcal,
+                                                  maxKcal: NutritionEngine.maxKcal)
         planAppliedAt = Date()
     }
 
     /// Desfaz a aplicação do plano (mantém o resultado do scan salvo na Saúde).
+    ///
+    /// [2026-09-06] Era `meals = emptyMealTemplates()` + `customKcalGoal = nil`:
+    /// desfazer o plano apagava **também o que a pessoa tinha antes dele** e a
+    /// meta que ela mesma havia digitado. Agora repõe a foto do "antes"; a
+    /// refeição do plano que ela chegou a comer fica como registro comum, sem
+    /// o prefixo — desfazer o plano não desfaz o almoço.
     func undoAppliedPlan() {
-        meals = Self.emptyMealTemplates()
-        customWorkouts.removeAll { $0.name.hasPrefix("Plano · ") }
-        customKcalGoal = nil
+        let antes = dietaAntesDoPlano()
+        meals = PlanoNaDieta.desfazer(diario: meals,
+                                      modeloAnterior: antes?.modelo ?? Self.emptyMealTemplates())
+        if let modelo = antes?.modelo, !modelo.isEmpty,
+           store.data(forKey: Self.mealPlanModelAntesKey) != nil {
+            salvarModeloDoDia(modelo)
+        } else {
+            limparModeloDoDia()
+        }
+        customWorkouts.removeAll { PlanoNaDieta.ehTreinoDoPlano(nome: $0.name) }
+        // Sem foto do "antes" (plano aplicado por um build anterior a 06/09), a
+        // meta não foi tocada por nós nesta versão: fica como está.
+        if let antes { customKcalGoal = antes.metaManual }
         planAppliedAt = nil
-    }
-
-    private func mealMacros(plan: GeneratedPlan) -> (protein: Int, carbs: Int, fat: Int) {
-        (plan.proteinG, plan.carbsG, plan.fatG)
+        esquecerDietaAntesDoPlano()
     }
 
     /// Acha o exercício no catálogo pelo nome; se não achar, cria um genérico.
@@ -1175,6 +1333,13 @@ final class AppModel: ObservableObject {
                     // [2026-07-29] diário alimentar persistido — dado de saúde,
                     // tem de sair na exclusão (App Store 5.1.1(v) / LGPD).
                     Self.mealsKey, Self.mealsDateKey, "customWorkouts",
+                    // [2026-09-06] O modelo do dia e a foto do "antes do
+                    // plano". São refeições — dado de saúde igual ao diário.
+                    // Sem estas quatro linhas, "excluir meus dados" deixaria o
+                    // plano alimentar para trás e o dia seguinte nasceria com
+                    // ele, depois da exclusão.
+                    Self.mealPlanModelKey, Self.mealPlanModelAntesKey,
+                    Self.metaAntesDoPlanoKey, Self.metaAntesDoPlanoSugeridaKey,
                     // [F4/F3/F5/F6] sexo, atividade, meta manual, alimentos, suplementos e plano
                     "sexBiological", "activityLevel", "customKcalGoal", "userFoods",
                     "supplements", "planAppliedAt",

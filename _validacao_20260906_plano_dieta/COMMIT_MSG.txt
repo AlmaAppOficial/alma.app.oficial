@@ -1,0 +1,109 @@
+plano do scan: as refeicoes viram o MODELO do dia, e nao o diario de hoje
+
+Espelha no iOS a correcao ja feita no Android (alma-android,
+claude/diet-meal-plan-missing-4frvcd, commit 01d7704, regra PlanoNaDieta).
+O Android foi escrito olhando este defeito; agora o defeito sai daqui.
+
+O DEFEITO, e os dois piores escondidos junto
+
+`applyPlan` (Models.swift:1034) fazia `meals = plan.meals.map { ... }`. `meals`
+e o DIARIO DE HOJE, nao o modelo: `reavaliarDiaAtual` e `loadMealsForToday`
+o zeram para os quatro `emptyMealTemplates()` na virada do dia, e a flag
+`planAppliedAt` continuava verdadeira. Resultado fotografado pelo Assis em
+06/09 as 8:01: "Plano aplicado a Dieta e ao Treino OK" na Saude, e "Toque em +
+para adicionar alimentos" na Dieta. O plano durava um dia; o rotulo, nao.
+
+Aquela mesma linha tambem APAGAVA o que a pessoa ja tinha registrado como
+comido hoje. E `undoAppliedPlan` zerava tudo — inclusive o que existia ANTES
+do plano, e a meta que ela mesma havia digitado.
+
+O QUE MUDA
+
+- Shared/Corpo/PlanoNaDieta.swift (novo, so Foundation): a regra. Prefixo
+  "Plano · " no nome (a mesma regra que os treinos do plano ja usavam aqui),
+  ids fixos por tipo de refeicao, a conta de macros de sempre (quinhao das
+  kcal da refeicao sobre as do dia), `aplicar` que mantem `done == true` e
+  troca so as sugestoes, `desfazer` que devolve o modelo anterior e transforma
+  refeicao do plano ja comida em registro comum, e `aplicado()` pela PRESENCA
+  das coisas do plano — nao por flag.
+
+- Models.swift: o MODELO do dia. Nova chave `mealPlanModel` e `sementeDoDia`,
+  fonte unica por onde `loadMealsForToday` (abertura do app) e
+  `reavaliarDiaAtual` (virada com o app aberto) passam — se divergissem, o app
+  semearia uma coisa ao abrir e outra a meia-noite. `guardarDietaAntesDoPlano`
+  fotografa modelo e meta manual na PRIMEIRA aplicacao (reaplicar nao
+  sobrescreve a foto, senao desfazer devolveria o proprio plano).
+  `applyPlan`/`undoAppliedPlan` reescritos em cima disso. `planoAplicado`
+  passa a ser presenca. A meta do plano agora respeita tambem o TETO de
+  `NutritionEngine` (antes era so `max(dailyKcal, minKcal)`, sem teto).
+
+- ScanResultView: o rotulo "aplicado" le a presenca, nao `planAppliedAt` — foi
+  a flag que mentiu. O texto do botao diz as tres coisas que vao mudar e que o
+  comido de hoje e mantido.
+
+- LocalDataCleanupService + AppModel.deleteAllData: as quatro chaves novas
+  entram na exclusao. Sao refeicoes, dado de saude igual ao diario: sem isso,
+  "excluir meus dados" deixaria o plano para tras e o dia seguinte nasceria
+  com ele depois da exclusao.
+
+A RESTRICAO RESPEITADA
+
+Nenhum campo novo em `Meal` nem em `Exercise`. `Meal` e Codable em
+UserDefaults e `loadMealsForToday` decodifica com `try?`; um campo novo
+nao-opcional daria `keyNotFound` em todo diario ja gravado e a pessoa
+encontraria o dia em branco, sem mensagem (o mesmo `try?` de `customWorkouts`
+apagaria os treinos montados a mao). O prefixo viaja dentro do `name`, que
+todo build ja sabe ler. A assercao P2 prende isso: a refeicao do plano grava
+EXATAMENTE as oito chaves do formato antigo, e fica vermelha se alguem
+acrescentar campo.
+
+PROVAS (medidas, nao deduzidas) — _validacao_20260906_plano_dieta/
+
+- Regra pura, contra o codigo de producao: 33 assercoes verdes.
+- Seis mutacoes, cada uma apagando uma linha que uma assercao diz proteger:
+  M1 campo novo obrigatorio (P1/P1b), M2 aplicar sobrescrevendo o diario
+  (P7/P7b/P11), M3 desfazer apagando o comido (P13/P13b), M4 meta sem teto
+  (P17c), M5 macro sem quinhao (P5b), M6 id instavel (P3c/P9/P11). Todas
+  vermelhas onde deviam; o canario P7c permaneceu VERDE sob M2; nenhum
+  residuo. RESUMO: 9 etapas como esperado, 0 problemas.
+  M6 pegou P9/P11 cegas na primeira rodada — reusavam o mesmo array nos dois
+  lados e batiam consigo mesmas. Corrigidas para remontar o plano a cada
+  aplicacao, que e o que `applyPlan` faz.
+- Dentro do app (`-testePersistencia 1`), no `AppModel` real: 36 verificacoes,
+  TUDO PASSOU, com dois canarios vivos — "refeicao de HOJE sobreviveu ao
+  reavaliar" e "SEM plano, a virada do dia continua zerando".
+- Tela: `34_dieta_apos_virada.png` — a Dieta com as quatro refeicoes do plano
+  e a meta de 2.805 kcal, DEPOIS da virada do dia. Desenhada pelo caminho do
+  `SmokeTestTelas.render` (UIWindow + UIHostingController + layout forcado), e
+  nao por `ImageRenderer`.
+
+ONDE O iOS FICOU DIFERENTE DO ANDROID
+
+1. Id da refeicao. Android usa `Long` e `-(1000 + tipo.ordinal)`, negativo para
+   nao colidir com o carimbo de `addMeal`. Aqui `Meal.id` e `UUID`: sao quatro
+   UUIDs fixos escritos a mao, com `1000 + ordinal` no ultimo campo. Mesma
+   propriedade (estavel entre aplicacoes), representacao diferente porque o
+   tipo e diferente.
+2. Modelo anterior quando nao havia nenhum. Android cai em
+   `SampleData.defaultMealPlan` (uma dieta de exemplo); o iOS nao tem isso, e
+   cai nos quatro `emptyMealTemplates()`. Desfazer sem plano anterior deixa a
+   Dieta como ela estava aqui, nao como estaria no Android.
+3. `metaDoPlano` recebe minKcal/maxKcal por parametro em vez de ler
+   `NutritionEngine` direto — `NutritionEngine.swift` tem `View` dentro e nao
+   compila fora do app, e a regra precisa rodar sob `swiftc`. Os valores sao
+   os mesmos (1200/6000).
+4. `aplicado()` recebe `[String]` com os nomes dos treinos, e nao
+   `[CustomWorkout]`, pela mesma razao de compilacao isolada.
+5. O iOS mantem `planAppliedAt` como portao da re-semeadura (pedido do Assis),
+   enquanto o Android nao tem flag nenhuma. O ROTULO da tela, nos dois, e
+   presenca. As duas coisas so poderiam divergir se alguem apagasse a chave
+   sem apagar o modelo — a exclusao de dados apaga as duas juntas.
+6. Nao ha equivalente iOS das duas divergencias de TREINO que o Android
+   anotou (exercicio por id de catalogo, dia vazio nao vira treino): o
+   `resolveExercise` do iOS ja descarta nome que nao casa desde 03/09, mas dia
+   com zero exercicios continua virando treino aqui.
+
+Nada de MARKETING_VERSION nem CURRENT_PROJECT_VERSION foi tocado. O pbxproj
+mudou em 4 linhas, so para registrar o arquivo novo.
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>

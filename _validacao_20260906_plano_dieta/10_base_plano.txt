@@ -1,0 +1,36 @@
+═════ PLANO DO SCAN NA DIETA — contra o código de produção ═════
+  ✓ P0 CANÁRIO: campo novo não-opcional REPROVA o JSON antigo — keyNotFound como esperado
+  ✓ P1 o diário no formato ANTIGO continua decodificando — veio 2
+  ✓ P1b e nada se perde nele — primeira: 148 kcal done=true
+  ✓ P2 a refeição do plano grava só as chaves do formato antigo — gravou ["carbs", "done", "fat", "id", "kcal", "name", "protein", "type"]
+  ✓ P2b o modelo do dia sobrevive à ida e volta pelo disco — voltou 4
+  ✓ P3 as quatro refeições viram Meal, uma por tipo — ["Café da manhã", "Almoço", "Lanche", "Jantar"]
+  ✓ P3b todas com o prefixo, nenhuma marcada como comida
+  ✓ P3c ids distintos e estáveis entre duas montagens
+  ✓ P4 as kcal de cada refeição são as do plano
+  ✓ P5 os macros somam os do dia, dentro da margem do arredondamento — P176/176 C315/315 G79/78
+  ✓ P5b o macro é o quinhão das kcal, não a divisão por quatro — almoço P62, café P44
+  ✓ P6 o nome segue o formato do iOS, com o prefixo na frente — Plano · Energia da manhã — Ovos mexidos (3), Aveia com banana, Pão integral, Café
+  ✓ P6b rótulo que não casa cai em lanche
+  ✓ P7 o que a pessoa já comeu FICA ao aplicar o plano — ["Aveia com frutas", "Plano · Energia da manhã — Ovos mexidos (3), Aveia com banana, Pão integral, Café", "Plano · Prato principal — Arroz integral, Feijão, Frango grelhado, Salada", "Plano · Lanche da tarde — Iogurte natural, Castanhas", "Plano · Jantar leve — Omelete, Legumes salteados"]
+  ✓ P7b a sugestão que ela não comeu sai
+  ✓ P7c CANÁRIO: o comparador ACUSA quando o comido não está lá — acusou
+  ✓ P8 aplicar sobre os modelos vazios deixa só o plano
+  ✓ P9 aplicar duas vezes NÃO duplica — e o id é o mesmo nas duas
+  ✓ P10 reaplicar substitui as refeições não comidas do plano anterior
+  ✓ P11 refeição do plano já comida ocupa o lugar da nova do mesmo tipo — 4 itens, 4 ids
+  ✓ P12 desfazer tira o plano e devolve o modelo anterior — ["Adicione alimentos", "Adicione alimentos", "Adicione alimentos", "Adicione alimentos"]
+  ✓ P13 refeição do plano que FOI comida vira registro comum — ["Prato principal — Arroz integral, Feijão, Frango grelhado, Salada"]
+  ✓ P13b e perde só o prefixo, não o resto do nome — Prato principal — Arroz integral, Feijão, Frango grelhado, Salada
+  ✓ P13c CANÁRIO: a do plano NÃO comida realmente sai — só sobrou a comida
+  ✓ P14 desfazer não duplica o que ela já tinha comido do modelo antigo — 4 itens
+  ✓ P15 sem modelo anterior, desfazer deixa a Dieta sem o plano e só
+  ✓ P16 a Dieta sozinha basta para o plano contar como aplicado
+  ✓ P16b o Treino sozinho também
+  ✓ P16c sem nenhum dos dois, NÃO conta como aplicado
+  ✓ P16d depois de desfazer, não conta mais como aplicado
+  ✓ P17 a meta do plano é a kcal do plano quando está na faixa
+  ✓ P17b abaixo do piso, sobe para o piso
+  ✓ P17c acima do teto, desce para o teto (o `max` sozinho não tinha)
+─────────────────────────────────────────────────────────────
+33 passaram, 0 falharam

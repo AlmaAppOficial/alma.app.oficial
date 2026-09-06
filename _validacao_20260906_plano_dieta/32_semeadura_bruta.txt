@@ -1,0 +1,5 @@
+Filtering the log data using "composedMessage CONTAINS "[PERSIST]" OR composedMessage CONTAINS "[SEMEADO]""
+Timestamp               Ty Process[PID:TID]
+2026-09-06 10:12:27.639 Df Alma.App.Oficial[92179:1b55a2c] (Foundation) [SEMEADO] plano aplicado — 4 refeições, meta 2805 kcal
+2026-09-06 10:12:27.644 Df Alma.App.Oficial[92179:1b55a2c] (Foundation) [SEMEADO] depois da virada do dia: 4 refeições na Dieta — Plano · Energia da manhã — Ovos mexidos (3), Aveia com banana, Pão integral, Café (701 kcal) | Plano · Prato principal — Frango/peixe grelhado, Arroz integral, Feijão, Salada à vontade (981 kcal) | Plano · Pré ou pós-treino — Whey + banana, Pasta de amendoim, Castanhas (420 kcal) | Plano · Refeição leve — Proteína magra, Batata-doce ou legumes, Vegetais (701 kcal)
+2026-09-06 10:12:28.689 Df Alma.App.Oficial[92179:1b55a2c] (Foundation) [SEMEADO] captura da Dieta em /Users/almaappoficial/Library/Developer/CoreSimulator/Devices/C9FE7224-677D-4B38-9F94-9C7BCE331053/data/Containers/Data/Application/608F9251-4F9D-4C59-8A20-35C49C16EFD5/Documents/dieta_apos_virada_do_dia.png (432061 bytes)
