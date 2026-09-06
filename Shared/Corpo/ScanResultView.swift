@@ -35,7 +35,11 @@ struct ScanResultView: View {
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle("Seu plano")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { applied = model.planAppliedAt != nil && model.scanResult != nil }
+        // [2026-09-06] Era `model.planAppliedAt != nil` — a flag que continuava
+        // dizendo "aplicado" com a Dieta vazia depois da virada do dia. Agora é
+        // a PRESENÇA das coisas do plano (`AppModel.planoAplicado`), como no
+        // Android. O rótulo não consegue mais mentir sobre o que a pessoa vê.
+        .onAppear { applied = model.planoAplicado && model.scanResult != nil }
     }
 
     // [F1] Aviso visível no topo quando o resultado NÃO veio de IA.
@@ -225,7 +229,8 @@ struct ScanResultView: View {
                 model.applyPlan(result)
                 applied = true
             } label: {
-                Label(applied ? "Plano aplicado à Dieta e ao Treino ✓" : "Aplicar este plano",
+                Label(applied ? "Plano aplicado à Dieta e ao Treino ✓"
+                              : "Aplicar: refeições na Dieta, treinos no Treino, meta \(plan.dailyKcal) kcal",
                       systemImage: applied ? "checkmark" : "square.and.arrow.down")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
@@ -237,7 +242,7 @@ struct ScanResultView: View {
             .disabled(applied)
 
             if applied {
-                Text("As refeições estão na aba Dieta, os treinos da semana na aba Treino e sua meta passou a ser \(plan.dailyKcal) kcal.")
+                Text("As refeições estão na aba Dieta e voltam a cada novo dia, os treinos da semana na aba Treino e sua meta passou a ser \(plan.dailyKcal) kcal. O que você já marcou como comido hoje foi mantido.")
                     .font(.caption)
                     .foregroundStyle(Theme.inkSoft)
                     .multilineTextAlignment(.center)

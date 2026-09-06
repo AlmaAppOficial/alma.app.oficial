@@ -175,6 +175,17 @@ struct HomeView: View {
                 try? await Task.sleep(nanoseconds: 600_000_000)
                 showCorpoModule = true
             }
+            // [2026-09-06] Estes dois rodam ANTES do portão do HealthKit, de
+            // propósito. A folha de autorização do HealthKit e o alerta de
+            // notificações ficam por cima da tela e seguram este `.task` até
+            // alguém TOCAR neles — e um harness que só roda com um humano ao
+            // lado do simulador não é automatizável. A primeira tentativa de
+            // capturar a Dieta em 06/09 não produziu uma linha de log por
+            // exatamente isso. Os dois são no-op sem o argumento de lançamento.
+            if !UserDefaults.standard.bool(forKey: "soVisual") {
+                await MainActor.run { TestePersistencia.executar() }
+            }
+            await DebugContextDump.semearPlanoNaDietaComViradaDoDia()
             #endif
             // [2026-08-14] `setHealthConnected(true)` vinha de dentro da
             // `healthSection` (era a linha 552), e aquele era o ÚNICO lugar do
@@ -209,7 +220,8 @@ struct HomeView: View {
                 await MainActor.run { AuditoriaBloqueadores.executar() }
                 await TesteAudio.executar()
                 await MainActor.run { SmokeTestTelas.executar() }
-                await MainActor.run { TestePersistencia.executar() }
+                // `TestePersistencia.executar()` subiu para antes do portão do
+                // HealthKit em 06/09 — ver a nota lá em cima.
             }
             await MainActor.run { DebugContextDump.semearPerfil() }
             await MainActor.run { DebugContextDump.semearSaude() }

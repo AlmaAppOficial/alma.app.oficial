@@ -1,0 +1,41 @@
+[PERSIST] ───── ciclo 1: gravando pelos caminhos de produção ─────
+[PERSIST] gravado: peso 80, 1 refeição de 500 kcal, 750 ml, 1 treino, 1 restrição
+[PERSIST] ───── ciclo 2: app reaberto, model novo do zero ─────
+[PERSIST] ok    peso sobreviveu
+[PERSIST] ok    refeição sobreviveu
+[PERSIST] ok    água sobreviveu
+[PERSIST] ok    treino sobreviveu
+[PERSIST] ok    restrição alimentar sobreviveu
+[PERSIST] ok    série de peso foi PRODUZIDA (não escrita à mão)
+[PERSIST] ok    calorias do dia foram PRODUZIDAS ao marcar a refeição
+[PERSIST] ───── o que a IA recebe depois de reabrir ─────
+[PERSIST] alimentação: Alimentação hoje: 500 kcal em 1 refeição · 22% da meta · 30 g de proteína
+[PERSIST] água: Água: 0,8 L hoje (30% da meta)
+[PERSIST] treino: Treino: já treinou hoje · 1 vez nos últimos 7 dias
+[PERSIST] peso: Peso: 80,0 kg
+[PERSIST] perfil: Perfil: objetivo manter a forma · restrições alimentares: alergia a amendoim
+[PERSIST] ok    linha de treino chega à IA (era inatingível)
+[PERSIST] ok    alergia chega à IA
+[PERSIST] ───── água: o reset do dia novo (bug B4) ─────
+[PERSIST] ok    água zerou no dia novo
+[PERSIST] ok    água NÃO ressuscita numa segunda instância do mesmo dia
+[PERSIST] ───── dieta: a virada do dia (defeito 07/08) ─────
+[PERSIST] ok    dieta zera na virada do dia SEM reabrir o app
+[PERSIST] ok    refeição de ontem NÃO ressuscita com carimbo de hoje
+[PERSIST] ok    reavaliar no MESMO dia não apaga o que foi registrado hoje
+[PERSIST] ✓ detector vivo — refeição de HOJE sobreviveu ao reavaliar
+[PERSIST] ───── dieta: o plano do scan sobrevive à virada do dia ─────
+[PERSIST] ok    o que ela já tinha comido SOBREVIVE ao aplicar o plano
+[PERSIST] ok    as refeições do plano entraram no diário de hoje
+[PERSIST] ok    planoAplicado é verdadeiro pela PRESENÇA
+[PERSIST] ok    no dia seguinte a Dieta NASCE com o plano (era aqui que ele morria)
+[PERSIST] ok    e nasce como sugestão, não como comida de ontem
+[PERSIST] ok    nenhum modelo vazio sobrou junto
+[PERSIST] ✓ detector vivo — SEM plano, a virada do dia continua zerando
+[PERSIST] ok    a meta passou a ser a do plano
+[PERSIST] ok    desfazer devolve a meta MANUAL de antes (era `= nil`)
+[PERSIST] ok    desfazer tira as refeições do plano
+[PERSIST] ok    mas o almoço que ela COMEU fica, como registro comum
+[PERSIST] ok    e o plano não conta mais como aplicado
+[PERSIST] ok    depois de desfazer, o dia novo volta a nascer vazio
+[PERSIST] ───── TUDO PASSOU ─────

@@ -1,0 +1,43 @@
+Filtering the log data using "composedMessage CONTAINS "[PERSIST]" OR composedMessage CONTAINS "[SEMEADO]""
+Timestamp               Ty Process[PID:TID]
+2026-09-06 10:11:44.459 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ───── ciclo 1: gravando pelos caminhos de produção ─────
+2026-09-06 10:11:44.470 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] gravado: peso 80, 1 refeição de 500 kcal, 750 ml, 1 treino, 1 restrição
+2026-09-06 10:11:44.470 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ───── ciclo 2: app reaberto, model novo do zero ─────
+2026-09-06 10:11:44.471 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    peso sobreviveu
+2026-09-06 10:11:44.472 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    refeição sobreviveu
+2026-09-06 10:11:44.472 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    água sobreviveu
+2026-09-06 10:11:44.472 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    treino sobreviveu
+2026-09-06 10:11:44.472 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    restrição alimentar sobreviveu
+2026-09-06 10:11:44.472 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    série de peso foi PRODUZIDA (não escrita à mão)
+2026-09-06 10:11:44.475 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    calorias do dia foram PRODUZIDAS ao marcar a refeição
+2026-09-06 10:11:44.475 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ───── o que a IA recebe depois de reabrir ─────
+2026-09-06 10:11:44.477 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] alimentação: Alimentação hoje: 500 kcal em 1 refeição · 22% da meta · 30 g de proteína
+2026-09-06 10:11:44.477 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] água: Água: 0,8 L hoje (30% da meta)
+2026-09-06 10:11:44.477 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] treino: Treino: já treinou hoje · 1 vez nos últimos 7 dias
+2026-09-06 10:11:44.477 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] peso: Peso: 80,0 kg
+2026-09-06 10:11:44.477 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] perfil: Perfil: objetivo manter a forma · restrições alimentares: alergia a amendoim
+2026-09-06 10:11:44.477 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    linha de treino chega à IA (era inatingível)
+2026-09-06 10:11:44.477 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    alergia chega à IA
+2026-09-06 10:11:44.477 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ───── água: o reset do dia novo (bug B4) ─────
+2026-09-06 10:11:44.480 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    água zerou no dia novo
+2026-09-06 10:11:44.481 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    água NÃO ressuscita numa segunda instância do mesmo dia
+2026-09-06 10:11:44.481 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ───── dieta: a virada do dia (defeito 07/08) ─────
+2026-09-06 10:11:44.484 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    dieta zera na virada do dia SEM reabrir o app
+2026-09-06 10:11:44.485 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    refeição de ontem NÃO ressuscita com carimbo de hoje
+2026-09-06 10:11:44.489 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    reavaliar no MESMO dia não apaga o que foi registrado hoje
+2026-09-06 10:11:44.491 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ✓ detector vivo — refeição de HOJE sobreviveu ao reavaliar
+2026-09-06 10:11:44.491 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ───── dieta: o plano do scan sobrevive à virada do dia ─────
+2026-09-06 10:11:44.540 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    o que ela já tinha comido SOBREVIVE ao aplicar o plano
+2026-09-06 10:11:44.540 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    as refeições do plano entraram no diário de hoje
+2026-09-06 10:11:44.540 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    planoAplicado é verdadeiro pela PRESENÇA
+2026-09-06 10:11:44.544 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    no dia seguinte a Dieta NASCE com o plano (era aqui que ele morria)
+2026-09-06 10:11:44.544 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    e nasce como sugestão, não como comida de ontem
+2026-09-06 10:11:44.544 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    nenhum modelo vazio sobrou junto
+2026-09-06 10:11:44.552 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ✓ detector vivo — SEM plano, a virada do dia continua zerando
+2026-09-06 10:11:44.558 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    a meta passou a ser a do plano
+2026-09-06 10:11:44.562 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    desfazer devolve a meta MANUAL de antes (era `= nil`)
+2026-09-06 10:11:44.562 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    desfazer tira as refeições do plano
+2026-09-06 10:11:44.562 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    mas o almoço que ela COMEU fica, como registro comum
+2026-09-06 10:11:44.562 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    e o plano não conta mais como aplicado
+2026-09-06 10:11:44.564 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ok    depois de desfazer, o dia novo volta a nascer vazio
+2026-09-06 10:11:44.565 Df Alma.App.Oficial[92113:1b554a4] (Foundation) [PERSIST] ───── TUDO PASSOU ─────

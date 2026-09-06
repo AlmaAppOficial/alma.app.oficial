@@ -129,6 +129,7 @@
 		8FEA5D5CA63C000000000000 /* Corpo/RegistroDeSeries.swift in Sources */ = {isa = PBXBuildFile; fileRef = B489B0660BAAD5306C2C69E6 /* Corpo/RegistroDeSeries.swift */; };
 		A1D0000000000000000P0004 /* Corpo/EditorDePadraoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000P0003 /* Corpo/EditorDePadraoView.swift */; };
 		A1D0000000000000000P0002 /* Corpo/PadraoDoExercicio.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000P0001 /* Corpo/PadraoDoExercicio.swift */; };
+		A1D0000000000000000N0002 /* Corpo/PlanoNaDieta.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000N0001 /* Corpo/PlanoNaDieta.swift */; };
 		98CD6E8DF5BD000000000000 /* Corpo/Exercicio.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7838CDD2B4560BA11E3B9FB /* Corpo/Exercicio.swift */; };
 		98F3617FB74D000000000000 /* Corpo/QuebraDeJejumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E655D2B964BFD012753CB9B8 /* Corpo/QuebraDeJejumView.swift */; };
 		8FA6E4543761000000000000 /* Corpo/JejumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 632187A48393692BF1808F8F /* Corpo/JejumView.swift */; };
@@ -338,6 +339,7 @@
 		B489B0660BAAD5306C2C69E6 /* Corpo/RegistroDeSeries.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/RegistroDeSeries.swift"; sourceTree = "<group>"; };
 		A1D0000000000000000P0003 /* Corpo/EditorDePadraoView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/EditorDePadraoView.swift"; sourceTree = "<group>"; };
 		A1D0000000000000000P0001 /* Corpo/PadraoDoExercicio.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/PadraoDoExercicio.swift"; sourceTree = "<group>"; };
+		A1D0000000000000000N0001 /* Corpo/PlanoNaDieta.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/PlanoNaDieta.swift"; sourceTree = "<group>"; };
 		B7838CDD2B4560BA11E3B9FB /* Corpo/Exercicio.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/Exercicio.swift"; sourceTree = "<group>"; };
 		E655D2B964BFD012753CB9B8 /* Corpo/QuebraDeJejumView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/QuebraDeJejumView.swift"; sourceTree = "<group>"; };
 		632187A48393692BF1808F8F /* Corpo/JejumView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/JejumView.swift"; sourceTree = "<group>"; };
@@ -712,6 +714,7 @@
 				B489B0660BAAD5306C2C69E6 /* Corpo/RegistroDeSeries.swift */,
 				A1D0000000000000000P0003 /* Corpo/EditorDePadraoView.swift */,
 				A1D0000000000000000P0001 /* Corpo/PadraoDoExercicio.swift */,
+				A1D0000000000000000N0001 /* Corpo/PlanoNaDieta.swift */,
 				B7838CDD2B4560BA11E3B9FB /* Corpo/Exercicio.swift */,
 				E655D2B964BFD012753CB9B8 /* Corpo/QuebraDeJejumView.swift */,
 				632187A48393692BF1808F8F /* Corpo/JejumView.swift */,
@@ -1281,6 +1284,7 @@
 				8FEA5D5CA63C000000000000 /* Corpo/RegistroDeSeries.swift in Sources */,
 				A1D0000000000000000P0004 /* Corpo/EditorDePadraoView.swift in Sources */,
 				A1D0000000000000000P0002 /* Corpo/PadraoDoExercicio.swift in Sources */,
+				A1D0000000000000000N0002 /* Corpo/PlanoNaDieta.swift in Sources */,
 				98CD6E8DF5BD000000000000 /* Corpo/Exercicio.swift in Sources */,
 				98F3617FB74D000000000000 /* Corpo/QuebraDeJejumView.swift in Sources */,
 				8FA6E4543761000000000000 /* Corpo/JejumView.swift in Sources */,

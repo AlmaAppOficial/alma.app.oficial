@@ -95,6 +95,12 @@ enum LocalDataCleanupService {
             // Séries históricas
             "weightLog", "kcalByDay", "workoutDays",
             "customWorkouts", "workoutPlan", "mealPlan",
+            // [2026-09-06] O modelo do dia (com o que a Dieta nasce) e a foto
+            // do "antes do plano". São refeições, dado de saúde igual ao
+            // diário: sem estas quatro, "excluir meus dados" apagaria o dia de
+            // hoje e o dia seguinte nasceria com o plano de novo.
+            "mealPlanModel", "mealPlanModelAntesDoPlano",
+            "customKcalGoalAntesDoPlano", "customKcalGoalAntesDoPlanoEraSugerida",
             // [2026-09-02] Repetições e carga por série. É histórico de treino
             // da pessoa; sem esta linha "apagar meus dados" deixaria rastro e
             // a política de privacidade viraria afirmação falsa. Asserção B9e.
