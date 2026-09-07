@@ -97,6 +97,37 @@ mutar DescansoDoTreino.swift \
 roda "ausência de descanso não cancela o aviso pendente"
 
 echo
+echo "── S-M1 · a identidade da sessão volta a ser FABRICADA por acesso ──"
+#
+# A linha exata que saiu da View em 07/09 (`UUID(uuidString:) ?? UUID()`),
+# recolocada dentro do derivador. A S2 tem de acusar.
+mutar TreinoEmCurso.swift \
+  '        if let u = UUID(uuidString: texto) { return u }' \
+  '        if let u = UUID(uuidString: texto) { return u }
+        if true { return UUID() }'
+roda "uuidEstavel devolve identidade nova a cada chamada"
+
+echo
+echo "── S-M2 · o derivador colapsa tudo numa constante ──"
+#
+# Estabilidade sozinha é satisfeita por "devolver sempre o mesmo UUID". Sem a
+# S3, a S2 aceitaria essa implementação — e todas as sessões da pessoa
+# passariam a compartilhar um grupo só.
+#
+# ⚠️ A PRIMEIRA VERSÃO DESTA MUTAÇÃO DEU FURO, E O FURO ERA DELA (07/09).
+# Ela inseria `_ = texto` dentro do laço — uma linha que não faz nada, com o
+# laço continuando a ler `texto` logo abaixo. Resultado: base intocada, verde,
+# e a S3 acusada de cega sem ter culpa nenhuma. É o caso que o `naoaplicou` do
+# `mutacao_jejum.sh` documenta por outro caminho: mutação que não ataca a
+# garantia não prova nem desprova, e contá-la como furo é pior que inútil.
+# A versão abaixo troca a FONTE dos bytes por uma constante — aí sim o texto
+# deixa de importar.
+mutar TreinoEmCurso.swift \
+  '            for b in texto.utf8 { h = (h ^ UInt32(b)) &* 16_777_619 }' \
+  '            for b in "constante".utf8 { h = (h ^ UInt32(b)) &* 16_777_619 }'
+roda "identidade derivada ignora o texto (todas as sessões colidem)"
+
+echo
 echo "══════════════════════════════════════════════"
 echo "  $vermelhas vermelhas · ${#furos[@]} furos · ${#naocompilou[@]} não compilaram · ${#naoaplicou[@]} não aplicadas"
 if [ ${#furos[@]} -gt 0 ]; then

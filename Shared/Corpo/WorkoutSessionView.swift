@@ -106,7 +106,11 @@ struct WorkoutSessionView: View {
     private var currentSet: Int { emCurso?.serie ?? 1 }
     private var concluidos: Int { emCurso?.concluidos ?? 0 }
     private var seriesAnotadas: Int { emCurso?.seriesAnotadas ?? 0 }
-    private var sessaoId: UUID { UUID(uuidString: emCurso?.sessaoId ?? "") ?? UUID() }
+    /// A identidade da sessão. Ver o cabeçalho de `TreinoEmCurso.sessaoUUID`:
+    /// a versão antiga (`?? UUID()`) fabricava identidade nova a cada acesso.
+    /// Sem sessão, o `UUID()` daqui é inofensivo — não há série para agrupar,
+    /// porque `anotarSerie` só roda com `currentExercise`, que vem do store.
+    private var sessaoId: UUID { emCurso?.sessaoUUID ?? UUID() }
 
     /// O "agora" da tela em ms de época — a MESMA data de `agora`, convertida.
     /// Duas fontes de tempo na mesma View seria o começo de duas verdades.

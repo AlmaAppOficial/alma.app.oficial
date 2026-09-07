@@ -274,6 +274,65 @@ public struct TreinoEmCurso: Codable, Equatable {
                       comecouEm: agora)
     }
 
+    // MARK: - A identidade da sessão como UUID
+
+    /// O `sessaoId` como `UUID`, para agrupar as séries em `SerieRegistrada`.
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// ☠️ O QUE ESTAVA AQUI ANTES, E POR QUE FOI EMBORA (2026-09-07)
+    ///
+    /// A `WorkoutSessionView` fazia:
+    ///
+    ///     UUID(uuidString: emCurso?.sessaoId ?? "") ?? UUID()
+    ///
+    /// O `?? UUID()` **fabrica uma identidade nova a cada acesso**. É uma
+    /// propriedade computada: dois redesenhos da mesma tela devolviam dois
+    /// UUIDs diferentes para a MESMA sessão. As séries de um treino iriam para
+    /// grupos distintos e o "Última vez / Série anterior" compararia a sessão
+    /// contra uma identidade que nunca mais se repete.
+    ///
+    /// Hoje isso não acontece porque `comecando(...)` grava `UUID().uuidString`
+    /// — mas "hoje não acontece" depende de um invariante que ninguém protegia.
+    /// É a mesma família do `resolveExercise` que inventava um `Exercise`
+    /// genérico em vez de admitir ausência: **fallback que fabrica dado**.
+    ///
+    /// ── A TROCA ────────────────────────────────────────────────────────────
+    /// Parse quando dá; quando não dá, um UUID **derivado do próprio texto**,
+    /// portanto SEMPRE O MESMO para o mesmo `sessaoId`. Não se perde a série
+    /// (recusar a gravação seria outra perda silenciosa, com a pessoa na
+    /// academia) e não se inventa identidade nova a cada leitura.
+    ///
+    /// Mesmo raciocínio do `idEstavel` logo abaixo, e pelo mesmo motivo escrito
+    /// lá: identidade que muda por processo não serve para nada que atravesse
+    /// um redesenho, quanto mais um lançamento a frio.
+    ///
+    /// Por que não rejeitar `sessaoId` não-UUID na decodificação: o Android
+    /// escreve neste mesmo JSON, e um dia pode escrever um id que não seja
+    /// UUID. Rejeitar apagaria a sessão da pessoa por uma questão de formato.
+    public var sessaoUUID: UUID { TreinoEmCurso.uuidEstavel(de: sessaoId) }
+
+    /// UUID determinístico a partir de um texto. Mesma entrada, mesma saída,
+    /// em qualquer processo e em qualquer lançamento.
+    ///
+    /// Quatro passadas de FNV-1a com sais diferentes preenchem os 16 bytes.
+    /// Não é criptográfico e não precisa ser: o que se exige dele é
+    /// ESTABILIDADE, não imprevisibilidade. `hashValue` do Swift tem o oposto
+    /// exato dessas duas propriedades.
+    public static func uuidEstavel(de texto: String) -> UUID {
+        if let u = UUID(uuidString: texto) { return u }
+        var bytes = [UInt8]()
+        for sal in [UInt32(0), 0x9E37_79B9, 0x85EB_CA6B, 0xC2B2_AE35] {
+            var h: UInt32 = 2_166_136_261 ^ sal
+            for b in texto.utf8 { h = (h ^ UInt32(b)) &* 16_777_619 }
+            bytes.append(contentsOf: [UInt8(h >> 24 & 0xFF), UInt8(h >> 16 & 0xFF),
+                                      UInt8(h >> 8 & 0xFF), UInt8(h & 0xFF)])
+        }
+        return UUID(uuid: (bytes[0], bytes[1], bytes[2], bytes[3],
+                           bytes[4], bytes[5], bytes[6], bytes[7],
+                           bytes[8], bytes[9], bytes[10], bytes[11],
+                           bytes[12], bytes[13], bytes[14], bytes[15]))
+    }
+
     /// `hashValue` do Swift é aleatório por processo — não serve para disco.
     /// FNV-1a de 32 bits sobre o UTF-8 do nome, sempre positivo.
     public static func idEstavel(_ nome: String) -> Int {

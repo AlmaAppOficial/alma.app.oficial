@@ -11,6 +11,11 @@
 //       verdes, porque nenhum deles enxerga `UNUserNotificationCenter`. A
 //       decisão saiu da View para `planoDeAviso` e passou a ser exercitável.
 //
+//   S · A IDENTIDADE DA SESSÃO. Família criada por causa do
+//       `UUID(uuidString:) ?? UUID()` da View, que fabricava identidade nova a
+//       cada acesso — a mesma família do `resolveExercise` que inventava um
+//       `Exercise` genérico em vez de admitir ausência.
+//
 // Mutações em `_scripts/mutacao_treino_aovivo.sh`. Uma família sem mutação
 // vermelha não conta como coberta.
 //
@@ -78,6 +83,54 @@ let planoErrado = PlanoDoAviso.agendar(daquiA: 999)
 confere(planoErrado != planoA3,
         "A6 controle positivo: a comparação ENXERGA um plano errado",
         "✗✗ ASSERÇÃO CEGA — .agendar(999) foi considerado igual a \(planoA3)")
+
+// ═══════════════════════════════════════════════════════════════════════════
+print("═══ S · A IDENTIDADE DA SESSÃO ═══")
+
+// S1 — sessaoId que É um UUID sai como ele mesmo. Nada de rederivar.
+let uuidReal = UUID(uuidString: "6B9D2C4E-1F03-4A77-9C21-0E5A8D3B7F10")!
+confere(TreinoEmCurso.uuidEstavel(de: uuidReal.uuidString) == uuidReal,
+        "S1 sessaoId já-UUID sai idêntico")
+
+// S2 — ⚠️ A ASSERÇÃO QUE PEGA O DEFEITO ANTIGO. Texto que não é UUID devolve
+// SEMPRE O MESMO UUID. Era aqui que o `?? UUID()` fabricava identidade nova a
+// cada acesso, e a View o chamava a cada redesenho.
+//
+// O fixture NÃO é um UUID de propósito: com um UUID válido a asserção passaria
+// mesmo com o fallback aleatório, porque o parse resolveria antes.
+let textoAntigo = "sessao-antiga-7"
+let a = TreinoEmCurso.uuidEstavel(de: textoAntigo)
+let b = TreinoEmCurso.uuidEstavel(de: textoAntigo)
+confere(a == b,
+        "S2 sessaoId não-UUID: duas leituras devolvem a MESMA identidade",
+        "duas leituras deram \(a) e \(b) — identidade fabricada por acesso")
+
+// S3 — textos diferentes não colidem. Sem isso, "estabilidade" seria satisfeita
+// por uma função que devolve sempre a mesma constante.
+confere(TreinoEmCurso.uuidEstavel(de: "sessao-antiga-7")
+        != TreinoEmCurso.uuidEstavel(de: "sessao-antiga-8"),
+        "S3 textos diferentes → identidades diferentes")
+
+// S4 — o INVARIANTE que faz o caminho de S2 ser raro na prática: toda sessão
+// que este app cria nasce com um sessaoId parseável.
+let nova = TreinoEmCurso.comecando(
+    nomeDoTreino: "Peito e tríceps",
+    exerciciosVestidos: [Exercise(name: "Supino inclinado com halteres", sets: 4,
+                                  reps: "10 reps", equipment: .halteres,
+                                  muscle: "Peito", symbol: "figure.strengthtraining.traditional",
+                                  instructions: [])],
+    agora: 1_757_000_000_000,
+    sessaoId: UUID().uuidString)
+confere(UUID(uuidString: nova.sessaoId) != nil,
+        "S4 invariante: comecando() produz sessaoId parseável")
+confere(nova.sessaoUUID.uuidString == nova.sessaoId,
+        "S5 sessaoUUID de uma sessão nova é o próprio sessaoId")
+
+// S6 — CONTROLE POSITIVO. Uma comparação que não distingue dois UUIDs
+// diferentes tornaria S2 e S3 decorativas.
+confere(UUID() != UUID(),
+        "S6 controle positivo: a comparação de UUID distingue dois sorteios",
+        "✗✗ ASSERÇÃO CEGA")
 
 // ═══════════════════════════════════════════════════════════════════════════
 print("\n─────────────────────────────")
