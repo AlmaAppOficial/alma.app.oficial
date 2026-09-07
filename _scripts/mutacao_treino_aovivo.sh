@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.." || exit 3
 
 ORIG=$(mktemp -d)
 cp Shared/Corpo/Exercicio.swift Shared/Corpo/DescansoDoTreino.swift \
-   Shared/Corpo/TreinoEmCurso.swift "$ORIG/"
+   Shared/Corpo/TreinoEmCurso.swift Shared/Corpo/TreinoStore.swift "$ORIG/"
 cp _scripts/testes_treino_aovivo.swift "$ORIG/main.swift"
 
 vermelhas=0; furos=(); naocompilou=(); naoaplicou=()
@@ -26,7 +26,7 @@ roda() {          # $1 = descrição
   cp "$ORIG"/*.swift "$T/"
   cp "$MUT/"*.swift "$T/" 2>/dev/null
   if ! xcrun swiftc -O "$T/Exercicio.swift" "$T/DescansoDoTreino.swift" \
-        "$T/TreinoEmCurso.swift" "$T/main.swift" -o "$T/t" > "$T/erros" 2>&1; then
+        "$T/TreinoEmCurso.swift" "$T/TreinoStore.swift" "$T/main.swift" -o "$T/t" > "$T/erros" 2>&1; then
     echo "  ⚠ NÃO COMPILOU — $1"
     naocompilou+=("$1"); rm -rf "$T"; return
   fi
@@ -59,7 +59,7 @@ echo "═══ MUTAÇÃO — TREINO NA TELA BLOQUEADA ═══"
 echo
 echo "── base (tem de estar verde) ──"
 if xcrun swiftc -O "$ORIG"/Exercicio.swift "$ORIG"/DescansoDoTreino.swift \
-     "$ORIG"/TreinoEmCurso.swift "$ORIG"/main.swift -o /tmp/aovivo_base 2>/dev/null \
+     "$ORIG"/TreinoEmCurso.swift "$ORIG"/TreinoStore.swift "$ORIG"/main.swift -o /tmp/aovivo_base 2>/dev/null \
    && /tmp/aovivo_base > /dev/null 2>&1; then
   echo "  ✓ base verde"
 else
@@ -206,6 +206,49 @@ mutar TreinoEmCurso.swift \
   '        guard !sessaoId.isEmpty else {' \
   '        guard false else {'
 roda "controle positivo cego: sessão sem sessaoId passaria"
+
+echo
+echo "── G-M1 · ☠️ A MIGRAÇÃO APAGA A ORIGEM ANTES DE CONFERIR ──"
+#
+# É a mutação mais perigosa deste arquivo, porque o código mutado PARECE certo
+# e funciona no caminho feliz: só quem lê com atenção nota que virou um MOVER
+# em vez de um COPIAR-CONFERIR-APAGAR. Quando a escrita no grupo falha — que é
+# exatamente o cenário do entitlement faltando — a sessão da pessoa some.
+# A G6 tem de acusar.
+mutar TreinoStore.swift \
+  '        destino.set(bytes, forKey: Chave.emCurso)' \
+  '        destino.set(bytes, forKey: Chave.emCurso)
+        origem.removeObject(forKey: Chave.emCurso)'
+roda "migração apaga a origem antes de verificar (perde a sessão)"
+
+echo
+echo "── G-M2 · a verificação compara a cópia consigo mesma ──"
+#
+# O teste que passa sempre. Em vez de RELER do destino, confere `bytes` contra
+# `bytes` — verdadeiro por construção, mesmo com o destino sem gravar nada.
+mutar TreinoStore.swift \
+  '        guard let devolta = destino.data(forKey: Chave.emCurso),' \
+  '        guard let devolta = Optional(bytes),'
+roda "verificação relê a própria cópia em vez do destino"
+
+echo
+echo "── G-M3 · sem acesso ao grupo, a migração segue em frente ──"
+#
+# `.standard` viraria o destino e a origem seria apagada por cima de si mesma.
+mutar TreinoStore.swift \
+  '        guard let destino else { return .semAcessoAoGrupo }' \
+  '        let destino = destino ?? origem'
+roda "grupo inacessível não interrompe a migração"
+
+echo
+echo "── G-M4 · o grupo passa a ser sobrescrito pela sessão antiga ──"
+#
+# Uma sessão em curso no grupo seria substituída pela de `.standard`, que é
+# mais velha por definição: a pessoa perderia o progresso do treino de agora.
+mutar TreinoStore.swift \
+  '        if let noGrupo = destino.data(forKey: Chave.emCurso), decodificar(noGrupo) != nil {' \
+  '        if false {'
+roda "sessão do grupo sobrescrita pela antiga de .standard"
 
 echo
 echo "══════════════════════════════════════════════"

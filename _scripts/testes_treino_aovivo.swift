@@ -353,6 +353,110 @@ confere(discoDesarma.conteudo?.confirmandoEncerrarDesde == nil,
         "E8 concluir série desarma o pedido de encerrar pendente")
 
 // ═══════════════════════════════════════════════════════════════════════════
+print("═══ G · MIGRAÇÃO DE .standard PARA O APP GROUP ═══")
+
+// Duas suítes de teste isoladas. Nunca `.standard` de verdade: um teste que
+// escreve no disco do aparelho contamina quem está usando o app.
+let nomeOrigem = "teste.treino.origem.alma"
+let nomeDestino = "teste.treino.destino.alma"
+
+func suitesLimpas() -> (UserDefaults, UserDefaults) {
+    UserDefaults().removePersistentDomain(forName: nomeOrigem)
+    UserDefaults().removePersistentDomain(forName: nomeDestino)
+    return (UserDefaults(suiteName: nomeOrigem)!, UserDefaults(suiteName: nomeDestino)!)
+}
+
+/// Um destino que ACEITA a escrita e não guarda nada — o modo de falha que a
+/// verificação existe para pegar. Sem este dublê não há como encenar "gravei e
+/// não voltou" com `UserDefaults` de verdade, e a asserção G3 não passaria de
+/// uma intenção escrita em comentário.
+final class DiscoQueNaoGrava: UserDefaults, @unchecked Sendable {
+    override func set(_ value: Any?, forKey defaultName: String) { /* engole */ }
+}
+
+// A sessão a migrar. ⚠️ REGRA 1.1: `serie` 2 e `relogioDeEdicao` 3 são
+// diferentes dos padrões (1 e 0). Com os valores padrão, "a sessão chegou ao
+// grupo" passaria até se o destino tivesse nascido com uma sessão em branco.
+var aMigrar = sessaoBase()
+aMigrar.serie = 2
+aMigrar.relogioDeEdicao = 3
+let bytesAMigrar = TreinoStore.codificar(aMigrar)!
+
+// G1 — o caminho feliz: copia, confere, apaga a origem.
+do {
+    let (origem, destino) = suitesLimpas()
+    origem.set(bytesAMigrar, forKey: "treinoEmCurso")
+    let r = TreinoStore.migrar(de: origem, para: destino)
+    confere(r == .migrado, "G1 migração bem-sucedida devolve .migrado", "\(r)")
+    let noGrupo = TreinoStore.ler(de: destino)
+    confere(noGrupo?.serie == 2 && noGrupo?.relogioDeEdicao == 3,
+            "G2 a sessão APARECE no grupo com os valores do fixture (≠ padrão)",
+            "serie=\(String(describing: noGrupo?.serie)) relogio=\(String(describing: noGrupo?.relogioDeEdicao))")
+    confere(noGrupo == aMigrar, "G3 a sessão no grupo é igual à original, campo a campo")
+    confere(origem.data(forKey: "treinoEmCurso") == nil,
+            "G4 só DEPOIS de conferir, a origem é apagada")
+}
+
+// G5 — ☠️ O CASO QUE TEM DE NÃO APAGAR. O destino aceita a escrita e não
+// guarda; a releitura falha. A origem tem de continuar INTACTA.
+do {
+    let (origem, _) = suitesLimpas()
+    origem.set(bytesAMigrar, forKey: "treinoEmCurso")
+    let cego = DiscoQueNaoGrava(suiteName: nomeDestino)!
+    let r = TreinoStore.migrar(de: origem, para: cego)
+    confere(r == .verificacaoFalhou, "G5 releitura que não bate → .verificacaoFalhou", "\(r)")
+    let sobreviveu = TreinoStore.ler(de: origem)
+    confere(sobreviveu?.serie == 2 && sobreviveu?.relogioDeEdicao == 3,
+            "G6 ☠️ a sessão CONTINUA na origem — a verificação falhou, nada foi apagado",
+            "PERDEU A SESSÃO DA PESSOA: \(String(describing: sobreviveu))")
+}
+
+// G7 — sem acesso ao grupo (entitlement faltando). Também não apaga nada.
+do {
+    let (origem, _) = suitesLimpas()
+    origem.set(bytesAMigrar, forKey: "treinoEmCurso")
+    let r = TreinoStore.migrar(de: origem, para: nil)
+    confere(r == .semAcessoAoGrupo, "G7 suíte do grupo inacessível → .semAcessoAoGrupo", "\(r)")
+    confere(TreinoStore.ler(de: origem) != nil,
+            "G8 sem acesso ao grupo, a sessão CONTINUA na origem")
+}
+
+// G9 — o grupo já manda: uma sessão legível lá não é sobrescrita pela antiga.
+do {
+    let (origem, destino) = suitesLimpas()
+    var doGrupo = sessaoBase()
+    doGrupo.serie = 3
+    destino.set(TreinoStore.codificar(doGrupo)!, forKey: "treinoEmCurso")
+    origem.set(bytesAMigrar, forKey: "treinoEmCurso")
+    let r = TreinoStore.migrar(de: origem, para: destino)
+    confere(r == .jaEstavaNoGrupo, "G9 grupo já tem sessão legível → .jaEstavaNoGrupo", "\(r)")
+    confere(TreinoStore.ler(de: destino)?.serie == 3,
+            "G10 a sessão do grupo NÃO foi sobrescrita pela de .standard")
+    confere(origem.data(forKey: "treinoEmCurso") == nil,
+            "G11 a origem superada é apagada (não sobram duas cópias divergindo)")
+}
+
+// G12 — nada a migrar é o caso comum, e não pode virar erro.
+do {
+    let (origem, destino) = suitesLimpas()
+    confere(TreinoStore.migrar(de: origem, para: destino) == .nadaAMigrar,
+            "G12 sem sessão antiga → .nadaAMigrar")
+}
+
+// G13 — CONTROLE POSITIVO DO DUBLÊ. Se `DiscoQueNaoGrava` na verdade gravasse,
+// a G5 e a G6 estariam medindo um caminho feliz disfarçado de falha.
+do {
+    let cego = DiscoQueNaoGrava(suiteName: nomeDestino)!
+    cego.set("valor".data(using: .utf8)!, forKey: "sonda")
+    confere(cego.data(forKey: "sonda") == nil,
+            "G13 controle positivo: o dublê realmente NÃO grava",
+            "✗✗ O DUBLÊ GRAVA — G5 e G6 não encenam falha nenhuma")
+}
+
+UserDefaults().removePersistentDomain(forName: nomeOrigem)
+UserDefaults().removePersistentDomain(forName: nomeDestino)
+
+// ═══════════════════════════════════════════════════════════════════════════
 print("\n─────────────────────────────")
 print("passou: \(passou) · falhou: \(falhou.count)")
 print("""

@@ -23,6 +23,7 @@ if ! xcrun swiftc -O \
       Shared/Corpo/Exercicio.swift \
       Shared/Corpo/DescansoDoTreino.swift \
       Shared/Corpo/TreinoEmCurso.swift \
+      Shared/Corpo/TreinoStore.swift \
       "$TMP/main.swift" -o "$TMP/t" 2>"$TMP/erros"; then
     echo "✗✗ NÃO COMPILOU — nenhuma asserção rodou. Isto NÃO é um teste"
     echo "   vermelho, é a AUSÊNCIA de teste. Erros:"

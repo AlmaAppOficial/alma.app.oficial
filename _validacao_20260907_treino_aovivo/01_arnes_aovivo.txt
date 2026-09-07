@@ -42,9 +42,23 @@
   ✓ E6 o segundo toque dentro de 5 s encerra o treino
   ✓ E7 confirmação fora da janela → pedidoExpirado, e o treino CONTINUA
   ✓ E8 concluir série desarma o pedido de encerrar pendente
+═══ G · MIGRAÇÃO DE .standard PARA O APP GROUP ═══
+  ✓ G1 migração bem-sucedida devolve .migrado
+  ✓ G2 a sessão APARECE no grupo com os valores do fixture (≠ padrão)
+  ✓ G3 a sessão no grupo é igual à original, campo a campo
+  ✓ G4 só DEPOIS de conferir, a origem é apagada
+  ✓ G5 releitura que não bate → .verificacaoFalhou
+  ✓ G6 ☠️ a sessão CONTINUA na origem — a verificação falhou, nada foi apagado
+  ✓ G7 suíte do grupo inacessível → .semAcessoAoGrupo
+  ✓ G8 sem acesso ao grupo, a sessão CONTINUA na origem
+  ✓ G9 grupo já tem sessão legível → .jaEstavaNoGrupo
+  ✓ G10 a sessão do grupo NÃO foi sobrescrita pela de .standard
+  ✓ G11 a origem superada é apagada (não sobram duas cópias divergindo)
+  ✓ G12 sem sessão antiga → .nadaAMigrar
+  ✓ G13 controle positivo: o dublê realmente NÃO grava
 
 ─────────────────────────────
-passou: 37 · falhou: 0
+passou: 50 · falhou: 0
 O QUE ESTE ARNÊS **NÃO** COBRE, declarado:
   · que a View chame `planoDeAviso` nos ganchos certos — é auditoria de
     simulador, não isto;

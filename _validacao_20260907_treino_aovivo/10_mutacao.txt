@@ -40,10 +40,22 @@
   ✓ vermelha (1 asserções) — campo novo obrigatório apaga a sessão da versão anterior
 
 ── V-M2 · o decodificador aceita sessão sem identidade ──
-  ✓ vermelha (1 asserções) — controle positivo cego: sessão sem sessaoId passaria
+  ✓ vermelha (10 asserções) — controle positivo cego: sessão sem sessaoId passaria
+
+── G-M1 · ☠️ A MIGRAÇÃO APAGA A ORIGEM ANTES DE CONFERIR ──
+  ✓ vermelha (1 asserções) — migração apaga a origem antes de verificar (perde a sessão)
+
+── G-M2 · a verificação compara a cópia consigo mesma ──
+  ✓ vermelha (2 asserções) — verificação relê a própria cópia em vez do destino
+
+── G-M3 · sem acesso ao grupo, a migração segue em frente ──
+  ✓ vermelha (1 asserções) — grupo inacessível não interrompe a migração
+
+── G-M4 · o grupo passa a ser sobrescrito pela sessão antiga ──
+  ✓ vermelha (2 asserções) — sessão do grupo sobrescrita pela antiga de .standard
 
 ══════════════════════════════════════════════
-  13 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
+  17 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
 
   O QUE ESTE SCRIPT NÃO EXECUTA, declarado:
     · nenhuma View — que a View CHAME planoDeAviso nos ganchos certos
