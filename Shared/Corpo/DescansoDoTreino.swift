@@ -114,6 +114,60 @@ public struct DescansoEmCurso: Codable, Equatable {
     }
 }
 
+// MARK: - O aviso: a DECISÃO, separada do agendamento
+
+/// O que fazer com o aviso de fim de descanso, dado o estado do descanso.
+///
+/// ═══════════════════════════════════════════════════════════════════════════
+/// POR QUE ESTE TIPO EXISTE (2026-09-07, segunda passada)
+///
+/// Ele nasceu de uma LACUNA DE COBERTURA descoberta durante o merge com o
+/// `TreinoStore`: o lado de 05/09 não agendava aviso nenhum, e um merge
+/// ingênuo teria apagado o agendamento **com os dois arnêses continuando
+/// verdes** — porque nenhum deles enxerga `UNUserNotificationCenter`, que só
+/// existe no aparelho. Ou seja: existia uma parte do conserto do descanso que
+/// nada protegia, e qualquer merge futuro podia removê-la em silêncio.
+///
+/// A saída não é simular o `UNUserNotificationCenter` (isso seria cobertura de
+/// fachada: provaria que o dublê funciona). A saída é tirar a DECISÃO de dentro
+/// da View e pô-la aqui, onde o `swiftc` alcança e a mutação reprova. O que
+/// sobra na View é uma execução de duas linhas, sem regra nenhuma.
+///
+/// ⚠️ O QUE ISTO **NÃO** COBRE, declarado — a lacuna diminuiu, não fechou:
+///   · que a View CHAME `planoDeAviso` nos ganchos certos;
+///   · que o `UNUserNotificationCenter` receba e cumpra o pedido;
+///   · que o aviso chegue com o telefone travado.
+/// Esses três continuam sendo auditoria de aparelho, por captura de tela.
+public enum PlanoDoAviso: Equatable {
+    /// Agendar para daqui a tantos segundos. Sempre > 0.
+    case agendar(daquiA: TimeInterval)
+    /// Não há descanso correndo: cancelar o que estiver pendente.
+    case cancelar
+}
+
+/// Decide o que fazer com o aviso, a partir do descanso e do relógio.
+///
+/// ── A LINHA QUE IMPORTA ─────────────────────────────────────────────────────
+/// `daquiA` sai de `restante(agora:)`, **não** de `RegrasDeDescanso.duracaoPadrao`.
+///
+/// Uma sessão restaurada no meio do descanso (o app morreu, a pessoa reabriu)
+/// tem de reagendar para o tempo QUE SOBROU. Agendar a constante daria à pessoa
+/// um descanso mais longo do que o que a tela está mostrando — defeito novo,
+/// introduzido pelo próprio conserto. A asserção `A3` usa 43 s de propósito:
+/// um fixture de 60 s passaria nos dois mundos e não protegeria nada
+/// (CLAUDE.md, Regra 1.1).
+///
+/// Descanso vencido devolve `.cancelar`, e não `.agendar(daquiA: 0)`: um aviso
+/// de zero segundo dispararia na hora, avisando do fim de um descanso que a
+/// pessoa já viu acabar.
+public func planoDeAviso(paraDescanso descanso: DescansoEmCurso?,
+                         agora: Date = Date()) -> PlanoDoAviso {
+    guard let descanso else { return .cancelar }
+    let restante = descanso.restante(agora: agora)
+    guard restante > 0 else { return .cancelar }
+    return .agendar(daquiA: restante)
+}
+
 // MARK: - Regras do descanso
 
 public enum RegrasDeDescanso {

@@ -549,11 +549,27 @@ struct WorkoutSessionView: View {
     /// de o app morrer no meio do descanso reagenda para o tempo que sobrou, e
     /// não para 60 s novos. Agendar a constante daria à pessoa um descanso mais
     /// longo do que o que a tela está mostrando.
+    ///
+    /// ⚠️ ESTE MÉTODO NÃO DECIDE NADA — ele EXECUTA o que `planoDeAviso`
+    /// decidiu. A separação é proposital e tem motivo escrito no cabeçalho
+    /// daquela função: enquanto a regra morava aqui dentro, nenhum arnês a
+    /// alcançava (o `swiftc` não vê SwiftUI, e o `UNUserNotificationCenter` só
+    /// existe no aparelho), e um merge podia apagá-la sem nada ficar vermelho.
+    /// Foi o que quase aconteceu na integração com o `TreinoStore`.
+    ///
+    /// Se você precisar mudar QUANDO o aviso é agendado, mude lá, não aqui.
     private func sincronizarAvisoComAFase() {
-        cancelarAvisoDeFimDeDescanso()
-        guard let d = descanso else { return }
         agora = Date()
-        agendarAvisoDeFimDeDescanso(daquiA: d.restante(agora: agora))
+        switch planoDeAviso(paraDescanso: descanso, agora: agora) {
+        case .cancelar:
+            cancelarAvisoDeFimDeDescanso()
+        case .agendar(let daquiA):
+            // Cancelar antes de agendar: sem isso, duas entradas em descanso na
+            // mesma sessão deixariam dois pedidos com o mesmo identificador
+            // disputando — o mesmo cuidado do `reagendar()` do JejumStore.
+            cancelarAvisoDeFimDeDescanso()
+            agendarAvisoDeFimDeDescanso(daquiA: daquiA)
+        }
     }
 
     /// "Pular descanso". Cancelar o aviso agendado é OBRIGATÓRIO aqui: sem

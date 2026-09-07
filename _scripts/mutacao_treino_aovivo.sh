@@ -1,0 +1,122 @@
+#!/bin/bash
+# Teste de mutação do treino na tela bloqueada — 07/09/2026.
+#
+# A regra deste projeto: uma asserção só vale se ficar VERMELHA quando a linha
+# de produção que ela protege é apagada. Este script apaga, uma de cada vez, e
+# exige vermelho. Mutação que NÃO COMPILA não prova nada — `roda()` separa.
+#
+# NÃO toca no repositório: cada mutação roda numa CÓPIA em /tmp.
+set -u
+cd "$(dirname "$0")/.." || exit 3
+
+ORIG=$(mktemp -d)
+cp Shared/Corpo/Exercicio.swift Shared/Corpo/DescansoDoTreino.swift \
+   Shared/Corpo/TreinoEmCurso.swift "$ORIG/"
+cp _scripts/testes_treino_aovivo.swift "$ORIG/main.swift"
+
+vermelhas=0; furos=(); naocompilou=(); naoaplicou=()
+MUTOK=0
+
+roda() {          # $1 = descrição
+  if [ "$MUTOK" != "1" ]; then
+    echo "  ⚠ NÃO APLICADA (padrão sumiu do código) — $1"
+    naoaplicou+=("$1"); return
+  fi
+  local T; T=$(mktemp -d)
+  cp "$ORIG"/*.swift "$T/"
+  cp "$MUT/"*.swift "$T/" 2>/dev/null
+  if ! xcrun swiftc -O "$T/Exercicio.swift" "$T/DescansoDoTreino.swift" \
+        "$T/TreinoEmCurso.swift" "$T/main.swift" -o "$T/t" > "$T/erros" 2>&1; then
+    echo "  ⚠ NÃO COMPILOU — $1"
+    naocompilou+=("$1"); rm -rf "$T"; return
+  fi
+  if "$T/t" > "$T/saida.txt" 2>&1; then
+    echo "  ✗ FURO (passou verde) — $1"
+    furos+=("$1")
+  else
+    echo "  ✓ vermelha ($(grep -c '✗' "$T/saida.txt") asserções) — $1"
+    vermelhas=$((vermelhas+1))
+  fi
+  rm -rf "$T"
+}
+
+mutar() {         # $1 = arquivo · $2 = de · $3 = para
+  MUT=$(mktemp -d)
+  cp "$ORIG/$1" "$MUT/$1"
+  if python3 - "$MUT/$1" "$2" "$3" <<'PY'
+import sys
+p, de, para = sys.argv[1], sys.argv[2], sys.argv[3]
+s = open(p, encoding='utf-8').read()
+if de not in s:
+    print(f'   !! padrão não encontrado em {p}: {de[:60]}')
+    sys.exit(9)
+open(p, 'w', encoding='utf-8').write(s.replace(de, para, 1))
+PY
+  then MUTOK=1; else MUTOK=0; fi
+}
+
+echo "═══ MUTAÇÃO — TREINO NA TELA BLOQUEADA ═══"
+echo
+echo "── base (tem de estar verde) ──"
+if xcrun swiftc -O "$ORIG"/Exercicio.swift "$ORIG"/DescansoDoTreino.swift \
+     "$ORIG"/TreinoEmCurso.swift "$ORIG"/main.swift -o /tmp/aovivo_base 2>/dev/null \
+   && /tmp/aovivo_base > /dev/null 2>&1; then
+  echo "  ✓ base verde"
+else
+  echo "  ✗✗ A BASE ESTÁ VERMELHA. Nenhuma mutação abaixo significa nada."
+  exit 1
+fi
+
+echo
+echo "── A-M1 · o aviso volta a agendar a CONSTANTE em vez do que sobrou ──"
+#
+# É o defeito que a A3 existe para pegar, e o mais plausível de alguém
+# reintroduzir "simplificando": a sessão restaurada no meio do descanso passaria
+# a ganhar 60 s novos, esticando o descanso além do que a tela mostra.
+mutar DescansoDoTreino.swift \
+  '    return .agendar(daquiA: restante)' \
+  '    return .agendar(daquiA: RegrasDeDescanso.duracaoPadrao)'
+roda "aviso agendado com a duração padrão, não com o restante"
+
+echo
+echo "── A-M2 · o descanso vencido volta a agendar (aviso de 0 s) ──"
+mutar DescansoDoTreino.swift \
+  '    guard restante > 0 else { return .cancelar }' \
+  '    _ = restante'
+roda "descanso vencido agenda em vez de cancelar"
+
+echo
+echo "── A-M3 · sem descanso deixa de cancelar (aviso órfão sobrevive) ──"
+#
+# Sem o cancelamento, quem pula o descanso recebe "Descanso terminado" no meio
+# da série seguinte — o defeito que o `idDoAviso` com dono próprio já evitou
+# uma vez pelo lado da GradeDeLembretes.
+mutar DescansoDoTreino.swift \
+  '    guard let descanso else { return .cancelar }' \
+  '    guard let descanso else { return .agendar(daquiA: 60) }'
+roda "ausência de descanso não cancela o aviso pendente"
+
+echo
+echo "══════════════════════════════════════════════"
+echo "  $vermelhas vermelhas · ${#furos[@]} furos · ${#naocompilou[@]} não compilaram · ${#naoaplicou[@]} não aplicadas"
+if [ ${#furos[@]} -gt 0 ]; then
+  echo "  FUROS (asserção cega — a garantia não é garantida):"
+  printf '    · %s\n' "${furos[@]}"
+fi
+if [ ${#naocompilou[@]} -gt 0 ]; then
+  echo "  NÃO COMPILARAM (mutação inválida, não prova nem desprova):"
+  printf '    · %s\n' "${naocompilou[@]}"
+fi
+if [ ${#naoaplicou[@]} -gt 0 ]; then
+  echo "  NÃO APLICADAS (o padrão sumiu — conserte a mutação, não a asserção):"
+  printf '    · %s\n' "${naoaplicou[@]}"
+fi
+echo
+echo "  O QUE ESTE SCRIPT NÃO EXECUTA, declarado:"
+echo "    · nenhuma View — que a View CHAME planoDeAviso nos ganchos certos"
+echo "      continua sem cobertura, e é auditoria de simulador;"
+echo "    · UNUserNotificationCenter e ActivityKit não existem no Mac;"
+echo "    · nenhum botão de tela bloqueada foi tocado."
+echo "══════════════════════════════════════════════"
+rm -rf "$ORIG"
+[ ${#furos[@]} -eq 0 ] || exit 1
