@@ -17,19 +17,44 @@
 //  A decisão "há algo a gravar?" e a escrita moram no `AppModel`
 //  (`registrarSerie`) e em `RegistroDeSeries.swift` — a View só digita.
 //
+//  [2026-09-07] O descanso deixou de ser CONTADO e passou a ser LIDO do
+//  relógio. O defeito relatado — "travei o telefone e o contador ficou parado"
+//  — era um `Timer` decrementando `restSeconds`, que o iOS suspende junto com
+//  o app. A decisão inteira mudou para `DescansoDoTreino.swift`, onde ela é
+//  pura, testável e reprovável por mutação; o que sobrou aqui é encanamento.
+//  Leia aquele cabeçalho antes de mexer em qualquer coisa abaixo.
+//
 import SwiftUI
+import UserNotifications
 
 struct WorkoutSessionView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
+    /// [2026-09-07] A volta do segundo plano é o momento em que o descanso
+    /// precisa ser reconferido contra o relógio. Antes não havia este gancho —
+    /// e por isso o app voltava exibindo o número congelado da suspensão.
+    @Environment(\.scenePhase) private var scenePhase
 
     let workout: Workout
 
     @State private var currentIndex = 0
     @State private var currentSet   = 1
     @State private var phase: Phase = .exercising
-    @State private var restSeconds  = 0
-    @State private var restTimer: Timer? = nil
+
+    /// O descanso que está correndo, representado pelo instante em que ACABA.
+    /// `nil` fora da fase de descanso. Ver `DescansoDoTreino.swift`.
+    @State private var descanso: DescansoEmCurso? = nil
+    /// A hora que a tela está desenhando. Só existe para forçar o redesenho —
+    /// nenhum número sai dela, todos saem de `descanso` + esta data. Se este
+    /// campo parar de ser atualizado (app suspenso), a tela para de se
+    /// redesenhar e nada mais acontece: ao voltar, uma leitura do relógio põe
+    /// tudo no lugar. É a diferença entre um mostrador parado e um tempo perdido.
+    @State private var agora = Date()
+
+    /// Meio segundo, não um segundo: com um segundo cheio o mostrador e o
+    /// relógio ficam em fase diferente e o número chega a pular um valor.
+    /// Este publisher NÃO conta nada — ele só diz "olhe o relógio de novo".
+    private let batida = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     /// [2026-08-03] Quando a sessão realmente começou. O resumo mostrava
     /// `workout.durationMin` — a duração PLANEJADA no template — como se fosse
@@ -82,7 +107,7 @@ struct WorkoutSessionView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Sair") { stopTimer(); dismiss() }
+                Button("Sair") { encerrarDescanso(); dismiss() }
                     .foregroundStyle(Theme.coral)
             }
             // Teclado numérico não tem "return": este OK é a saída.
@@ -93,7 +118,36 @@ struct WorkoutSessionView: View {
             }
         }
         .onAppear { prePreencherDoPadrao() }
-        .onDisappear { stopTimer() }
+        // Sair da tela cancela o aviso: um "Descanso terminado" chegando meia
+        // hora depois, para quem já fechou o treino, é aviso órfão — o mesmo
+        // defeito que os `addiction_*` tinham (ver `GradeDeLembretes`).
+        .onDisappear { encerrarDescanso() }
+        // Só redesenha; não conta. Ver o comentário de `batida`.
+        .onReceive(batida) { instante in
+            guard phase == .resting else { return }
+            agora = instante
+            conferirDescansoContraORelogio()
+        }
+        // [2026-09-07] O gancho que faltava. Voltar do segundo plano (ou de uma
+        // chamada, ou da tela bloqueada) refaz a leitura do relógio. Um descanso
+        // que venceu com o telefone no bolso já encontra a tela do exercício.
+        .onChange(of: scenePhase) { fase in
+            guard fase == .active else { return }
+            agora = Date()
+            conferirDescansoContraORelogio()
+        }
+    }
+
+    // MARK: - O relógio manda
+
+    /// Pergunta ao relógio se o descanso acabou e age. Chamada na batida de
+    /// desenho e na volta do segundo plano — os dois caminhos passam pela mesma
+    /// decisão, que mora em `DescansoEmCurso.acabou(agora:)`.
+    private func conferirDescansoContraORelogio() {
+        guard phase == .resting, let d = descanso else { return }
+        guard d.acabou(agora: agora) else { return }
+        encerrarDescanso()
+        phase = .exercising
     }
 
     /// [2026-09-03] O padrão da pessoa já vem NOS CAMPOS — era o pedido: "na
@@ -211,13 +265,16 @@ struct WorkoutSessionView: View {
                     .stroke(Theme.azure.opacity(0.2), lineWidth: 12)
                     .frame(width: 180, height: 180)
                 Circle()
-                    .trim(from: 0, to: CGFloat(restSeconds) / 60.0)
+                    // Fração do relógio, não de `restSeconds / 60` fixo: a
+                    // conta antiga desenhava errado qualquer descanso que não
+                    // fosse de 60 s.
+                    .trim(from: 0, to: CGFloat(descanso?.fracao(agora: agora) ?? 0))
                     .stroke(Theme.azure, style: StrokeStyle(lineWidth: 12, lineCap: .round))
                     .frame(width: 180, height: 180)
                     .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 1), value: restSeconds)
+                    .animation(.linear(duration: 0.5), value: agora)
                 VStack(spacing: 4) {
-                    Text("\(restSeconds)")
+                    Text("\(descanso?.segundosNoMostrador(agora: agora) ?? 0)")
                         .font(.system(size: 52, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.ink)
                     Text("descanso")
@@ -345,7 +402,7 @@ struct WorkoutSessionView: View {
     }
 
     private func advanceExercise(concluiu: Bool = true) {
-        stopTimer()
+        encerrarDescanso()
         campoFocado = nil
         if concluiu { concluidos += 1 }
         let next = currentIndex + 1
@@ -389,20 +446,65 @@ struct WorkoutSessionView: View {
         return minutos == 1 ? "1 min" : "\(minutos) min"
     }
 
+    /// Começa o descanso.
+    ///
+    /// Duas linhas fazem o trabalho: grava-se o instante em que ele acaba e
+    /// agenda-se o aviso para esse mesmo instante. Não há timer, não há
+    /// contador, não há nada que possa ser suspenso junto com o app.
     private func startRest() {
-        restSeconds = 60
+        let inicioDoDescanso = Date()
+        descanso = DescansoEmCurso(comecouEm: inicioDoDescanso,
+                                   duracao: RegrasDeDescanso.duracaoPadrao)
+        agora = inicioDoDescanso
         phase = .resting
-        stopTimer()
-        restTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
-            DispatchQueue.main.async {
-                if restSeconds > 0 { restSeconds -= 1 }
-                else { stopTimer(); phase = .exercising }
-            }
-        }
+        agendarAvisoDeFimDeDescanso(daquiA: RegrasDeDescanso.duracaoPadrao)
     }
 
-    private func skipRest() { stopTimer(); phase = .exercising }
-    private func stopTimer() { restTimer?.invalidate(); restTimer = nil }
+    /// "Pular descanso". Cancelar o aviso agendado é OBRIGATÓRIO aqui: sem
+    /// isso, quem pula o descanso recebe "Descanso terminado" no meio da série
+    /// seguinte, avisando do fim de um descanso que não existe mais.
+    private func skipRest() {
+        encerrarDescanso()
+        phase = .exercising
+    }
+
+    /// Apaga o descanso e o aviso que ele agendou. Ponto único de saída — todos
+    /// os caminhos (pular, avançar, sair, fechar a tela, vencer) passam por aqui,
+    /// que é o que garante que não fica aviso órfão por nenhum deles.
+    private func encerrarDescanso() {
+        descanso = nil
+        UNUserNotificationCenter.current()
+            .removePendingNotificationRequests(withIdentifiers: [RegrasDeDescanso.idDoAviso])
+    }
+
+    /// O aviso que faz o descanso valer com o telefone no bolso.
+    ///
+    /// Sem ele, o conserto do relógio resolve metade do problema: o número volta
+    /// certo, mas só quando a pessoa olha. Quem guardou o telefone não fica
+    /// sabendo que pode voltar para a barra.
+    ///
+    /// Disparo único (`repeats: false`), como os dois do jejum — não é lembrete
+    /// diário e não entra no `tetoDiario` da `GradeDeLembretes`.
+    ///
+    /// Sem pedido de autorização aqui: quem chegou a iniciar um treino já passou
+    /// pelo pedido do `AlmaApp`. Se a pessoa recusou, o `add` falha calado e o
+    /// descanso continua funcionando na tela — igual à atividade ao vivo do
+    /// jejum, que também engole a recusa em vez de derrubar a funcionalidade.
+    private func agendarAvisoDeFimDeDescanso(daquiA: TimeInterval) {
+        guard daquiA > 0 else { return }
+        let conteudo = UNMutableNotificationContent()
+        conteudo.title = RegrasDeDescanso.tituloDoAviso
+        conteudo.body  = RegrasDeDescanso.corpoDoAviso
+        conteudo.sound = .default
+        conteudo.categoryIdentifier = "ALMA_LEMBRETE"
+
+        let gatilho = UNTimeIntervalNotificationTrigger(timeInterval: daquiA, repeats: false)
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: RegrasDeDescanso.idDoAviso,
+                                  content: conteudo,
+                                  trigger: gatilho)
+        )
+    }
 
     private func summaryBox(_ value: String, _ label: String, _ icon: String, _ tint: Color) -> some View {
         VStack(spacing: 6) {

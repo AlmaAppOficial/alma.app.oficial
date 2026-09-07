@@ -34,6 +34,15 @@ enum DonoDoLembrete: String, CaseIterable {
     // silêncio, que é exatamente o bug da fusão descrito lá em cima, cometido
     // de novo três semanas depois de ele ser documentado.
     case jejum    // abertura e fechamento da janela alimentar
+    // [2026-09-07] Dono novo, e ele existe pelo motivo 1 deste arquivo — pela
+    // terceira vez.
+    //
+    // O fim do descanso entre séries precisa avisar. O prefixo óbvio seria
+    // `workout_`, e ele pertence ao dono `.corpo`: `NotificationManager.sync`
+    // limpa `.corpo` INTEIRO toda vez que alguém mexe no interruptor de água.
+    // Quem abrisse os Ajustes no meio do treino perderia o aviso do descanso
+    // que está correndo, em silêncio. Prefixo próprio, dono próprio.
+    case descanso // fim do descanso entre séries
 
     /// Prefixos dos identificadores que pertencem a este dono. É o que permite
     /// limpar sem atropelar o outro lado.
@@ -42,6 +51,9 @@ enum DonoDoLembrete: String, CaseIterable {
         case .corpo: return ["water-", "meal-", "workout", "supplement-"]
         case .alma:  return ["daily_", "personalized_", "streak_", "milestone_"]
         case .jejum: return ["jejum_"]
+        // Disparo único, como os do jejum: não entra no `tetoDiario`, que
+        // filtra por `repeats == true`.
+        case .descanso: return ["descanso_"]
         // [2026-08-03 — A3] `addiction_*` era órfão: agendado por
         // AddictionFreeView e sem NENHUM ponto de cancelamento no app inteiro.
         // Sobrevivia a resetar o contador, ao logout e à exclusão de conta — o
