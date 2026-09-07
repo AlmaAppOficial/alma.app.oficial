@@ -133,6 +133,226 @@ confere(UUID() != UUID(),
         "✗✗ ASSERÇÃO CEGA")
 
 // ═══════════════════════════════════════════════════════════════════════════
+// Uma sessão de trabalho para as famílias abaixo. `agora` sempre injetado.
+let T0: Int64 = 1_757_000_000_000
+
+func exemplo(_ nome: String, _ series: Int) -> Exercise {
+    Exercise(name: nome, sets: series, reps: "10 reps", equipment: .halteres,
+             muscle: "Peito", symbol: "figure.strengthtraining.traditional", instructions: [])
+}
+
+func sessaoBase() -> TreinoEmCurso {
+    TreinoEmCurso.comecando(
+        nomeDoTreino: "Peito e tríceps",
+        exerciciosVestidos: [exemplo("Supino inclinado com halteres", 3), exemplo("Crucifixo", 3)],
+        agora: T0,
+        sessaoId: "11111111-2222-3333-4444-555555555555")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+print("═══ V · VERSÃO DO FORMATO E COMPATIBILIDADE ═══")
+
+// O JSON que a forma ANTERIOR a 07/09 gravava: sem versaoDoFormato, sem
+// relogioDeEdicao, sem os três de diagnóstico. Escrito À MÃO de propósito —
+// codificar com o encoder de hoje e decodificar com o decoder de hoje prova
+// que o formato conversa consigo mesmo, e nada sobre dado antigo.
+//
+// ⚠️ REGRA 1.1: `serie` é 3 e não 1, `indice` é 1 e não 0. Se o fixture
+// trouxesse os valores PADRÃO, a asserção passaria tanto com `decodeIfPresent`
+// quanto com um decoder que ignorasse o JSON inteiro.
+let jsonV1 = """
+{"sessaoId":"AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+ "treinoId":123,"treinoNome":"Costas e bíceps",
+ "exercicios":[{"slug":"remada-curvada","nome":"Remada curvada","series":4,"reps":"8 reps"},
+               {"slug":"rosca-direta","nome":"Rosca direta","series":3,"reps":"12 reps"}],
+ "comecouEm":1756000000000,"indice":1,"serie":3,"fase":"DESCANSANDO",
+ "concluidos":1,"descansoTerminaEm":1756000060000,
+ "seriesAnotadas":2,"logRegistrado":false}
+""".data(using: .utf8)!
+
+if let v1 = try? JSONDecoder().decode(TreinoEmCurso.self, from: jsonV1) {
+    confere(true, "V1 uma sessão da forma anterior a 07/09 ainda abre")
+    confere(v1.serie == 3 && v1.indice == 1 && v1.concluidos == 1,
+            "V2 os campos que existiam saem com os valores do fixture (≠ padrão)",
+            "serie=\(v1.serie) indice=\(v1.indice) concluidos=\(v1.concluidos)")
+    confere(v1.versaoDoFormato == 1, "V3 versaoDoFormato ausente → 1")
+    confere(v1.relogioDeEdicao == 0, "V4 relogioDeEdicao ausente → 0")
+    confere(v1.confirmandoEncerrarDesde == nil && v1.ultimoEditor == nil,
+            "V5 os campos de diagnóstico ausentes → nil")
+    confere(!v1.pedidoDeEncerrarAtivo(agora: 1_756_000_000_000),
+            "V6 sessão antiga não nasce com pedido de encerrar armado")
+} else {
+    confere(false, "V1 uma sessão da forma anterior a 07/09 ainda abre", "lançou")
+}
+
+// CONTROLE POSITIVO DO MÉTODO. Se a asserção V1 aceitasse qualquer coisa, ela
+// não estaria lendo nada. Este fixture está corrompido de propósito (sem
+// `sessaoId`, que é obrigatório) e TEM de ser recusado.
+let jsonCorrompido = """
+{"treinoNome":"Sem identidade",
+ "exercicios":[{"slug":"x","nome":"X","series":2,"reps":"10"}],"serie":3}
+""".data(using: .utf8)!
+confere((try? JSONDecoder().decode(TreinoEmCurso.self, from: jsonCorrompido)) == nil,
+        "V7 controle positivo: sessão sem sessaoId é RECUSADA",
+        "✗✗ O DECODIFICADOR ACEITA QUALQUER COISA — V1 a V6 não provam nada")
+
+// ═══════════════════════════════════════════════════════════════════════════
+print("═══ I · IDEMPOTÊNCIA (o toque duplo) ═══")
+
+let base = sessaoBase()
+
+// I1 — o caminho feliz: o marcador bate, aplica, e o relógio anda UMA casa.
+guard case .aplicado(let depois1) = aplicar(.concluirSerie(base.marcador), sobre: base, agora: T0 + 1_000) else {
+    print("✗✗ I1 não aplicou — o resto da família I não significa nada"); exit(1)
+}
+confere(depois1.serie == 2 && depois1.relogioDeEdicao == 1,
+        "I1 concluir série avança a série e incrementa o relógio de edição",
+        "serie=\(depois1.serie) relogio=\(depois1.relogioDeEdicao)")
+
+// I2 — ☠️ O TOQUE DUPLO. O segundo toque carrega o MESMO marcador que o
+// primeiro (é o que a pessoa viu). Tem de ser recusado.
+confere(aplicar(.concluirSerie(base.marcador), sobre: depois1, agora: T0 + 1_200) == .jaAplicado,
+        "I2 o MESMO marcador aplicado de novo → jaAplicado (uma série, não duas)",
+        "\(aplicar(.concluirSerie(base.marcador), sobre: depois1, agora: T0 + 1_200))")
+
+// I3 — marcador de um futuro que nenhuma escrita produziu. Recusa, nunca aplica.
+let marcadorDoFuturo = Marcador(sessaoId: base.sessaoId, relogio: 99)
+confere(aplicar(.concluirSerie(marcadorDoFuturo), sobre: depois1, agora: T0 + 2_000) == .jaAplicado,
+        "I3 marcador com relógio MAIOR que o disco → recusado")
+
+// I4 — atividade órfã de um treino de ontem.
+let marcadorDeOntem = Marcador(sessaoId: "99999999-9999-9999-9999-999999999999", relogio: 1)
+confere(aplicar(.concluirSerie(marcadorDeOntem), sobre: depois1, agora: T0 + 2_000) == .sessaoErrada,
+        "I4 marcador de outra sessão → sessaoErrada")
+
+// I5 — o treino já acabou; não se inventa sessão.
+confere(aplicar(.concluirSerie(base.marcador), sobre: nil, agora: T0 + 2_000) == .semSessao,
+        "I5 sem sessão no disco → semSessao")
+
+// ═══════════════════════════════════════════════════════════════════════════
+print("═══ R · RECONCILIAÇÃO ENTRE DOIS ESCRITORES ═══")
+
+// Um disco falso em memória, e dois escritores que fazem ler → aplicar →
+// gravar, exatamente como `TreinoStore.executar`. É a encenação do §3.5 do
+// desenho: convergência AFIRMADA, não argumentada.
+final class DiscoFalso {
+    var conteudo: TreinoEmCurso?
+    init(_ v: TreinoEmCurso?) { conteudo = v }
+
+    /// A disciplina de escrita: LÊ do disco (nunca da cópia em memória de
+    /// quem chamou), aplica, grava.
+    @discardableResult
+    func executar(_ c: ComandoDeTreino, agora: Int64, editor: String) -> ResultadoDaAplicacao {
+        let r = aplicar(c, sobre: conteudo, agora: agora, editor: editor)
+        switch r {
+        case .aplicado(let novo): conteudo = novo
+        case .encerrado:          conteudo = nil
+        default:                  break     // não grava nada
+        }
+        return r
+    }
+}
+
+// R1 — a sequência do §3.5. A tela bloqueada conclui a série; o app abre em
+// seguida e RELÊ. Não há segunda cópia, então não há o que divergir.
+let disco = DiscoFalso(sessaoBase())
+let oQueATelaBloqueadaViu = disco.conteudo!.marcador          // (S, 0)
+disco.executar(.concluirSerie(oQueATelaBloqueadaViu), agora: T0 + 1_000, editor: "aovivo")
+confere(disco.conteudo?.serie == 2 && disco.conteudo?.relogioDeEdicao == 1,
+        "R1 a tela bloqueada aplicou: série 2, relógio 1",
+        "serie=\(String(describing: disco.conteudo?.serie))")
+// O app abre e relê — é a leitura, não uma cópia guardada, que ele desenha.
+let oQueOAppLeuAoAbrir = disco.conteudo!
+confere(oQueOAppLeuAoAbrir.serie == 2,
+        "R2 o app, ao abrir, lê do disco a MESMA série 2")
+
+// R3 — ☠️ O CASO QUE TEM DE REPROVAR SE A CHECAGEM DE MARCADOR SUMIR.
+// Dois escritores mandam o comando que cada um viu; o segundo carrega o
+// marcador VELHO (é o estado que estava na tela dele). Sem a checagem, a série
+// avançaria duas vezes por um toque só da pessoa.
+//
+// É esta asserção que a mutação R-M1 (apagar a guarda do relógio) tem de
+// deixar vermelha. Se ela continuar verde, a família R inteira é decorativa e
+// o resultado desta sessão é descartado.
+let disco2 = DiscoFalso(sessaoBase())
+let marcadorComum = disco2.conteudo!.marcador                 // os DOIS viram (S, 0)
+disco2.executar(.concluirSerie(marcadorComum), agora: T0 + 1_000, editor: "aovivo")
+let resultadoDoSegundo = disco2.executar(.concluirSerie(marcadorComum), agora: T0 + 1_100, editor: "app")
+confere(resultadoDoSegundo == .jaAplicado && disco2.conteudo?.serie == 2,
+        "R3 dois escritores com o MESMO marcador → uma série avançada, não duas",
+        "resultado=\(resultadoDoSegundo) serie=\(String(describing: disco2.conteudo?.serie))")
+
+// R4 — o relógio nunca anda para trás nem pula.
+confere(disco2.conteudo?.relogioDeEdicao == 1,
+        "R4 o relógio de edição andou exatamente uma casa",
+        "\(String(describing: disco2.conteudo?.relogioDeEdicao))")
+
+// R5 — quem escreveu por último fica registrado (só diagnóstico, mas é o que
+// separa uma hora de investigação de uma tarde).
+confere(disco2.conteudo?.ultimoEditor == "aovivo",
+        "R5 ultimoEditor guarda quem aplicou de fato",
+        "\(String(describing: disco2.conteudo?.ultimoEditor))")
+
+// ═══════════════════════════════════════════════════════════════════════════
+print("═══ E · ENCERRAR COM CONFIRMAÇÃO NA PRÓPRIA ATIVIDADE ═══")
+
+let discoE = DiscoFalso(sessaoBase())
+
+// E1 — o primeiro toque ARMA e não encerra. O treino continua de pé.
+let r1 = discoE.executar(.pedirEncerrar(discoE.conteudo!.marcador), agora: T0 + 1_000, editor: "aovivo")
+if case .aplicado = r1 {
+    confere(discoE.conteudo != nil, "E1 o primeiro toque NÃO encerra o treino")
+    confere(discoE.conteudo!.pedidoDeEncerrarAtivo(agora: T0 + 1_000),
+            "E2 o pedido fica armado (o botão vira \"Encerrar?\")")
+} else {
+    confere(false, "E1 o primeiro toque arma", "\(r1)")
+}
+
+// E3 — a expiração é DERIVADA: sem nenhuma escrita, o mesmo objeto responde
+// "armado" aos 4 s e "não armado" aos 6 s. Nada no disco mudou entre as duas
+// perguntas — é o mesmo truque do fim do descanso.
+// ⚠️ `.sortedKeys` é obrigatório aqui. Sem ele o `JSONEncoder` não garante a
+// ordem das chaves, e esta asserção ficava VERMELHA por ordem embaralhada —
+// acusando uma escrita que nunca houve. Uma asserção "byte a byte" sobre saída
+// não determinística não mede o que promete; mede o sorteio.
+let codificadorEstavel = JSONEncoder()
+codificadorEstavel.outputFormatting = .sortedKeys
+let bytesAntes = try? codificadorEstavel.encode(discoE.conteudo)
+confere(discoE.conteudo!.pedidoDeEncerrarAtivo(agora: T0 + 5_000),
+        "E3 aos 4 s ainda armado")
+confere(!discoE.conteudo!.pedidoDeEncerrarAtivo(agora: T0 + 7_100),
+        "E4 aos 6,1 s já não está armado — SEM nenhuma escrita")
+let bytesDepois = try? codificadorEstavel.encode(discoE.conteudo)
+confere(bytesAntes == bytesDepois,
+        "E5 perguntar pela expiração NÃO gravou nada (byte a byte)",
+        "a sessão mudou no disco só por ter sido consultada")
+
+// E6 — o segundo toque DENTRO da janela encerra.
+let discoOK = DiscoFalso(sessaoBase())
+discoOK.executar(.pedirEncerrar(discoOK.conteudo!.marcador), agora: T0 + 1_000, editor: "aovivo")
+let rConfirma = discoOK.executar(.confirmarEncerrar(discoOK.conteudo!.marcador), agora: T0 + 3_000, editor: "aovivo")
+confere(rConfirma == .encerrado && discoOK.conteudo == nil,
+        "E6 o segundo toque dentro de 5 s encerra o treino",
+        "\(rConfirma)")
+
+// E7 — ☠️ o segundo toque DEPOIS da janela NÃO encerra. É o caso do widget
+// parado que manda a confirmação quando o rótulo já voltou a "Encerrar".
+let discoTarde = DiscoFalso(sessaoBase())
+discoTarde.executar(.pedirEncerrar(discoTarde.conteudo!.marcador), agora: T0 + 1_000, editor: "aovivo")
+let rTarde = discoTarde.executar(.confirmarEncerrar(discoTarde.conteudo!.marcador), agora: T0 + 7_100, editor: "aovivo")
+confere(rTarde == .pedidoExpirado && discoTarde.conteudo != nil,
+        "E7 confirmação fora da janela → pedidoExpirado, e o treino CONTINUA",
+        "\(rTarde)")
+
+// E8 — concluir uma série DESARMA o pedido: quem mudou de ideia não fica com
+// o gatilho armado.
+let discoDesarma = DiscoFalso(sessaoBase())
+discoDesarma.executar(.pedirEncerrar(discoDesarma.conteudo!.marcador), agora: T0 + 1_000, editor: "aovivo")
+discoDesarma.executar(.concluirSerie(discoDesarma.conteudo!.marcador), agora: T0 + 2_000, editor: "aovivo")
+confere(discoDesarma.conteudo?.confirmandoEncerrarDesde == nil,
+        "E8 concluir série desarma o pedido de encerrar pendente")
+
+// ═══════════════════════════════════════════════════════════════════════════
 print("\n─────────────────────────────")
 print("passou: \(passou) · falhou: \(falhou.count)")
 print("""

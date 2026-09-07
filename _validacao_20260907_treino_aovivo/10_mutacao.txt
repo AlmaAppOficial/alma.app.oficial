@@ -1,0 +1,53 @@
+═══ MUTAÇÃO — TREINO NA TELA BLOQUEADA ═══
+
+── base (tem de estar verde) ──
+  ✓ base verde
+
+── A-M1 · o aviso volta a agendar a CONSTANTE em vez do que sobrou ──
+  ✓ vermelha (1 asserções) — aviso agendado com a duração padrão, não com o restante
+
+── A-M2 · o descanso vencido volta a agendar (aviso de 0 s) ──
+  ✓ vermelha (2 asserções) — descanso vencido agenda em vez de cancelar
+
+── A-M3 · sem descanso deixa de cancelar (aviso órfão sobrevive) ──
+  ✓ vermelha (1 asserções) — ausência de descanso não cancela o aviso pendente
+
+── S-M1 · a identidade da sessão volta a ser FABRICADA por acesso ──
+  ✓ vermelha (1 asserções) — uuidEstavel devolve identidade nova a cada chamada
+
+── S-M2 · o derivador colapsa tudo numa constante ──
+  ✓ vermelha (1 asserções) — identidade derivada ignora o texto (todas as sessões colidem)
+
+── R-M1 · ☠️ A GUARDA DO MARCADOR SOME (o toque duplo volta) ──
+  ✓ vermelha (5 asserções) — aplicar ignora o marcador e aplica sempre
+
+── R-M2 · o relógio de edição para de incrementar ──
+  ✓ vermelha (6 asserções) — relogioDeEdicao não incrementa
+
+── R-M3 · a sessão errada passa a ser aceita (atividade órfã) ──
+  ✓ vermelha (1 asserções) — botão de um treino de ontem aplica no treino de hoje
+
+── E-M1 · a janela de confirmação some (UM toque encerra) ──
+  ✓ vermelha (1 asserções) — confirmar encerrar não checa a janela de 5 s
+
+── E-M2 · a janela nunca expira ──
+  ✓ vermelha (2 asserções) — pedido de encerrar fica armado para sempre
+
+── E-M3 · concluir série deixa de desarmar o pedido ──
+  ✓ vermelha (1 asserções) — gatilho de encerrar continua armado depois de concluir série
+
+── V-M1 · um campo novo vira OBRIGATÓRIO na leitura ──
+  ✓ vermelha (1 asserções) — campo novo obrigatório apaga a sessão da versão anterior
+
+── V-M2 · o decodificador aceita sessão sem identidade ──
+  ✓ vermelha (1 asserções) — controle positivo cego: sessão sem sessaoId passaria
+
+══════════════════════════════════════════════
+  13 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
+
+  O QUE ESTE SCRIPT NÃO EXECUTA, declarado:
+    · nenhuma View — que a View CHAME planoDeAviso nos ganchos certos
+      continua sem cobertura, e é auditoria de simulador;
+    · UNUserNotificationCenter e ActivityKit não existem no Mac;
+    · nenhum botão de tela bloqueada foi tocado.
+══════════════════════════════════════════════

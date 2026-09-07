@@ -565,6 +565,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				AlmaJejumWidget.entitlements,
 			);
 			target = DA5A0001DA5A0001DA5A0001 /* AlmaJejumWidgetExtension */;
 		};
@@ -1986,6 +1987,7 @@
 		DA5A0009DA5A0009DA5A0009 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AlmaJejumWidget/AlmaJejumWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 106;
 				DEVELOPMENT_TEAM = J9U729KYR7;
@@ -2014,6 +2016,7 @@
 		DA5A000ADA5A000ADA5A000A /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = AlmaJejumWidget/AlmaJejumWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 106;
 				DEVELOPMENT_TEAM = J9U729KYR7;

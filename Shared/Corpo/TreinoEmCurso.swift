@@ -121,13 +121,64 @@ public struct TreinoEmCurso: Codable, Equatable {
     /// O `workoutDays` da conclusão já foi gravado? Segura a gravação dupla.
     public var logRegistrado: Bool
 
+    // ── [2026-09-07] A CAMADA DE DOIS ESCRITORES ──────────────────────────
+    //
+    // Os cinco campos abaixo nasceram com o botão da tela bloqueada. Até aqui
+    // só o app escrevia nesta chave, e um contador de edição seria peso morto.
+    // Com a Live Activity passam a existir DOIS processos capazes de gravar, e
+    // sem eles o toque duplo avançaria duas séries.
+    //
+    // Todos são `decodeIfPresent` com padrão — uma sessão gravada ANTES desta
+    // mudança continua abrindo. Ver a asserção V1.
+
+    /// A versão do formato deste JSON. `1` = tudo que existia antes de 07/09.
+    ///
+    /// Não é enfeite: é o que torna o campo futuro barato. Sem ele, distinguir
+    /// "campo ausente porque é sessão velha" de "campo ausente porque houve
+    /// defeito na gravação" exigiria adivinhação.
+    public var versaoDoFormato: Int
+    /// Contador monotônico de mutações APLICADAS. É o coração da idempotência:
+    /// todo botão carrega o valor que a pessoa viu, e um comando que não bate
+    /// com o disco é recusado. Ver `aplicar(_:sobre:agora:)`.
+    public var relogioDeEdicao: Int
+    /// ms de época da última mutação aplicada. Só diagnóstico.
+    public var ultimaEdicaoEm: Int64?
+    /// `"app"` ou `"aovivo"`. Só diagnóstico — nenhuma regra lê este campo.
+    /// Existe porque, no dia em que algo divergir, saber QUEM escreveu por
+    /// último é a diferença entre uma hora e uma tarde de investigação.
+    public var ultimoEditor: String?
+    /// ms de época em que a pessoa tocou "Encerrar" a primeira vez.
+    ///
+    /// A EXPIRAÇÃO NÃO É GRAVADA. `nil` = ninguém pediu. Preenchido = há um
+    /// pedido, e se ele ainda vale sai de `pedidoDeEncerrarAtivo(agora:)`,
+    /// derivado do relógio. Mesmo truque do fim do descanso: o que expira
+    /// sozinho não precisa de ninguém para escrever que expirou, e o que
+    /// ninguém escreve não pode divergir entre dois processos.
+    public var confirmandoEncerrarDesde: Int64?
+
     public static let segundosDeDescanso = 60
+
+    /// A versão do formato que ESTE código escreve.
+    public static let versaoAtualDoFormato = 1
+
+    /// Quanto tempo o "Encerrar?" fica armado antes de voltar sozinho ao
+    /// normal. Cinco segundos, decidido pelo Assis em 07/09: curto demais
+    /// irrita, longo demais deixa "Encerrar?" na cara da pessoa.
+    public static let segundosParaConfirmarEncerrar = 5
 
     public init(sessaoId: String, treinoId: Int, treinoNome: String,
                 exercicios: [ExercicioDaSessao], comecouEm: Int64,
                 indice: Int = 0, serie: Int = 1, fase: FaseDaSessao = .exercitando,
                 concluidos: Int = 0, descansoTerminaEm: Int64? = nil,
-                seriesAnotadas: Int = 0, logRegistrado: Bool = false) {
+                seriesAnotadas: Int = 0, logRegistrado: Bool = false,
+                versaoDoFormato: Int = TreinoEmCurso.versaoAtualDoFormato,
+                relogioDeEdicao: Int = 0, ultimaEdicaoEm: Int64? = nil,
+                ultimoEditor: String? = nil, confirmandoEncerrarDesde: Int64? = nil) {
+        self.versaoDoFormato = versaoDoFormato
+        self.relogioDeEdicao = relogioDeEdicao
+        self.ultimaEdicaoEm = ultimaEdicaoEm
+        self.ultimoEditor = ultimoEditor
+        self.confirmandoEncerrarDesde = confirmandoEncerrarDesde
         self.sessaoId = sessaoId
         self.treinoId = treinoId
         self.treinoNome = treinoNome
@@ -172,6 +223,15 @@ public struct TreinoEmCurso: Codable, Equatable {
         self.descansoTerminaEm = try c.decodeIfPresent(Int64.self, forKey: .descansoTerminaEm)
         self.seriesAnotadas = try c.decodeIfPresent(Int.self, forKey: .seriesAnotadas) ?? 0
         self.logRegistrado = try c.decodeIfPresent(Bool.self, forKey: .logRegistrado) ?? false
+        // [2026-09-07] Os cinco da camada de dois escritores. TODOS
+        // `decodeIfPresent` com padrão: uma sessão gravada antes de 07/09 não
+        // tem nenhum deles, e trocar qualquer um por `decode` faria a sessão
+        // da pessoa sumir sem erro. É a mutação C.
+        self.versaoDoFormato = try c.decodeIfPresent(Int.self, forKey: .versaoDoFormato) ?? 1
+        self.relogioDeEdicao = max(0, try c.decodeIfPresent(Int.self, forKey: .relogioDeEdicao) ?? 0)
+        self.ultimaEdicaoEm = try c.decodeIfPresent(Int64.self, forKey: .ultimaEdicaoEm)
+        self.ultimoEditor = try c.decodeIfPresent(String.self, forKey: .ultimoEditor)
+        self.confirmandoEncerrarDesde = try c.decodeIfPresent(Int64.self, forKey: .confirmandoEncerrarDesde)
     }
 
     // MARK: Derivados
@@ -274,6 +334,31 @@ public struct TreinoEmCurso: Codable, Equatable {
                       comecouEm: agora)
     }
 
+    // MARK: - A camada de dois escritores
+
+    /// O que a pessoa estava vendo quando tocou o botão.
+    ///
+    /// Todo comando carrega um. É o que torna a operação idempotente **de
+    /// graça**: o widget desenha sempre a partir do estado publicado, então o
+    /// marcador afirma o que estava na tela, não o que o processo acha.
+    public var marcador: Marcador { Marcador(sessaoId: sessaoId, relogio: relogioDeEdicao) }
+
+    /// O pedido de encerrar ainda está armado?
+    ///
+    /// DERIVADO, nunca gravado — mesma escolha do fim do descanso e pelo mesmo
+    /// motivo: a expiração não é um evento, é uma consequência do relógio.
+    /// Ninguém escreve, então não há o que divergir entre os dois processos.
+    /// O rótulo do botão ("Encerrar" ↔ "Encerrar?") sai daqui.
+    ///
+    /// `dt >= 0` também protege do relógio andando para trás: um `agora` menor
+    /// que o instante do pedido devolve `false`, e a pessoa só perde o pedido —
+    /// nunca encerra um treino sem ter confirmado.
+    public func pedidoDeEncerrarAtivo(agora: Int64) -> Bool {
+        guard let desde = confirmandoEncerrarDesde else { return false }
+        let dt = agora - desde
+        return dt >= 0 && dt <= Int64(Self.segundosParaConfirmarEncerrar) * 1000
+    }
+
     // MARK: - A identidade da sessão como UUID
 
     /// O `sessaoId` como `UUID`, para agrupar as séries em `SerieRegistrada`.
@@ -342,6 +427,133 @@ public struct TreinoEmCurso: Codable, Equatable {
     }
 
     public static func agoraMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+}
+
+// MARK: - Comandos vindos de fora do app
+
+/// O que o botão viu: qual sessão, e em que ponto da história dela.
+public struct Marcador: Codable, Equatable {
+    public let sessaoId: String
+    public let relogio: Int
+    public init(sessaoId: String, relogio: Int) {
+        self.sessaoId = sessaoId
+        self.relogio = relogio
+    }
+}
+
+/// As quatro coisas que um botão de tela bloqueada pode pedir.
+///
+/// São poucas de propósito. O fim do descanso NÃO está aqui — ele não é um
+/// comando, é uma consequência do relógio (ver `sincronizado(agora:)`). Só
+/// entram nesta lista as ações do DEDO DA PESSOA, que são serializadas por ela
+/// e por isso não competem entre si.
+public enum ComandoDeTreino: Equatable {
+    case concluirSerie(Marcador)
+    case pularDescanso(Marcador)
+    case pedirEncerrar(Marcador)
+    case confirmarEncerrar(Marcador)
+
+    public var marcador: Marcador {
+        switch self {
+        case .concluirSerie(let m), .pularDescanso(let m),
+             .pedirEncerrar(let m), .confirmarEncerrar(let m): return m
+        }
+    }
+
+    /// Só diagnóstico, para `ultimoEditor`.
+    public var nome: String {
+        switch self {
+        case .concluirSerie:     return "concluirSerie"
+        case .pularDescanso:     return "pularDescanso"
+        case .pedirEncerrar:     return "pedirEncerrar"
+        case .confirmarEncerrar: return "confirmarEncerrar"
+        }
+    }
+}
+
+public enum ResultadoDaAplicacao: Equatable {
+    /// Mudou. Grave este valor.
+    case aplicado(TreinoEmCurso)
+    /// O treino acabou por pedido confirmado da pessoa. Apague a sessão.
+    case encerrado
+    /// Toque duplo, ou botão de um estado que já não existe. NÃO grave nada.
+    case jaAplicado
+    /// A janela de 5 s do "Encerrar?" venceu. NÃO encerre.
+    case pedidoExpirado
+    /// Atividade órfã de um treino anterior. NÃO grave nada.
+    case sessaoErrada
+    /// O treino já tinha acabado. NÃO invente sessão.
+    case semSessao
+}
+
+/// Aplica um comando sobre o estado LIDO DO DISCO.
+///
+/// ═══════════════════════════════════════════════════════════════════════════
+/// PURA DE PROPÓSITO. Foundation só, `agora` injetável, nenhum UserDefaults,
+/// nenhum ActivityKit. É o que permite ao arnês encenar dois escritores em
+/// memória e ao `mutacao_treino_aovivo.sh` reprovar cada garantia.
+///
+/// ═══════════════════════════════════════════════════════════════════════════
+/// A ORDEM DAS GUARDAS, E POR QUE CADA UMA EXISTE
+///
+///   1. sem sessão            → `.semSessao`     a atividade sobreviveu ao
+///                                               treino; não invente sessão
+///   2. sessaoId diferente    → `.sessaoErrada`  botão de um treino de ontem
+///   3. relógio ≠ o do disco  → `.jaAplicado`    ☠️ É AQUI QUE O TOQUE DUPLO
+///                                               MORRE. Dois toques carregam o
+///                                               MESMO marcador; o primeiro
+///                                               aplica e incrementa, o segundo
+///                                               já não bate. Uma série
+///                                               avançada, não duas.
+///
+/// Repare que a guarda 3 é `≠` e não `<`: um comando com relógio MAIOR que o do
+/// disco vem de um futuro que não existe (estado publicado que nunca foi
+/// gravado). Recusar é a única resposta segura — aplicar seria confiar num
+/// número que nenhuma escrita produziu.
+///
+/// ⚠️ ISTO NÃO É COMPARE-AND-SET ENTRE PROCESSOS. `UserDefaults` não tem.
+/// Se os dois processos lessem e gravassem no mesmo instante, a segunda
+/// gravação venceria. Aceito, e declarado, porque: as mutações são só do dedo
+/// da pessoa; tela bloqueada e app não ficam visíveis ao mesmo tempo; e o
+/// `.jaAplicado` troca o resultado ruim ("avançou duas séries") pelo inócuo
+/// ("não avançou uma vez"). Se um dia não bastar, o caminho é arquivo com
+/// escrita atômica e lock — não `UserDefaults`.
+public func aplicar(_ comando: ComandoDeTreino,
+                    sobre atual: TreinoEmCurso?,
+                    agora: Int64,
+                    editor: String = "app") -> ResultadoDaAplicacao {
+    guard let atual else { return .semSessao }
+    let m = comando.marcador
+    guard m.sessaoId == atual.sessaoId else { return .sessaoErrada }
+    guard m.relogio == atual.relogioDeEdicao else { return .jaAplicado }
+
+    var novo: TreinoEmCurso
+    switch comando {
+    case .concluirSerie:
+        novo = atual.completandoSerie(agora: agora)
+    case .pularDescanso:
+        novo = atual.pulandoDescanso()
+    case .pedirEncerrar:
+        novo = atual
+        novo.confirmandoEncerrarDesde = agora
+    case .confirmarEncerrar:
+        // A janela é DERIVADA, então um widget parado pode mandar a confirmação
+        // depois de o rótulo já ter voltado a "Encerrar" na tela. Sem esta
+        // guarda o treino da pessoa acabaria por um toque que ela deu num
+        // botão que já não dizia "Encerrar?".
+        guard atual.pedidoDeEncerrarAtivo(agora: agora) else { return .pedidoExpirado }
+        return .encerrado
+    }
+
+    // Qualquer ação que não seja pedir encerrar DESARMA o pedido pendente:
+    // quem tocou "Encerrar" e mudou de ideia concluindo uma série não pode
+    // ficar com o gatilho armado.
+    if case .pedirEncerrar = comando {} else { novo.confirmandoEncerrarDesde = nil }
+
+    novo.relogioDeEdicao = atual.relogioDeEdicao + 1
+    novo.ultimaEdicaoEm = agora
+    novo.ultimoEditor = editor
+    return .aplicado(novo)
 }
 
 /// Decodifica item a item sem derrubar a lista — a mesma `Tolerante<T>` de

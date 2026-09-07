@@ -1,0 +1,40 @@
+═══ PROVA DE SUSPENSÃO — DESCANSO ENTRE SÉRIES ═══
+
+── compilando produção + o experimento ──
+  ✓ compilou
+
+── iniciando o descanso de 8s ──
+  antes de suspender: 1788782206.398 contador=7 restante=6.995 acabou=0
+
+── SIGSTOP (equivale a travar o telefone) ──
+  suspenso; esperando 15s (mais que os 8s do descanso)…
+── SIGCONT (equivale a desbloquear) ──
+  depois de retomar: 1788782222.398 contador=5 restante=0.000 acabou=1
+_scripts/suspensao_descanso.sh: line 79: 25727 Killed: 9               "$TMP/exp" "$EST" "$DURACAO" > "$TMP/saida.txt" 2>&1
+
+── leitura ──
+  tempo real decorrido desde o início do descanso: 17s (descanso: 8s)
+  ANTIGO (Timer contando)  → contador = 5
+  NOVO   (relógio de parede) → restante = 0.000s · acabou = 1
+
+── controle positivo: a suspensão PRECISA ter acontecido ──
+  ✓ o código antigo congelou em 5 (o defeito relatado, reproduzido)
+
+── o conserto ──
+  ✓ o descanso novo está VENCIDO — o tempo passou com o processo parado
+  ✓ e o que falta é 0.000 — não um resto congelado
+
+══════════════════════════════════════════════
+  VERDE — o descanso reflete o tempo real decorrido depois de uma
+  suspensão de verdade, e o código antigo, no mesmo processo e na
+  mesma suspensão, não refletiu.
+
+  O QUE ESTE EXPERIMENTO NÃO PROVA, declarado:
+    · não é o iPhone: SIGSTOP é o mecanismo da suspensão, não o iOS
+      inteiro (não há aqui Modo de Baixo Consumo, nem encerramento do
+      app pelo sistema, nem a notificação chegando);
+    · não passa por nenhuma View: que `startRest` grave a data e que
+      `skipRest` cancele o aviso é auditoria de simulador;
+    · a notificação local não é agendada aqui — `UNUserNotificationCenter`
+      só existe no aparelho.
+══════════════════════════════════════════════

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  POR QUE ESTA EXTENSÃO PRECISA DE ENTITLEMENTS E A DO JEJUM NÃO PRECISAVA
+
+	  Até 07/09/2026 este alvo NÃO tinha arquivo de entitlements — medido, não
+	  suposto: os únicos CODE_SIGN_ENTITLEMENTS do project.pbxproj eram iOS,
+	  macOS, AlmaWatch e AlmaComplication.
+
+	  O jejum não precisava porque o estado dele viaja INTEIRO dentro do
+	  ContentState do ActivityKit: a extensão só desenha datas que o app já lhe
+	  entregou, e nunca lê disco.
+
+	  O treino com botões é outro caso. O botão da tela bloqueada precisa
+	  APLICAR uma mutação (concluir série, encerrar) sobre o estado persistido,
+	  e o processo que roda o botão tem de alcançar o mesmo disco que o app —
+	  o App Group. Sem esta chave, o botão aparece e não faz nada.
+
+	  Ver DESENHO_ESTADO_TREINO_20260907.md §0.3 e §0.4.
+	-->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.almaapp.shared</string>
+	</array>
+</dict>
+</plist>

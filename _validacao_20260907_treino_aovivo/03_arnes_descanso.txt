@@ -1,0 +1,35 @@
+── COMPILANDO (produção + asserções) ──
+
+═══ D · O DESCANSO É LIDO DO RELÓGIO ═══
+  ✓ D1 o descanso guarda o instante em que acaba
+  ✓ D2 45 s depois faltam 15 s, sem ninguém ter contado
+  ✓ D3 dez minutos de bolso vencem um descanso de um minuto
+  ✓ D3b e o que falta é zero, não um resto congelado
+  ✓ D4 descanso muito vencido devolve 0, nunca negativo
+  ✓ D5 relógio atrasado no meio do descanso recomeça, não estica
+  ✓ D6a mostrador começa em 60
+  ✓ D6b ainda 60 um décimo depois
+  ✓ D6c mostra 1 durante o último segundo
+  ✓ D6d zera no fim
+  ✓ D7 trocar de fuso não mexe no que falta de descanso
+  ✓ D8a metade do descanso = meio anel
+  ✓ D8b um descanso de 30 s também desenha meio anel na metade
+  ✓ D8c anel vazio no descanso vencido
+
+═══ A · O AVISO ═══
+  ✓ A1 o aviso tem prefixo próprio (`descanso_`)
+  ✓ A1b e NÃO cai no dono `.corpo`
+  ✓ A2 aviso sem promessa de resultado e sem empurrão
+  ✓ A3 aviso em PT-BR
+
+══════════════════════════════════════════════
+  18 verdes · 0 vermelhas
+  O QUE ESTE HARNESS NÃO EXECUTA, declarado:
+    · a SUSPENSÃO de verdade — é `_scripts/suspensao_descanso.sh`, que
+      manda SIGSTOP num processo real e traz o controle positivo junto;
+    · nenhuma View — que `startRest` grave a data e que `skipRest`
+      cancele o aviso é auditoria de simulador, não isto;
+    · `UNUserNotificationCenter` (só existe no aparelho) — agendar e
+      cancelar de fato não são exercitados aqui;
+    · o toque na notificação (exige XCUITest, que este projeto não tem).
+══════════════════════════════════════════════

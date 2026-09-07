@@ -1,0 +1,55 @@
+── COMPILANDO (produção + asserções) ──
+═══ A · O AVISO DE FIM DE DESCANSO ═══
+  ✓ A1 sem descanso → cancelar
+  ✓ A2 descanso recém-começado → agendar 60 s
+  ✓ A3 restaurado no meio → agenda os 43 s que sobraram (≠ 60 da constante)
+  ✓ A4 descanso vencido → cancelar (e não agendar 0 s)
+  ✓ A5 na borda exata do fim → cancelar
+  ✓ A6 controle positivo: a comparação ENXERGA um plano errado
+═══ S · A IDENTIDADE DA SESSÃO ═══
+  ✓ S1 sessaoId já-UUID sai idêntico
+  ✓ S2 sessaoId não-UUID: duas leituras devolvem a MESMA identidade
+  ✓ S3 textos diferentes → identidades diferentes
+  ✓ S4 invariante: comecando() produz sessaoId parseável
+  ✓ S5 sessaoUUID de uma sessão nova é o próprio sessaoId
+  ✓ S6 controle positivo: a comparação de UUID distingue dois sorteios
+═══ V · VERSÃO DO FORMATO E COMPATIBILIDADE ═══
+  ✓ V1 uma sessão da forma anterior a 07/09 ainda abre
+  ✓ V2 os campos que existiam saem com os valores do fixture (≠ padrão)
+  ✓ V3 versaoDoFormato ausente → 1
+  ✓ V4 relogioDeEdicao ausente → 0
+  ✓ V5 os campos de diagnóstico ausentes → nil
+  ✓ V6 sessão antiga não nasce com pedido de encerrar armado
+  ✓ V7 controle positivo: sessão sem sessaoId é RECUSADA
+═══ I · IDEMPOTÊNCIA (o toque duplo) ═══
+  ✓ I1 concluir série avança a série e incrementa o relógio de edição
+  ✓ I2 o MESMO marcador aplicado de novo → jaAplicado (uma série, não duas)
+  ✓ I3 marcador com relógio MAIOR que o disco → recusado
+  ✓ I4 marcador de outra sessão → sessaoErrada
+  ✓ I5 sem sessão no disco → semSessao
+═══ R · RECONCILIAÇÃO ENTRE DOIS ESCRITORES ═══
+  ✓ R1 a tela bloqueada aplicou: série 2, relógio 1
+  ✓ R2 o app, ao abrir, lê do disco a MESMA série 2
+  ✓ R3 dois escritores com o MESMO marcador → uma série avançada, não duas
+  ✓ R4 o relógio de edição andou exatamente uma casa
+  ✓ R5 ultimoEditor guarda quem aplicou de fato
+═══ E · ENCERRAR COM CONFIRMAÇÃO NA PRÓPRIA ATIVIDADE ═══
+  ✓ E1 o primeiro toque NÃO encerra o treino
+  ✓ E2 o pedido fica armado (o botão vira "Encerrar?")
+  ✓ E3 aos 4 s ainda armado
+  ✓ E4 aos 6,1 s já não está armado — SEM nenhuma escrita
+  ✓ E5 perguntar pela expiração NÃO gravou nada (byte a byte)
+  ✓ E6 o segundo toque dentro de 5 s encerra o treino
+  ✓ E7 confirmação fora da janela → pedidoExpirado, e o treino CONTINUA
+  ✓ E8 concluir série desarma o pedido de encerrar pendente
+
+─────────────────────────────
+passou: 37 · falhou: 0
+O QUE ESTE ARNÊS **NÃO** COBRE, declarado:
+  · que a View chame `planoDeAviso` nos ganchos certos — é auditoria de
+    simulador, não isto;
+  · que o `UNUserNotificationCenter` receba e cumpra o pedido, nem que o
+    aviso chegue com o telefone travado (só existe no aparelho);
+  · nenhuma View, nenhum ActivityKit, nenhum botão.
+A lacuna DIMINUIU com a família A — não fechou.
+VERDE

@@ -128,6 +128,86 @@ mutar TreinoEmCurso.swift \
 roda "identidade derivada ignora o texto (todas as sessões colidem)"
 
 echo
+echo "── R-M1 · ☠️ A GUARDA DO MARCADOR SOME (o toque duplo volta) ──"
+#
+# É A MUTAÇÃO MAIS IMPORTANTE DESTE ARQUIVO. Sem a guarda do relógio de edição,
+# dois toques com o mesmo marcador aplicam duas vezes: a pessoa toca uma vez em
+# "concluir série" e o treino avança duas. A R3 e a I2 têm de acusar.
+#
+# Se esta mutação passar VERDE, a família R é decorativa e o resultado inteiro
+# desta sessão é descartado — foi a condição que o Assis pôs por escrito.
+mutar TreinoEmCurso.swift \
+  '    guard m.relogio == atual.relogioDeEdicao else { return .jaAplicado }' \
+  '    _ = m.relogio'
+roda "aplicar ignora o marcador e aplica sempre"
+
+echo
+echo "── R-M2 · o relógio de edição para de incrementar ──"
+#
+# Mais sutil que a R-M1 e com o mesmo efeito final: o contador nunca anda, então
+# o marcador da tela bate para sempre e todo comando repetido é aceito.
+mutar TreinoEmCurso.swift \
+  '    novo.relogioDeEdicao = atual.relogioDeEdicao + 1' \
+  '    novo.relogioDeEdicao = atual.relogioDeEdicao'
+roda "relogioDeEdicao não incrementa"
+
+echo
+echo "── R-M3 · a sessão errada passa a ser aceita (atividade órfã) ──"
+mutar TreinoEmCurso.swift \
+  '    guard m.sessaoId == atual.sessaoId else { return .sessaoErrada }' \
+  '    _ = m.sessaoId'
+roda "botão de um treino de ontem aplica no treino de hoje"
+
+echo
+echo "── E-M1 · a janela de confirmação some (UM toque encerra) ──"
+#
+# O defeito que a confirmação existe para evitar: a pessoa encosta uma vez no
+# botão e perde o treino. A E7 tem de acusar.
+mutar TreinoEmCurso.swift \
+  '        guard atual.pedidoDeEncerrarAtivo(agora: agora) else { return .pedidoExpirado }' \
+  '        _ = atual.pedidoDeEncerrarAtivo(agora: agora)'
+roda "confirmar encerrar não checa a janela de 5 s"
+
+echo
+echo "── E-M2 · a janela nunca expira ──"
+#
+# Ataca a mesma garantia por dentro: a guarda continua lá, mas responde sempre
+# "armado". Um widget parado de meia hora encerraria o treino.
+mutar TreinoEmCurso.swift \
+  '        return dt >= 0 && dt <= Int64(Self.segundosParaConfirmarEncerrar) * 1000' \
+  '        return dt >= 0'
+roda "pedido de encerrar fica armado para sempre"
+
+echo
+echo "── E-M3 · concluir série deixa de desarmar o pedido ──"
+mutar TreinoEmCurso.swift \
+  '    if case .pedirEncerrar = comando {} else { novo.confirmandoEncerrarDesde = nil }' \
+  '    if case .pedirEncerrar = comando {}'
+roda "gatilho de encerrar continua armado depois de concluir série"
+
+echo
+echo "── V-M1 · um campo novo vira OBRIGATÓRIO na leitura ──"
+#
+# A mutação de compatibilidade do desenho (§4.1, \"mutação C\"). Trocar um
+# `decodeIfPresent ?? padrão` por `decode` faz a sessão gravada ANTES de 07/09
+# lançar na decodificação — e a sessão da pessoa some sem erro e sem log, que é
+# o modo de falha documentado em Models.swift para customWorkouts.
+mutar TreinoEmCurso.swift \
+  '        self.relogioDeEdicao = max(0, try c.decodeIfPresent(Int.self, forKey: .relogioDeEdicao) ?? 0)' \
+  '        self.relogioDeEdicao = max(0, try c.decode(Int.self, forKey: .relogioDeEdicao))'
+roda "campo novo obrigatório apaga a sessão da versão anterior"
+
+echo
+echo "── V-M2 · o decodificador aceita sessão sem identidade ──"
+#
+# Ataca o CONTROLE POSITIVO (V7). Se ele não acusar, as asserções V1–V6 podem
+# estar aprovando qualquer coisa.
+mutar TreinoEmCurso.swift \
+  '        guard !sessaoId.isEmpty else {' \
+  '        guard false else {'
+roda "controle positivo cego: sessão sem sessaoId passaria"
+
+echo
 echo "══════════════════════════════════════════════"
 echo "  $vermelhas vermelhas · ${#furos[@]} furos · ${#naocompilou[@]} não compilaram · ${#naoaplicou[@]} não aplicadas"
 if [ ${#furos[@]} -gt 0 ]; then

@@ -156,7 +156,45 @@ if let d = TreinoStore.codificar(p),
     let chavesAndroid: Set<String> = ["sessaoId", "treinoId", "treinoNome", "exercicios", "comecouEm",
                                       "indice", "serie", "fase", "concluidos", "descansoTerminaEm",
                                       "seriesAnotadas", "logRegistrado"]
-    confere(Set(obj.keys) == chavesAndroid, "P1 as chaves do JSON são as do TreinoStore.kt", "\(Set(obj.keys).symmetricDifference(chavesAndroid))")
+    // [2026-09-07] O iOS ANDOU NA FRENTE, e isto é dívida declarada, não
+    // acidente. Os cinco campos abaixo entraram com o botão da tela bloqueada
+    // (a camada de dois escritores) e AINDA NÃO EXISTEM no `TreinoEmCurso.kt`.
+    //
+    // Esta asserção ficou VERMELHA quando eles entraram — foi ela que obrigou
+    // esta anotação a ser escrita, que é exatamente o trabalho dela. Ela
+    // continua estrita: uma SEXTA chave nova reprova de novo.
+    //
+    // Enquanto o Android não os adotar, um treino começado num aparelho e
+    // continuado no outro perde o contador de edição e o pedido de encerrar —
+    // não corrompe nada (todos são `decodeIfPresent` com padrão dos dois
+    // lados), mas o Android não terá botões. Ver a dívida no cabeçalho de
+    // `TreinoEmCurso.swift` e em DESENHO_ESTADO_TREINO_20260907.md §6.
+    let chavesIOSAdiante: Set<String> = ["versaoDoFormato", "relogioDeEdicao", "ultimaEdicaoEm",
+                                         "ultimoEditor", "confirmandoEncerrarDesde"]
+    confere(chavesAndroid.isSubset(of: Set(obj.keys)),
+            "P1a nenhuma chave do TreinoEmCurso.kt sumiu",
+            "faltando: \(chavesAndroid.subtracting(Set(obj.keys)))")
+
+    // ⚠️ Para a P1b o fixture precisa ter os CINCO campos preenchidos.
+    // O encoder sintetizado usa `encodeIfPresent` em opcional: com
+    // `ultimaEdicaoEm`, `ultimoEditor` e `confirmandoEncerrarDesde` em `nil`,
+    // as chaves simplesmente não aparecem no JSON — e a asserção acusaria
+    // ausência achando que era divergência. Foi o que aconteceu na primeira
+    // versão desta asserção (07/09): vermelho por fixture pobre, não por
+    // defeito. Por isso este segundo fixture passa por `aplicar`, que é o
+    // único caminho que preenche os três de uma vez.
+    var pCompleto = p
+    pCompleto.confirmandoEncerrarDesde = nil
+    let comando = ComandoDeTreino.pedirEncerrar(pCompleto.marcador)
+    if case .aplicado(let armado) = aplicar(comando, sobre: pCompleto, agora: T0 + 9_000, editor: "aovivo"),
+       let dCompleto = TreinoStore.codificar(armado),
+       let objCompleto = try? JSONSerialization.jsonObject(with: dCompleto) as? [String: Any] {
+        confere(Set(objCompleto.keys) == chavesAndroid.union(chavesIOSAdiante),
+                "P1b com os 5 campos preenchidos, o JSON tem EXATAMENTE as chaves declaradas — nem uma sexta",
+                "\(Set(objCompleto.keys).symmetricDifference(chavesAndroid.union(chavesIOSAdiante)))")
+    } else {
+        confere(false, "P1b não consegui armar o fixture completo", "aplicar não devolveu .aplicado")
+    }
     confere((obj["comecouEm"] as? Int64) == T0, "P2 comecouEm em ms de época (não segundos desde 2001)", "\(String(describing: obj["comecouEm"]))")
     confere((obj["descansoTerminaEm"] as? Int64) == T0 + 65_000, "P3 descansoTerminaEm em ms")
     confere((obj["fase"] as? String) == "DESCANSANDO", "P4 fase com o rawValue do Kotlin")
