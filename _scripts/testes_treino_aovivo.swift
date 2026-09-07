@@ -457,6 +457,159 @@ UserDefaults().removePersistentDomain(forName: nomeOrigem)
 UserDefaults().removePersistentDomain(forName: nomeDestino)
 
 // ═══════════════════════════════════════════════════════════════════════════
+print("═══ H · O CAMINHO DOS DOIS PROCESSOS (TreinoStore.executar) ═══")
+
+// Aqui o disco é um `UserDefaults` de verdade, não o dublê em memória da
+// família R: é o `executar` de produção que os DOIS processos chamam.
+let nomeDisco = "teste.treino.doisprocessos.alma"
+func discoLimpo() -> UserDefaults {
+    UserDefaults().removePersistentDomain(forName: nomeDisco)
+    return UserDefaults(suiteName: nomeDisco)!
+}
+
+// H1 — o comando aplicado pela "extensão" fica gravado no disco.
+do {
+    let disco = discoLimpo()
+    disco.set(TreinoStore.codificar(sessaoBase())!, forKey: "treinoEmCurso")
+    let marcador = TreinoStore.ler(de: disco)!.marcador
+    let r = TreinoStore.executar(.concluirSerie(marcador), agora: T0 + 1_000,
+                                 editor: "aovivo", em: disco)
+    if case .aplicado = r {
+        confere(TreinoStore.ler(de: disco)?.serie == 2,
+                "H1 o comando da extensão fica GRAVADO no disco compartilhado",
+                "\(String(describing: TreinoStore.ler(de: disco)?.serie))")
+        confere(TreinoStore.ler(de: disco)?.ultimoEditor == "aovivo",
+                "H2 o disco registra que quem escreveu foi a extensão")
+    } else {
+        confere(false, "H1 o comando da extensão aplica", "\(r)")
+    }
+}
+
+// H3 — ☠️ O CASO FEIO DO §3.5, ENCENADO PASSO A PASSO.
+// A pessoa toca "concluir série" na tela bloqueada e abre o app em seguida.
+// O app tem de mostrar o que o botão gravou — e mostra porque RELÊ, não porque
+// tem sorte: não existe segunda cópia.
+do {
+    let disco = discoLimpo()
+    disco.set(TreinoStore.codificar(sessaoBase())!, forKey: "treinoEmCurso")
+
+    // passo 1-2: a tela bloqueada vê (S,0), toca, e a extensão grava.
+    let oQueOWidgetPublicou = TreinoStore.ler(de: disco)!.marcador
+    TreinoStore.executar(.concluirSerie(oQueOWidgetPublicou), agora: T0 + 1_000,
+                         editor: "aovivo", em: disco)
+
+    // passo 4: o app abre e relê. É a releitura que decide, não a memória.
+    let oQueOAppMostra = TreinoStore.ler(de: disco)
+    confere(oQueOAppMostra?.serie == 2 && oQueOAppMostra?.relogioDeEdicao == 1,
+            "H3 §3.5: o app, ao reler, mostra a série 3 (índice 2) que o botão gravou",
+            "serie=\(String(describing: oQueOAppMostra?.serie)) relogio=\(String(describing: oQueOAppMostra?.relogioDeEdicao))")
+
+    // passo 5: e o toque duplo — o widget ainda publicava (S,0).
+    let r2 = TreinoStore.executar(.concluirSerie(oQueOWidgetPublicou), agora: T0 + 1_200,
+                                  editor: "aovivo", em: disco)
+    confere(r2 == .jaAplicado && TreinoStore.ler(de: disco)?.serie == 2,
+            "H4 o toque duplo NÃO grava: o disco continua na série avançada uma vez",
+            "\(r2) serie=\(String(describing: TreinoStore.ler(de: disco)?.serie))")
+}
+
+// H5 — encerrar confirmado APAGA a sessão do disco compartilhado.
+do {
+    let disco = discoLimpo()
+    disco.set(TreinoStore.codificar(sessaoBase())!, forKey: "treinoEmCurso")
+    TreinoStore.executar(.pedirEncerrar(TreinoStore.ler(de: disco)!.marcador),
+                         agora: T0 + 1_000, editor: "aovivo", em: disco)
+    confere(TreinoStore.ler(de: disco) != nil, "H5 o primeiro toque não apaga a sessão do disco")
+    let r = TreinoStore.executar(.confirmarEncerrar(TreinoStore.ler(de: disco)!.marcador),
+                                 agora: T0 + 3_000, editor: "aovivo", em: disco)
+    confere(r == .encerrado && disco.data(forKey: "treinoEmCurso") == nil,
+            "H6 a confirmação dentro da janela apaga a sessão do disco", "\(r)")
+}
+
+// H7 — ☠️ um resultado que NÃO é `.aplicado` não pode escrever nada. Se
+// escrevesse, o `.jaAplicado` viraria um caminho de escrita disfarçado.
+do {
+    let disco = discoLimpo()
+    disco.set(TreinoStore.codificar(sessaoBase())!, forKey: "treinoEmCurso")
+    let antes = disco.data(forKey: "treinoEmCurso")
+    let marcadorVelho = Marcador(sessaoId: sessaoBase().sessaoId, relogio: 7)
+    let r = TreinoStore.executar(.concluirSerie(marcadorVelho), agora: T0 + 1_000,
+                                 editor: "aovivo", em: disco)
+    confere(r == .jaAplicado && disco.data(forKey: "treinoEmCurso") == antes,
+            "H7 comando recusado não escreve NADA no disco (byte a byte)",
+            "\(r)")
+}
+
+// H8 — CONTROLE POSITIVO DA FAMÍLIA H. Se `executar` não escrevesse nunca,
+// H1..H6 poderiam passar por outros motivos. Esta asserção prova que a
+// escrita no disco é observável por uma LEITURA NOVA — que é o que a
+// extensão e o app fazem, cada um no seu processo.
+do {
+    let disco = discoLimpo()
+    confere(disco.data(forKey: "treinoEmCurso") == nil, "H8a disco começa vazio")
+    disco.set(TreinoStore.codificar(sessaoBase())!, forKey: "treinoEmCurso")
+    TreinoStore.executar(.concluirSerie(TreinoStore.ler(de: disco)!.marcador),
+                         agora: T0 + 1_000, editor: "aovivo", em: disco)
+    // Leitura por uma suíte NOVA sobre o mesmo domínio — o mais perto que o
+    // Mac chega de "outro processo abrindo o mesmo App Group".
+    let outraInstancia = UserDefaults(suiteName: nomeDisco)!
+    confere(TreinoStore.ler(de: outraInstancia)?.serie == 2,
+            "H8 outra instância do disco enxerga a escrita (não foi só cache)",
+            "✗✗ a escrita não atravessou — H1..H6 não provam o caminho real")
+}
+
+// H9/H10 — a releitura do app ATUALIZA a tela e NÃO regrava o disco.
+//
+// "Não regrava" é uma garantia sobre a AÇÃO, não sobre o estado: reescrever os
+// mesmos bytes deixa o disco idêntico e nenhuma comparação de conteúdo
+// enxergaria a diferença. Por isso o disco aqui CONTA as escritas. Sem este
+// dublê a mutação H-M4 passaria verde para sempre — e passou, na primeira
+// rodada de 07/09, por eu ter escrito a mutação antes da asserção.
+final class DiscoQueConta: UserDefaults, @unchecked Sendable {
+    nonisolated(unsafe) static var escritas = 0
+    override func set(_ value: Any?, forKey defaultName: String) {
+        DiscoQueConta.escritas += 1
+        super.set(value, forKey: defaultName)
+    }
+    override func removeObject(forKey defaultName: String) {
+        DiscoQueConta.escritas += 1
+        super.removeObject(forKey: defaultName)
+    }
+}
+
+MainActor.assumeIsolated {
+    UserDefaults().removePersistentDomain(forName: nomeDisco)
+    let contador = DiscoQueConta(suiteName: nomeDisco)!
+    let loja = TreinoStore(store: contador)          // injetado: não migra, não usa o grupo
+
+    // Outro processo (a extensão) grava no mesmo disco, por fora da loja.
+    var doOutroProcesso = sessaoBase()
+    doOutroProcesso.serie = 2
+    doOutroProcesso.relogioDeEdicao = 1
+    let cru = UserDefaults(suiteName: nomeDisco)!
+    cru.set(TreinoStore.codificar(doOutroProcesso)!, forKey: "treinoEmCurso")
+
+    DiscoQueConta.escritas = 0
+    loja.recarregarDoDisco()
+
+    confere(loja.emCurso?.serie == 2 && loja.emCurso?.relogioDeEdicao == 1,
+            "H9 recarregarDoDisco traz para a tela o que o OUTRO processo gravou",
+            "\(String(describing: loja.emCurso?.serie))")
+    confere(DiscoQueConta.escritas == 0,
+            "H10 e faz isso SEM nenhuma escrita de volta",
+            "escreveu \(DiscoQueConta.escritas) vez(es) só para reler")
+
+    // CONTROLE POSITIVO DO CONTADOR: se ele não contasse, a H10 seria
+    // verdadeira por construção e não protegeria nada.
+    DiscoQueConta.escritas = 0
+    contador.set(Data([1, 2, 3]), forKey: "sonda")
+    confere(DiscoQueConta.escritas == 1,
+            "H11 controle positivo: o contador de escritas realmente conta",
+            "✗✗ CONTADOR CEGO — a H10 é verdadeira por construção")
+}
+
+UserDefaults().removePersistentDomain(forName: nomeDisco)
+
+// ═══════════════════════════════════════════════════════════════════════════
 print("\n─────────────────────────────")
 print("passou: \(passou) · falhou: \(falhou.count)")
 print("""

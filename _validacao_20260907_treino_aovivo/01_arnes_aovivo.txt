@@ -56,9 +56,22 @@
   ✓ G11 a origem superada é apagada (não sobram duas cópias divergindo)
   ✓ G12 sem sessão antiga → .nadaAMigrar
   ✓ G13 controle positivo: o dublê realmente NÃO grava
+═══ H · O CAMINHO DOS DOIS PROCESSOS (TreinoStore.executar) ═══
+  ✓ H1 o comando da extensão fica GRAVADO no disco compartilhado
+  ✓ H2 o disco registra que quem escreveu foi a extensão
+  ✓ H3 §3.5: o app, ao reler, mostra a série 3 (índice 2) que o botão gravou
+  ✓ H4 o toque duplo NÃO grava: o disco continua na série avançada uma vez
+  ✓ H5 o primeiro toque não apaga a sessão do disco
+  ✓ H6 a confirmação dentro da janela apaga a sessão do disco
+  ✓ H7 comando recusado não escreve NADA no disco (byte a byte)
+  ✓ H8a disco começa vazio
+  ✓ H8 outra instância do disco enxerga a escrita (não foi só cache)
+  ✓ H9 recarregarDoDisco traz para a tela o que o OUTRO processo gravou
+  ✓ H10 e faz isso SEM nenhuma escrita de volta
+  ✓ H11 controle positivo: o contador de escritas realmente conta
 
 ─────────────────────────────
-passou: 50 · falhou: 0
+passou: 62 · falhou: 0
 O QUE ESTE ARNÊS **NÃO** COBRE, declarado:
   · que a View chame `planoDeAviso` nos ganchos certos — é auditoria de
     simulador, não isto;

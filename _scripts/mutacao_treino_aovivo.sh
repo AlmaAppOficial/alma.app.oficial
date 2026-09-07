@@ -251,6 +251,57 @@ mutar TreinoStore.swift \
 roda "sessão do grupo sobrescrita pela antiga de .standard"
 
 echo
+echo "── H-M1 · ☠️ `executar` grava mesmo quando o comando foi RECUSADO ──"
+#
+# Transformaria o `.jaAplicado` num caminho de escrita disfarçado: o toque
+# duplo voltaria a mexer no disco. A H7 tem de acusar.
+#
+# ⚠️ A PRIMEIRA VERSÃO DESTA MUTAÇÃO DEU FURO, E O FURO ERA DELA (07/09).
+# Ela regravava `noDisco` — o MESMO valor que já estava no disco. Bytes
+# idênticos, H7 verde, e a asserção acusada de cega sem culpa. É a segunda vez
+# nesta sessão (a outra foi a S-M2 com `_ = texto`), e a lição é a mesma:
+# **mutação que não muda o resultado observável não prova nada**. A versão
+# abaixo apaga a sessão no ramo recusado — um deslize plausível (escrever
+# `removeObject` no `case` errado) e desta vez destrutivo.
+mutar TreinoStore.swift \
+  '        case .jaAplicado, .pedidoExpirado, .sessaoErrada, .semSessao:
+            break   // NÃO grava nada. É o ponto inteiro.' \
+  '        case .jaAplicado, .pedidoExpirado, .sessaoErrada, .semSessao:
+            disco.removeObject(forKey: Chave.emCurso)'
+roda "executar apaga a sessão quando o comando é recusado"
+
+echo
+echo "── H-M2 · ☠️ `executar` deixa de LER DO DISCO ──"
+#
+# É a mutação que prova por que a leitura existe. Sem ela o comando seria
+# aplicado sobre o nada (ou, no app, sobre uma cópia em memória), o marcador
+# perderia o sentido e o caso feio do §3.5 voltaria inteiro.
+mutar TreinoStore.swift \
+  '        let noDisco = ler(de: disco)' \
+  '        let noDisco: TreinoEmCurso? = nil'
+roda "executar aplica sem ler o disco"
+
+echo
+echo "── H-M3 · encerrar confirmado não apaga a sessão do disco ──"
+#
+# A sessão ficaria órfã no App Group e o app reabriria num treino que a pessoa
+# encerrou de propósito, com dois toques.
+mutar TreinoStore.swift \
+  '            disco.removeObject(forKey: Chave.emCurso)' \
+  '            break'
+roda "encerrado não apaga a sessão do disco"
+
+echo
+echo "── H-M4 · a releitura do app volta a REGRAVAR o disco ──"
+#
+# Escrita gratuita competindo com o outro processo exatamente no ponto em que
+# a corrida entre os dois é o que estamos evitando.
+mutar TreinoStore.swift \
+  '        didSet { if !recarregando { persistirEmCurso() } }' \
+  '        didSet { persistirEmCurso() }'
+roda "recarregarDoDisco regrava o que acabou de ler"
+
+echo
 echo "══════════════════════════════════════════════"
 echo "  $vermelhas vermelhas · ${#furos[@]} furos · ${#naocompilou[@]} não compilaram · ${#naoaplicou[@]} não aplicadas"
 if [ ${#furos[@]} -gt 0 ]; then

@@ -65,8 +65,17 @@ final class TreinoStore: ObservableObject {
 
     /// O treino acontecendo agora. `nil` = nenhum.
     @Published private(set) var emCurso: TreinoEmCurso? {
-        didSet { persistirEmCurso() }
+        didSet { if !recarregando { persistirEmCurso() } }
     }
+
+    /// Ligado só durante `recarregarDoDisco()`.
+    ///
+    /// Sem ele, reler do disco dispararia uma gravação de volta — uma escrita
+    /// a mais, com o outro processo possivelmente escrevendo ao mesmo tempo,
+    /// para regravar exatamente os bytes que acabaram de ser lidos. Não
+    /// corromperia nada hoje, mas é escrita gratuita num ponto onde a corrida
+    /// entre dois processos é justamente o que estamos evitando.
+    private var recarregando = false
 
     // MARK: Init
 
@@ -232,6 +241,74 @@ final class TreinoStore: ObservableObject {
     /// Encerra a sessão (concluída ou abandonada). Não há histórico aqui: o
     /// registro do treino é `workoutDays`/`registroDeSeries`, como sempre.
     func encerrar() { emCurso = nil }
+
+    // MARK: - O caminho dos DOIS processos (app e extensão)
+
+    /// A disciplina de escrita do §3.4 do desenho: **LÊ DO DISCO** → aplica →
+    /// grava. Nunca "grava o que eu tenho na memória".
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// POR QUE É `nonisolated static` E NÃO UM MÉTODO DO SINGLETON
+    ///
+    /// Este é o único caminho de escrita que a EXTENSÃO pode usar. Um botão de
+    /// tela bloqueada roda fora do app, possivelmente num lançamento a frio,
+    /// onde `TreinoStore.shared` ou não existe ou acabou de nascer com uma
+    /// leitura que pode já estar velha. Um `@Published` publicado num processo
+    /// não chega ao outro.
+    ///
+    /// Ler do disco a cada comando parece desperdício e não é: é justamente o
+    /// que faz o `relogioDeEdicao` significar alguma coisa. Se o comando fosse
+    /// aplicado sobre a cópia em memória de quem chamou, o marcador seria
+    /// comparado contra um estado que talvez ninguém tenha gravado — e o
+    /// §3.5 (o caso feio) voltaria inteiro. É o que a família H prova, contra
+    /// um `UserDefaults` de verdade, e o que a mutação H-M2 derruba.
+    ///
+    /// `editor` é só diagnóstico: "app" ou "aovivo".
+    @discardableResult
+    nonisolated static func executar(_ comando: ComandoDeTreino,
+                                     agora: Int64 = TreinoEmCurso.agoraMs(),
+                                     editor: String,
+                                     em suite: UserDefaults? = nil) -> ResultadoDaAplicacao {
+        guard let disco = suite ?? UserDefaults(suiteName: appGroup) else { return .semSessao }
+        let noDisco = ler(de: disco)
+        let resultado = aplicar(comando, sobre: noDisco, agora: agora, editor: editor)
+        switch resultado {
+        case .aplicado(let novo):
+            if let d = codificar(novo) { disco.set(d, forKey: Chave.emCurso) }
+        case .encerrado:
+            disco.removeObject(forKey: Chave.emCurso)
+        case .jaAplicado, .pedidoExpirado, .sessaoErrada, .semSessao:
+            break   // NÃO grava nada. É o ponto inteiro.
+        }
+        return resultado
+    }
+
+    /// A porta do APP para o mesmo caminho. Passa pelo disco como a extensão
+    /// passa — de propósito: dois caminhos de escrita seriam duas verdades, e
+    /// o app perderia a proteção do marcador que a extensão tem.
+    @discardableResult
+    func executar(_ comando: ComandoDeTreino,
+                  agora: Int64 = TreinoEmCurso.agoraMs()) -> ResultadoDaAplicacao {
+        let r = Self.executar(comando, agora: agora, editor: "app", em: store)
+        // Republica o que ficou NO DISCO, não o que eu achava que ia ficar.
+        recarregarDoDisco()
+        return r
+    }
+
+    /// Relê do disco e republica. É o passo que fecha o caso feio de §3.5:
+    /// chamado quando o app volta ao primeiro plano, ele faz a tela mostrar o
+    /// que o botão da tela bloqueada gravou.
+    ///
+    /// Atribui direto ao armazenamento publicado para NÃO reescrever o disco —
+    /// `emCurso` tem `didSet { persistirEmCurso() }`, e uma releitura que
+    /// regrava é uma escrita a mais competindo com o outro processo por nada.
+    func recarregarDoDisco() {
+        let doDisco = Self.ler(de: store)
+        guard doDisco != emCurso else { return }
+        recarregando = true
+        emCurso = doDisco
+        recarregando = false
+    }
 
     #if DEBUG
     /// Semeia estado para conferência visual e harness. **DEBUG e nada mais.**

@@ -19,10 +19,10 @@
   ✓ vermelha (1 asserções) — identidade derivada ignora o texto (todas as sessões colidem)
 
 ── R-M1 · ☠️ A GUARDA DO MARCADOR SOME (o toque duplo volta) ──
-  ✓ vermelha (5 asserções) — aplicar ignora o marcador e aplica sempre
+  ✓ vermelha (7 asserções) — aplicar ignora o marcador e aplica sempre
 
 ── R-M2 · o relógio de edição para de incrementar ──
-  ✓ vermelha (6 asserções) — relogioDeEdicao não incrementa
+  ✓ vermelha (8 asserções) — relogioDeEdicao não incrementa
 
 ── R-M3 · a sessão errada passa a ser aceita (atividade órfã) ──
   ✓ vermelha (1 asserções) — botão de um treino de ontem aplica no treino de hoje
@@ -40,7 +40,8 @@
   ✓ vermelha (1 asserções) — campo novo obrigatório apaga a sessão da versão anterior
 
 ── V-M2 · o decodificador aceita sessão sem identidade ──
-  ✓ vermelha (10 asserções) — controle positivo cego: sessão sem sessaoId passaria
+_scripts/mutacao_treino_aovivo.sh: line 20: 33806 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
+  ✓ vermelha (0 asserções) — controle positivo cego: sessão sem sessaoId passaria
 
 ── G-M1 · ☠️ A MIGRAÇÃO APAGA A ORIGEM ANTES DE CONFERIR ──
   ✓ vermelha (1 asserções) — migração apaga a origem antes de verificar (perde a sessão)
@@ -54,8 +55,22 @@
 ── G-M4 · o grupo passa a ser sobrescrito pela sessão antiga ──
   ✓ vermelha (2 asserções) — sessão do grupo sobrescrita pela antiga de .standard
 
+_scripts/mutacao_treino_aovivo.sh: line 254: executar: command not found
+── H-M1 · ☠️  grava mesmo quando o comando foi RECUSADO ──
+  ✓ vermelha (2 asserções) — executar apaga a sessão quando o comando é recusado
+
+_scripts/mutacao_treino_aovivo.sh: line 274: executar: command not found
+── H-M2 · ☠️  deixa de LER DO DISCO ──
+  ✓ vermelha (6 asserções) — executar aplica sem ler o disco
+
+── H-M3 · encerrar confirmado não apaga a sessão do disco ──
+  ✓ vermelha (1 asserções) — encerrado não apaga a sessão do disco
+
+── H-M4 · a releitura do app volta a REGRAVAR o disco ──
+  ✓ vermelha (1 asserções) — recarregarDoDisco regrava o que acabou de ler
+
 ══════════════════════════════════════════════
-  17 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
+  21 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
 
   O QUE ESTE SCRIPT NÃO EXECUTA, declarado:
     · nenhuma View — que a View CHAME planoDeAviso nos ganchos certos
