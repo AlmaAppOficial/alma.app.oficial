@@ -140,6 +140,15 @@
 		92C5FE6D3CA3000000000000 /* Corpo/JejumConteudo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 096B054603D5CB837C33C21D /* Corpo/JejumConteudo.swift */; };
 		A794EAB2133B000000000000 /* Corpo/Jejum.swift in Sources */ = {isa = PBXBuildFile; fileRef = 004A1B381381B79242047733 /* Corpo/Jejum.swift */; };
 		DA5A000EDA5A000EDA5A000E /* AlmaJejumWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DA5A0002DA5A0002DA5A0002 /* AlmaJejumWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1D0AV0000000000000002 /* Corpo/TreinoAtributosAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AV0000000000000001 /* Corpo/TreinoAtributosAoVivo.swift */; };
+		A1D0AV0000000000000003 /* Corpo/TreinoAtributosAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AV0000000000000001 /* Corpo/TreinoAtributosAoVivo.swift */; };
+		A1D0AV0000000000000012 /* Corpo/TreinoAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AV0000000000000011 /* Corpo/TreinoAoVivo.swift */; };
+		A1D0AV0000000000000013 /* Corpo/TreinoAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AV0000000000000011 /* Corpo/TreinoAoVivo.swift */; };
+		A1D0AV0000000000000022 /* Corpo/TreinoIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AV0000000000000021 /* Corpo/TreinoIntents.swift */; };
+		A1D0AV0000000000000023 /* Corpo/TreinoIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0AV0000000000000021 /* Corpo/TreinoIntents.swift */; };
+		A1D0AV0000000000000031 /* Corpo/TreinoEmCurso.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000T0001 /* Corpo/TreinoEmCurso.swift */; };
+		A1D0AV0000000000000032 /* Corpo/TreinoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1D0000000000000000T0003 /* Corpo/TreinoStore.swift */; };
+		A1D0AV0000000000000033 /* Corpo/Exercicio.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7838CDD2B4560BA11E3B9FB /* Corpo/Exercicio.swift */; };
 		DA5A0011DA5A0011DA5A0011 /* Corpo/JejumAtributosAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5A0010DA5A0010DA5A0010 /* Corpo/JejumAtributosAoVivo.swift */; };
 		DA5A0013DA5A0013DA5A0013 /* Corpo/JejumAoVivo.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA5A0012DA5A0012DA5A0012 /* Corpo/JejumAoVivo.swift */; };
 		DE5C0013DE5C0013DE5C0013 /* Corpo/DescansoDoTreino.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE5C0012DE5C0012DE5C0012 /* Corpo/DescansoDoTreino.swift */; };
@@ -352,6 +361,9 @@
 		A24655EE7855E4356362D2FF /* Corpo/QuebraDeJejum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/QuebraDeJejum.swift"; sourceTree = "<group>"; };
 		096B054603D5CB837C33C21D /* Corpo/JejumConteudo.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/JejumConteudo.swift"; sourceTree = "<group>"; };
 		004A1B381381B79242047733 /* Corpo/Jejum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/Jejum.swift"; sourceTree = "<group>"; };
+		A1D0AV0000000000000001 /* Corpo/TreinoAtributosAoVivo.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/TreinoAtributosAoVivo.swift"; sourceTree = "<group>"; };
+		A1D0AV0000000000000011 /* Corpo/TreinoAoVivo.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/TreinoAoVivo.swift"; sourceTree = "<group>"; };
+		A1D0AV0000000000000021 /* Corpo/TreinoIntents.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/TreinoIntents.swift"; sourceTree = "<group>"; };
 		DA5A0010DA5A0010DA5A0010 /* Corpo/JejumAtributosAoVivo.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/JejumAtributosAoVivo.swift"; sourceTree = "<group>"; };
 		DA5A0012DA5A0012DA5A0012 /* Corpo/JejumAoVivo.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/JejumAoVivo.swift"; sourceTree = "<group>"; };
 		DE5C0012DE5C0012DE5C0012 /* Corpo/DescansoDoTreino.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/DescansoDoTreino.swift"; sourceTree = "<group>"; };
@@ -727,6 +739,9 @@
 				632187A48393692BF1808F8F /* Corpo/JejumView.swift */,
 				37FD5B6B084F725FE13F6B62 /* Corpo/JejumStore.swift */,
 				A1D0000000000000000T0003 /* Corpo/TreinoStore.swift */,
+				A1D0AV0000000000000001 /* Corpo/TreinoAtributosAoVivo.swift */,
+				A1D0AV0000000000000011 /* Corpo/TreinoAoVivo.swift */,
+				A1D0AV0000000000000021 /* Corpo/TreinoIntents.swift */,
 				A1D0000000000000000T0001 /* Corpo/TreinoEmCurso.swift */,
 				A24655EE7855E4356362D2FF /* Corpo/QuebraDeJejum.swift */,
 				096B054603D5CB837C33C21D /* Corpo/JejumConteudo.swift */,
@@ -1304,6 +1319,9 @@
 				B374745077D9000000000000 /* Corpo/QuebraDeJejum.swift in Sources */,
 				92C5FE6D3CA3000000000000 /* Corpo/JejumConteudo.swift in Sources */,
 				A794EAB2133B000000000000 /* Corpo/Jejum.swift in Sources */,
+				A1D0AV0000000000000002 /* Corpo/TreinoAtributosAoVivo.swift in Sources */,
+				A1D0AV0000000000000012 /* Corpo/TreinoAoVivo.swift in Sources */,
+				A1D0AV0000000000000022 /* Corpo/TreinoIntents.swift in Sources */,
 				DA5A0011DA5A0011DA5A0011 /* Corpo/JejumAtributosAoVivo.swift in Sources */,
 				DA5A0013DA5A0013DA5A0013 /* Corpo/JejumAoVivo.swift in Sources */,
 				DE5C0013DE5C0013DE5C0013 /* Corpo/DescansoDoTreino.swift in Sources */,
@@ -1488,6 +1506,12 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1D0AV0000000000000003 /* Corpo/TreinoAtributosAoVivo.swift in Sources */,
+				A1D0AV0000000000000013 /* Corpo/TreinoAoVivo.swift in Sources */,
+				A1D0AV0000000000000023 /* Corpo/TreinoIntents.swift in Sources */,
+				A1D0AV0000000000000031 /* Corpo/TreinoEmCurso.swift in Sources */,
+				A1D0AV0000000000000032 /* Corpo/TreinoStore.swift in Sources */,
+				A1D0AV0000000000000033 /* Corpo/Exercicio.swift in Sources */,
 				DA5A000FDA5A000FDA5A000F /* Corpo/JejumAtributosAoVivo.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1993,7 +2017,7 @@
 				DEVELOPMENT_TEAM = J9U729KYR7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AlmaJejumWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Jejum;
+				INFOPLIST_KEY_CFBundleDisplayName = Alma;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -2022,7 +2046,7 @@
 				DEVELOPMENT_TEAM = J9U729KYR7;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = AlmaJejumWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Jejum;
+				INFOPLIST_KEY_CFBundleDisplayName = Alma;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.2;
 				LD_RUNPATH_SEARCH_PATHS = (

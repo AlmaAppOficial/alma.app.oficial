@@ -31,7 +31,7 @@
   ✓ vermelha (1 asserções) — confirmar encerrar não checa a janela de 5 s
 
 ── E-M2 · a janela nunca expira ──
-  ✓ vermelha (2 asserções) — pedido de encerrar fica armado para sempre
+  ✓ vermelha (3 asserções) — pedido de encerrar fica armado para sempre
 
 ── E-M3 · concluir série deixa de desarmar o pedido ──
   ✓ vermelha (1 asserções) — gatilho de encerrar continua armado depois de concluir série
@@ -40,8 +40,8 @@
   ✓ vermelha (1 asserções) — campo novo obrigatório apaga a sessão da versão anterior
 
 ── V-M2 · o decodificador aceita sessão sem identidade ──
-_scripts/mutacao_treino_aovivo.sh: line 20: 33806 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
-  ✓ vermelha (0 asserções) — controle positivo cego: sessão sem sessaoId passaria
+_scripts/mutacao_treino_aovivo.sh: line 21: 38623 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
+  ✓ vermelha (10 asserções) — controle positivo cego: sessão sem sessaoId passaria
 
 ── G-M1 · ☠️ A MIGRAÇÃO APAGA A ORIGEM ANTES DE CONFERIR ──
   ✓ vermelha (1 asserções) — migração apaga a origem antes de verificar (perde a sessão)
@@ -55,11 +55,11 @@ _scripts/mutacao_treino_aovivo.sh: line 20: 33806 Trace/BPT trap: 5       "$T/t"
 ── G-M4 · o grupo passa a ser sobrescrito pela sessão antiga ──
   ✓ vermelha (2 asserções) — sessão do grupo sobrescrita pela antiga de .standard
 
-_scripts/mutacao_treino_aovivo.sh: line 254: executar: command not found
+_scripts/mutacao_treino_aovivo.sh: line 255: executar: command not found
 ── H-M1 · ☠️  grava mesmo quando o comando foi RECUSADO ──
   ✓ vermelha (2 asserções) — executar apaga a sessão quando o comando é recusado
 
-_scripts/mutacao_treino_aovivo.sh: line 274: executar: command not found
+_scripts/mutacao_treino_aovivo.sh: line 275: executar: command not found
 ── H-M2 · ☠️  deixa de LER DO DISCO ──
   ✓ vermelha (6 asserções) — executar aplica sem ler o disco
 
@@ -69,8 +69,20 @@ _scripts/mutacao_treino_aovivo.sh: line 274: executar: command not found
 ── H-M4 · a releitura do app volta a REGRAVAR o disco ──
   ✓ vermelha (1 asserções) — recarregarDoDisco regrava o que acabou de ler
 
+── W-M1 · ☠️ a tela bloqueada publica a fase CRUA ──
+  ✓ vermelha (1 asserções) — publica a fase crua em vez da derivada do relógio
+
+── W-M2 · o pedido de encerrar VENCIDO passa a ser publicado ──
+  ✓ vermelha (1 asserções) — pedido de encerrar vencido publicado como armado
+
+── W-M3 · o treino concluído continua na tela ──
+  ✓ vermelha (1 asserções) — treino concluído não sai da tela bloqueada
+
+── W-M4 · o marcador publicado congela ──
+  ✓ vermelha (1 asserções) — marcador publicado com relógio fixo
+
 ══════════════════════════════════════════════
-  21 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
+  25 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
 
   O QUE ESTE SCRIPT NÃO EXECUTA, declarado:
     · nenhuma View — que a View CHAME planoDeAviso nos ganchos certos

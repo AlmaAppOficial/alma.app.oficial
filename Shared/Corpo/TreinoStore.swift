@@ -64,8 +64,28 @@ final class TreinoStore: ObservableObject {
     // MARK: Estado
 
     /// O treino acontecendo agora. `nil` = nenhum.
+    ///
+    /// [07/09] O `didSet` também republica a atividade ao vivo. Ficar num
+    /// ponto só é de propósito: toda transição do treino passa por aqui
+    /// (`iniciar`, `completarSerie`, `pularExercicio`, `pularDescanso`,
+    /// `sincronizar`, `encerrar`), e pendurar a republicação em cada método
+    /// seria seis lugares para alguém esquecer um.
     @Published private(set) var emCurso: TreinoEmCurso? {
-        didSet { if !recarregando { persistirEmCurso() } }
+        didSet {
+            if !recarregando { persistirEmCurso() }
+            // ⚠️ O `#if` não é cosmético: este arquivo é COMPILADO NO MAC pelo
+            // `_scripts/rodar_testes_treino_aovivo.sh`, onde `ActivityKit` não
+            // existe. Sem a guarda, o harness inteiro para de compilar — e um
+            // harness que não compila não é teste vermelho, é a AUSÊNCIA de
+            // teste. Mesma razão de `estadoAoVivoDoTreino` viver fora do `#if`.
+            #if canImport(ActivityKit) && os(iOS)
+            let atual = emCurso
+            Task { @MainActor in
+                guard #available(iOS 16.2, *) else { return }
+                await AtividadeAoVivoDoTreino.sincronizar(com: atual)
+            }
+            #endif
+        }
     }
 
     /// Ligado só durante `recarregarDoDisco()`.
@@ -308,6 +328,27 @@ final class TreinoStore: ObservableObject {
         recarregando = true
         emCurso = doDisco
         recarregando = false
+    }
+
+    // MARK: - O cronômetro na tela bloqueada
+
+    /// Põe a atividade ao vivo de acordo com o estado atual do treino.
+    ///
+    /// Chamada em toda transição e na volta ao primeiro plano — os mesmos
+    /// gatilhos do `sincronizarCronometroDaTelaBloqueada()` do jejum, e pelos
+    /// mesmos dois motivos que nenhuma transição sozinha cobre: recriar a
+    /// atividade depois do teto de 8 h do iOS, e limpar uma atividade órfã de
+    /// um treino já encerrado.
+    ///
+    /// ⚠️ NÃO passa por interruptor de notificação nenhum. A atividade ao vivo
+    /// tem autorização PRÓPRIA no iOS (Ajustes › Alma › Atividades ao Vivo);
+    /// filtrá-la por outro interruptor esconderia o treino de quem só desligou
+    /// os avisos. Mesma decisão, com a mesma justificativa, do jejum.
+    func sincronizarAtividadeAoVivo() async {
+        #if canImport(ActivityKit) && os(iOS)
+        guard #available(iOS 16.2, *) else { return }
+        await AtividadeAoVivoDoTreino.sincronizar(com: emCurso)
+        #endif
     }
 
     #if DEBUG

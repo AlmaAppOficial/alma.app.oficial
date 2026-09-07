@@ -198,7 +198,18 @@ struct WorkoutSessionView: View {
         .onChange(of: scenePhase) { fase in
             guard fase == .active else { return }
             agora = Date()
+            // ☠️ ESTA LINHA FECHA O CASO FEIO DO §3.5, E A ORDEM IMPORTA.
+            //
+            // Enquanto o app esteve fora, a pessoa pode ter tocado "concluir
+            // série" NA TELA BLOQUEADA — e quem gravou foi o outro processo.
+            // Sem reler o disco aqui, o app voltaria mostrando o estado que
+            // tinha na memória e desfaria, na tela, o que o botão fez.
+            //
+            // Relê ANTES de conferir o descanso: conferir primeiro julgaria um
+            // descanso que talvez já não exista.
+            sessao.recarregarDoDisco()
             conferirDescansoContraORelogio()
+            sincronizarAvisoComAFase()
         }
         .onChange(of: emCurso?.fase) { fase in
             sincronizarAvisoComAFase()
@@ -229,6 +240,9 @@ struct WorkoutSessionView: View {
     /// View), sincroniza o descanso pelo relógio. Se não tem, ou é de outro
     /// treino, começa uma — com os exercícios já vestidos com o padrão.
     private func garantirSessao() {
+        // Relê primeiro: a tela pode estar aparecendo depois de a extensão ter
+        // mexido na sessão, e `sessao.emCurso` em memória pode estar velho.
+        sessao.recarregarDoDisco()
         if let s = sessao.emCurso, s.treinoNome == workout.name {
             sessao.sincronizar()
             if s.fase == .concluida, sessao.marcarLogRegistrado() { registrarTreinoConcluido() }

@@ -1,0 +1,23 @@
+PROVA DE QUE O WIDGET DO TREINO ESTA NO BINARIO — 07/09/2026
+Build de DEVICE assinado, /tmp/alma_device_dd
+
+⚠️ METODO: medir no .debug.dylib, NAO no executavel do .appex.
+Primeira medicao deu 0 para TreinoAoVivoWidget E para JejumAoVivoWidget.
+O jejum existe com certeza -> o zero era do METODO, nao do binario: o
+executavel do appex e um stub e o codigo mora no dylib. Sem o controle
+positivo do jejum, eu teria lido aquele 0 como resposta. Mesma armadilha
+do strings no .apk comprimido (CLAUDE.md).
+
+TreinoAoVivoWidget           1
+JejumAoVivoWidget            1
+AtributosDoTreinoAoVivo      3
+AtributosDoJejumAoVivo       1
+frase iOS 16 sem botoes      1
+
+entitlement App Group no appex:
+1
+CFBundleDisplayName:
+  "CFBundleDisplayName" => "Alma"
+
+Metadata.appintents presente no appex (os intents foram registrados):
+1

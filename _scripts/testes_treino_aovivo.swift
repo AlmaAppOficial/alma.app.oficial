@@ -24,6 +24,23 @@
 
 import Foundation
 
+// ⚠️ SAÍDA SEM BUFFER — não é enfeite, é a diferença entre evidência e nada.
+//
+// [07/09] A mutação V-M2 aparecia como "vermelha (0 asserções)" no
+// `mutacao_treino_aovivo.sh`, e eu quase registrei isso como "vermelho por
+// crash, evidência mais fraca". Era artefato de BUFFER: `print` é
+// line-buffered num terminal e FULLY buffered quando a saída vai para arquivo,
+// que é como o script de mutação roda. Quando uma mutação faz o binário
+// morrer, tudo o que estava no buffer — inclusive os `✗` das asserções que
+// JÁ tinham reprovado — se perde, e o log fica dizendo que nenhuma asserção
+// acusou.
+//
+// Sem esta linha, todo diagnóstico de mutação que termina em crash mente por
+// omissão, e mente para MENOS: some justamente a prova de que a asserção
+// enxergou. Irmã da armadilha do `strings` no APK — o método devolvia zero por
+// não estar medindo.
+setvbuf(stdout, nil, _IONBF, 0)
+
 var passou = 0
 var falhou: [String] = []
 
@@ -608,6 +625,93 @@ MainActor.assumeIsolated {
 }
 
 UserDefaults().removePersistentDomain(forName: nomeDisco)
+
+// ═══════════════════════════════════════════════════════════════════════════
+print("═══ W · O QUE A TELA BLOQUEADA PUBLICA ═══")
+
+let AGORA_MS: Int64 = 1_757_000_000_000
+let AGORA_D = Date(timeIntervalSince1970: TimeInterval(AGORA_MS) / 1000)
+
+// W1 — sem sessão não há atividade. `nil` faz o encanamento CHAMAR
+// `encerrarTudo()`; devolver um estado vazio deixaria um treino morto na tela
+// de alguém, que é o defeito que o `.immediate` do jejum existe para evitar.
+confere(estadoAoVivoDoTreino(de: nil, agora: AGORA_D) == nil,
+        "W1 sem sessão → nada a publicar")
+
+// W2 — treino concluído também sai da tela.
+var concluida = sessaoBase()
+concluida.fase = .concluida
+confere(estadoAoVivoDoTreino(de: concluida, agora: AGORA_D) == nil,
+        "W2 treino concluído → a atividade SAI da tela")
+
+// W3 — ☠️ A ASSERÇÃO CENTRAL. Um descanso que venceu com o telefone no bolso
+// é publicado como EXERCITANDO, sem nenhuma escrita. Sem isto a tela bloqueada
+// mostraria "descansando" para sempre num descanso que acabou.
+var descansoVencido = sessaoBase()
+descansoVencido.fase = .descansando
+descansoVencido.serie = 2
+descansoVencido.descansoTerminaEm = AGORA_MS - 30_000     // acabou há 30 s
+let bytesAntesDeW3 = TreinoStore.codificar(descansoVencido)
+let w3 = estadoAoVivoDoTreino(de: descansoVencido, agora: AGORA_D)
+confere(w3?.descansoTerminaEm == nil,
+        "W3 descanso vencido é publicado como EXERCITANDO (fase derivada)",
+        "\(String(describing: w3?.descansoTerminaEm))")
+confere(TreinoStore.codificar(descansoVencido) == bytesAntesDeW3,
+        "W4 e publicar NÃO gravou nada na sessão (byte a byte)")
+
+// W5 — descanso correndo publica as DUAS datas, e o início sai do fim menos a
+// duração: é o par que o sistema usa para desenhar a contagem sozinho.
+var descansando = sessaoBase()
+descansando.fase = .descansando
+descansando.serie = 2
+descansando.descansoTerminaEm = AGORA_MS + 43_000
+let w5 = estadoAoVivoDoTreino(de: descansando, agora: AGORA_D)
+confere(w5?.descansoTerminaEm == Date(timeIntervalSince1970: TimeInterval(AGORA_MS + 43_000) / 1000),
+        "W5 descanso correndo publica a data de término")
+confere(w5?.descansoComecouEm == w5?.descansoTerminaEm?.addingTimeInterval(-60),
+        "W6 e a data de início, para o sistema desenhar a contagem")
+
+// W7 — o MARCADOR viaja no estado. É o que torna o botão idempotente: ele
+// afirma o que a pessoa viu. ⚠️ relógio 4 ≠ padrão 0 (Regra 1.1).
+var comRelogio = sessaoBase()
+comRelogio.relogioDeEdicao = 4
+let w7 = estadoAoVivoDoTreino(de: comRelogio, agora: AGORA_D)
+confere(w7?.relogio == 4 && w7?.sessaoId == comRelogio.sessaoId,
+        "W7 o marcador (sessaoId, relógio) viaja no estado publicado",
+        "relogio=\(String(describing: w7?.relogio))")
+
+// W8 — o nome do exercício aparece. Decisão do Assis, contra o comentário do
+// aviso local (que continua valendo para a NOTIFICAÇÃO). Ver o cabeçalho de
+// `TreinoAtributosAoVivo.swift`.
+confere(w7?.nomeDoExercicio == "Supino inclinado com halteres",
+        "W8 o nome do exercício é publicado",
+        "\(String(describing: w7?.nomeDoExercicio))")
+confere(w7?.seriesTotais == 3 && w7?.total == 2,
+        "W9 séries do exercício e total de exercícios vêm do retrato da sessão")
+
+// W10 — "Encerrar?" armado e AINDA válido: a data viaja.
+var armado = sessaoBase()
+armado.confirmandoEncerrarDesde = AGORA_MS - 2_000        // 2 s atrás, janela de 5
+let w10 = estadoAoVivoDoTreino(de: armado, agora: AGORA_D)
+confere(w10?.confirmandoEncerrarAte == Date(timeIntervalSince1970: TimeInterval(AGORA_MS - 2_000) / 1000).addingTimeInterval(5),
+        "W10 pedido de encerrar válido publica ATÉ QUANDO vale",
+        "\(String(describing: w10?.confirmandoEncerrarAte))")
+
+// W11 — ☠️ pedido VENCIDO não viaja. Publicá-lo faria a tela bloqueada mostrar
+// "Encerrar?" armado quando o `aplicar` recusaria o toque — a tela mentindo
+// sobre o que o botão faz.
+var vencidoEncerrar = sessaoBase()
+vencidoEncerrar.confirmandoEncerrarDesde = AGORA_MS - 9_000   // 9 s atrás
+confere(estadoAoVivoDoTreino(de: vencidoEncerrar, agora: AGORA_D)?.confirmandoEncerrarAte == nil,
+        "W11 pedido de encerrar vencido NÃO é publicado como armado",
+        "a tela mostraria \"Encerrar?\" e o toque seria recusado")
+
+// W12 — CONTROLE POSITIVO. Se a comparação de `EstadoDoTreinoAoVivo` não
+// distinguisse dois estados diferentes, W1..W11 seriam decorativas.
+confere(estadoAoVivoDoTreino(de: descansando, agora: AGORA_D)
+        != estadoAoVivoDoTreino(de: comRelogio, agora: AGORA_D),
+        "W12 controle positivo: a comparação ENXERGA dois estados diferentes",
+        "✗✗ ASSERÇÃO CEGA")
 
 // ═══════════════════════════════════════════════════════════════════════════
 print("\n─────────────────────────────")

@@ -11,7 +11,8 @@ cd "$(dirname "$0")/.." || exit 3
 
 ORIG=$(mktemp -d)
 cp Shared/Corpo/Exercicio.swift Shared/Corpo/DescansoDoTreino.swift \
-   Shared/Corpo/TreinoEmCurso.swift Shared/Corpo/TreinoStore.swift "$ORIG/"
+   Shared/Corpo/TreinoEmCurso.swift Shared/Corpo/TreinoStore.swift \
+   Shared/Corpo/TreinoAoVivo.swift "$ORIG/"
 cp _scripts/testes_treino_aovivo.swift "$ORIG/main.swift"
 
 vermelhas=0; furos=(); naocompilou=(); naoaplicou=()
@@ -26,7 +27,7 @@ roda() {          # $1 = descrição
   cp "$ORIG"/*.swift "$T/"
   cp "$MUT/"*.swift "$T/" 2>/dev/null
   if ! xcrun swiftc -O "$T/Exercicio.swift" "$T/DescansoDoTreino.swift" \
-        "$T/TreinoEmCurso.swift" "$T/TreinoStore.swift" "$T/main.swift" -o "$T/t" > "$T/erros" 2>&1; then
+        "$T/TreinoEmCurso.swift" "$T/TreinoStore.swift" "$T/TreinoAoVivo.swift" "$T/main.swift" -o "$T/t" > "$T/erros" 2>&1; then
     echo "  ⚠ NÃO COMPILOU — $1"
     naocompilou+=("$1"); rm -rf "$T"; return
   fi
@@ -59,7 +60,7 @@ echo "═══ MUTAÇÃO — TREINO NA TELA BLOQUEADA ═══"
 echo
 echo "── base (tem de estar verde) ──"
 if xcrun swiftc -O "$ORIG"/Exercicio.swift "$ORIG"/DescansoDoTreino.swift \
-     "$ORIG"/TreinoEmCurso.swift "$ORIG"/TreinoStore.swift "$ORIG"/main.swift -o /tmp/aovivo_base 2>/dev/null \
+     "$ORIG"/TreinoEmCurso.swift "$ORIG"/TreinoStore.swift "$ORIG"/TreinoAoVivo.swift "$ORIG"/main.swift -o /tmp/aovivo_base 2>/dev/null \
    && /tmp/aovivo_base > /dev/null 2>&1; then
   echo "  ✓ base verde"
 else
@@ -296,10 +297,56 @@ echo "── H-M4 · a releitura do app volta a REGRAVAR o disco ──"
 #
 # Escrita gratuita competindo com o outro processo exatamente no ponto em que
 # a corrida entre os dois é o que estamos evitando.
+#
+# ⚠️ Esta mutação já ficou "NÃO APLICADA" uma vez (07/09), quando o `didSet`
+# ganhou o bloco `#if canImport(ActivityKit)` e deixou de ser de uma linha. O
+# script acusou em vez de contar furo — que é o comportamento certo e a razão
+# de o `naoaplicou` existir. Ao mexer no `didSet`, confira este padrão.
 mutar TreinoStore.swift \
-  '        didSet { if !recarregando { persistirEmCurso() } }' \
-  '        didSet { persistirEmCurso() }'
+  '            if !recarregando { persistirEmCurso() }' \
+  '            persistirEmCurso()'
 roda "recarregarDoDisco regrava o que acabou de ler"
+
+echo
+echo "── W-M1 · ☠️ a tela bloqueada publica a fase CRUA ──"
+#
+# Sem `sincronizado`, um descanso que venceu com o telefone no bolso continua
+# aparecendo como "descansando" na tela bloqueada — para sempre, porque
+# ninguém escreve o fim do descanso (é derivado de propósito). A W3 acusa.
+mutar TreinoAoVivo.swift \
+  '    let efetiva = sessao.sincronizado(agora: agoraMs)' \
+  '    let efetiva = sessao'
+roda "publica a fase crua em vez da derivada do relógio"
+
+echo
+echo "── W-M2 · o pedido de encerrar VENCIDO passa a ser publicado ──"
+#
+# A tela bloqueada mostraria "Encerrar?" armado num pedido que o `aplicar`
+# recusaria. A tela mentindo sobre o que o toque faz. A W11 acusa.
+mutar TreinoAoVivo.swift \
+  '    let confirmarAte: Date? = efetiva.pedidoDeEncerrarAtivo(agora: agoraMs)' \
+  '    let confirmarAte: Date? = (efetiva.confirmandoEncerrarDesde != nil)'
+roda "pedido de encerrar vencido publicado como armado"
+
+echo
+echo "── W-M3 · o treino concluído continua na tela ──"
+#
+# Atividade órfã na tela de alguém — o defeito que o `.immediate` do jejum
+# existe para evitar, aparecendo por outro caminho.
+mutar TreinoAoVivo.swift \
+  '    guard efetiva.fase != .concluida, let exercicio = efetiva.exercicioAtual else { return nil }' \
+  '    guard let exercicio = efetiva.exercicioAtual else { return nil }'
+roda "treino concluído não sai da tela bloqueada"
+
+echo
+echo "── W-M4 · o marcador publicado congela ──"
+#
+# Com o relógio publicado sempre em 0, o botão passaria a afirmar um estado que
+# a pessoa não viu, e a proteção contra toque duplo iria junto.
+mutar TreinoAoVivo.swift \
+  '        relogio: efetiva.relogioDeEdicao,' \
+  '        relogio: 0,'
+roda "marcador publicado com relógio fixo"
 
 echo
 echo "══════════════════════════════════════════════"

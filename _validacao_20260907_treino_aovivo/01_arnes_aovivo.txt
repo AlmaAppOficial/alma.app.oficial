@@ -69,9 +69,22 @@
   ✓ H9 recarregarDoDisco traz para a tela o que o OUTRO processo gravou
   ✓ H10 e faz isso SEM nenhuma escrita de volta
   ✓ H11 controle positivo: o contador de escritas realmente conta
+═══ W · O QUE A TELA BLOQUEADA PUBLICA ═══
+  ✓ W1 sem sessão → nada a publicar
+  ✓ W2 treino concluído → a atividade SAI da tela
+  ✓ W3 descanso vencido é publicado como EXERCITANDO (fase derivada)
+  ✓ W4 e publicar NÃO gravou nada na sessão (byte a byte)
+  ✓ W5 descanso correndo publica a data de término
+  ✓ W6 e a data de início, para o sistema desenhar a contagem
+  ✓ W7 o marcador (sessaoId, relógio) viaja no estado publicado
+  ✓ W8 o nome do exercício é publicado
+  ✓ W9 séries do exercício e total de exercícios vêm do retrato da sessão
+  ✓ W10 pedido de encerrar válido publica ATÉ QUANDO vale
+  ✓ W11 pedido de encerrar vencido NÃO é publicado como armado
+  ✓ W12 controle positivo: a comparação ENXERGA dois estados diferentes
 
 ─────────────────────────────
-passou: 62 · falhou: 0
+passou: 74 · falhou: 0
 O QUE ESTE ARNÊS **NÃO** COBRE, declarado:
   · que a View chame `planoDeAviso` nos ganchos certos — é auditoria de
     simulador, não isto;
