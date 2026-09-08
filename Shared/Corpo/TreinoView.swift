@@ -27,8 +27,27 @@ struct TreinoView: View {
     @ObservedObject private var treinoStore = TreinoStore.shared
     @State private var sessaoARetomar: Workout? = nil
 
+    /// [08/09] ⚠️ SESSÃO CONCLUÍDA E JÁ REGISTRADA NÃO SE RETOMA.
+    ///
+    /// Medido no aparelho do Assis: depois de ele concluir o treino das 11:17,
+    /// a sessão ficava no disco com `fase = CONCLUIDA` e `logRegistrado = true`
+    /// — e este método, que só perguntava "existe sessão?", reabria a tela de
+    /// conclusão em tela cheia a cada visita à aba Treino. O `4 de 4 · 11 min`
+    /// de hoje reapareceria amanhã como se fosse novidade, até ele começar
+    /// outro treino.
+    ///
+    /// Não era destrutivo (a trava do `logRegistrado` impede regravar o dia),
+    /// mas é ruído — e ruído que só existe porque a sessão passou a
+    /// sobreviver ao app, que foi o conserto de 05/09.
+    ///
+    /// A condição é `logRegistrado`, e NÃO só `fase == .concluida`: uma sessão
+    /// concluída com o dia AINDA NÃO gravado precisa ser retomada, porque é
+    /// assim que o `garantirSessao` recolhe o registro que a tela bloqueada
+    /// não conseguiu gravar. Tirar a rede de segurança junto com o ruído seria
+    /// trocar um incômodo por uma perda.
     private func retomarSeHouver() {
         guard sessaoARetomar == nil, !showSession, let s = treinoStore.emCurso else { return }
+        if s.fase == .concluida && s.logRegistrado { return }
         if let w = model.workouts.first(where: { $0.name == s.treinoNome }) {
             sessaoARetomar = w
         } else if let cw = model.customWorkouts.first(where: { $0.name == s.treinoNome }) {

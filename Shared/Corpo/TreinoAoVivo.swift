@@ -51,14 +51,20 @@ public struct EstadoDoTreinoAoVivo: Equatable {
     public let concluido: Bool
     /// "4 de 4 exercícios · 11 min". A MESMA linha da tela do app e do aviso.
     public let linhaFinal: String?
+    /// [08/09] Muito tempo sem toque: o card vira "Ainda treinando?" e PERDE
+    /// os botões de avanço — mas **mantém o de encerrar**. Ver o cabeçalho de
+    /// `TreinoEmCurso.minutosSemToqueParaDegradar`.
+    public let degradado: Bool
 
     public init(sessaoId: String, relogio: Int, nomeDoExercicio: String,
                 serie: Int, seriesTotais: Int, indice: Int, total: Int,
                 descansoComecouEm: Date?, descansoTerminaEm: Date?,
                 confirmandoEncerrarAte: Date?,
-                concluido: Bool = false, linhaFinal: String? = nil) {
+                concluido: Bool = false, linhaFinal: String? = nil,
+                degradado: Bool = false) {
         self.concluido = concluido
         self.linhaFinal = linhaFinal
+        self.degradado = degradado
         self.sessaoId = sessaoId
         self.relogio = relogio
         self.nomeDoExercicio = nomeDoExercicio
@@ -139,7 +145,8 @@ public func estadoAoVivoDoTreino(de sessao: TreinoEmCurso?,
         total: efetiva.total,
         descansoComecouEm: inicio,
         descansoTerminaEm: fim,
-        confirmandoEncerrarAte: confirmarAte)
+        confirmandoEncerrarAte: confirmarAte,
+        degradado: efetiva.pareceAbandonado(agora: agoraMs))
 }
 
 // MARK: - O encanamento com o iOS
@@ -175,7 +182,8 @@ public enum AtividadeAoVivoDoTreino {
             descansoTerminaEm: estado.descansoTerminaEm,
             confirmandoEncerrarAte: estado.confirmandoEncerrarAte,
             concluido: estado.concluido,
-            linhaFinal: estado.linhaFinal)
+            linhaFinal: estado.linhaFinal,
+            degradado: estado.degradado)
 
         // Concluído: publica o resumo e MARCA PARA SUMIR sozinho.
         //

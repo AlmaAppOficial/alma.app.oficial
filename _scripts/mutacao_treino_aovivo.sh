@@ -428,6 +428,57 @@ mutar TreinoAoVivo.swift \
 roda "treino concluído some da tela sem resumo"
 
 echo
+echo "── D-M1 · ☠️ O CARD NUNCA DEGRADA (avanço para sempre) ──"
+#
+# O estado de antes de 08/09: um treino largado de manhã continua oferecendo
+# "concluir série" no card à noite. A D2 tem de acusar.
+mutar TreinoEmCurso.swift \
+  '        return decorrido >= Int64(Self.minutosSemToqueParaDegradar) * 60_000' \
+  '        _ = decorrido
+        return false'
+roda "card nunca degrada"
+
+echo
+echo "── D-M2 · ☠️ O CARD DEGRADA CEDO DEMAIS ──"
+#
+# O erro do lado CARO: quem parou 30 min de verdade volta e não tem botão de
+# avanço — precisa DESTRAVAR o telefone, que é o que esta frente existe para
+# evitar. Limiar de 1 minuto. A D1 tem de acusar.
+mutar TreinoEmCurso.swift \
+  '    public static let minutosSemToqueParaDegradar = 60' \
+  '    public static let minutosSemToqueParaDegradar = 1'
+roda "limiar cai para 1 minuto (degrada durante o descanso)"
+
+echo
+echo "── D-M3 · o limiar passa do teto de 8 h do iOS ──"
+#
+# Acima de 8 h quem decide é o sistema: a atividade é encerrada antes de o
+# estado degradado chegar a existir, e a decisão do Assis vira letra morta.
+mutar TreinoEmCurso.swift \
+  '    public static let minutosSemToqueParaDegradar = 60' \
+  '    public static let minutosSemToqueParaDegradar = 600'
+roda "limiar maior que o teto de 8 h"
+
+echo
+echo "── D-M4 · a referência vira 'agora' (a conta nunca fecha) ──"
+#
+# Comparar `agora` com `agora` dá sempre zero: nunca degrada, e o defeito é
+# invisível porque o código PARECE fazer a conta.
+mutar TreinoEmCurso.swift \
+  '        let referencia = ultimaEdicaoEm ?? comecouEm' \
+  '        let referencia = agora'
+roda "referência do abandono vira agora"
+
+echo
+echo "── D-M5 · sessão sem ultimaEdicaoEm deixa de ter referência ──"
+#
+# Sessão da forma anterior a 07/09 nunca degradaria. A D6 acusa.
+mutar TreinoEmCurso.swift \
+  '        let referencia = ultimaEdicaoEm ?? comecouEm' \
+  '        let referencia = ultimaEdicaoEm ?? agora'
+roda "sessão antiga sem ultimaEdicaoEm nunca degrada"
+
+echo
 echo "══════════════════════════════════════════════"
 echo "  $vermelhas vermelhas · ${#furos[@]} furos · ${#naocompilou[@]} não compilaram · ${#naoaplicou[@]} não aplicadas"
 if [ ${#furos[@]} -gt 0 ]; then

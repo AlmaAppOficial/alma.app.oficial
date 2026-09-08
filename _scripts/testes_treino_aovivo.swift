@@ -731,6 +731,99 @@ confere(estadoAoVivoDoTreino(de: descansando, agora: AGORA_D)
         "✗✗ ASSERÇÃO CEGA")
 
 // ═══════════════════════════════════════════════════════════════════════════
+print("═══ D · O CARD DEGRADADO (treino esquecido) ═══")
+
+// O limiar é exatamente o tipo de número que alguém mexe sem perceber. As duas
+// asserções abaixo o cercam pelos DOIS lados: uma reprova se o card continuar
+// oferecendo avanço depois do prazo, a outra se ele degradar antes.
+let LIMITE_MS = Int64(TreinoEmCurso.minutosSemToqueParaDegradar) * 60_000
+
+func sessaoComUltimoToque(hA ms: Int64) -> TreinoEmCurso {
+    var s = sessaoBase()
+    s.ultimaEdicaoEm = AGORA_MS - ms
+    s.relogioDeEdicao = 5
+    return s
+}
+
+// ⚠️ D1 E D2 USAM VALORES ABSOLUTOS, E ISSO É O PONTO DELAS.
+//
+// A primeira versão calculava os fixtures a partir de `LIMITE_MS`, ou seja, da
+// própria constante sob vigilância. A mutação D-M2 (limiar de 60 min → 1 min)
+// passou VERDE: mover a constante movia os dois fixtures junto, e a asserção
+// continuava confirmando a aritmética consigo mesma. É a Regra 1.1 numa forma
+// que eu não tinha visto — não o valor igual ao padrão, mas o valor DERIVADO
+// do que deveria ser vigiado.
+//
+// Os números abaixo não são "o limiar ± 1 min": são a PROMESSA DO PRODUTO.
+// 30 minutos é uma pausa real (ligação, esperar o aparelho vagar); 3 horas
+// não é pausa nenhuma. Se alguém mexer no limiar e quebrar qualquer uma das
+// duas, quebrou a promessa, não a conta.
+
+// D1 — ☠️ REPROVA SE DEGRADAR CEDO. Uma pausa real de 30 min tem de manter o
+// card inteiro: degradar aqui obrigaria a pessoa a DESTRAVAR para avançar, que
+// é exatamente o que esta frente existe para evitar.
+let pausaReal = sessaoComUltimoToque(hA: 30 * 60_000)
+confere(estadoAoVivoDoTreino(de: pausaReal, agora: AGORA_D)?.degradado == false,
+        "D1 pausa real de 30 min → card INTEIRO, com avanço",
+        "degradou numa pausa legítima")
+
+// D2 — ☠️ REPROVA SE NÃO DEGRADAR. Três horas sem um toque não é pausa.
+let esquecido = sessaoComUltimoToque(hA: 3 * 60 * 60_000)
+confere(estadoAoVivoDoTreino(de: esquecido, agora: AGORA_D)?.degradado == true,
+        "D2 três horas sem toque → card degradado",
+        "não degradou")
+
+// D0 — a constante em si, fixada com o valor decidido. Se alguém a mudar de
+// propósito, esta asserção obriga a passar por aqui e reler o raciocínio no
+// cabeçalho — em vez de o número mudar em silêncio.
+confere(TreinoEmCurso.minutosSemToqueParaDegradar == 60,
+        "D0 o limiar é 60 min (decisão do Assis, 08/09 — ver o cabeçalho)",
+        "\(TreinoEmCurso.minutosSemToqueParaDegradar)")
+
+// D3 — a borda exata conta como degradado (fechada do lado do degradar).
+confere(sessaoComUltimoToque(hA: LIMITE_MS).pareceAbandonado(agora: AGORA_MS),
+        "D3 na borda exata do limiar → degradado")
+
+// D4 — sessão recém-tocada nunca degrada.
+confere(!sessaoComUltimoToque(hA: 30_000).pareceAbandonado(agora: AGORA_MS),
+        "D4 toque há 30 s → não degradado")
+
+// D5 — ☠️ UM TOQUE VOLTA AO NORMAL SOZINHO, sem escrita agendada. É a mesma
+// escolha do fim do descanso e da expiração do "Encerrar?": nada é gravado
+// para expirar, então nada tem como divergir entre os dois processos.
+let abandonada = sessaoComUltimoToque(hA: LIMITE_MS + 3_600_000)
+confere(abandonada.pareceAbandonado(agora: AGORA_MS), "D5a estava degradada")
+if case .aplicado(let depoisDoToque) = aplicar(.concluirSerie(abandonada.marcador),
+                                               sobre: abandonada, agora: AGORA_MS) {
+    confere(!depoisDoToque.pareceAbandonado(agora: AGORA_MS),
+            "D5 um toque tira a sessão do estado degradado — sem nada agendado")
+} else {
+    confere(false, "D5 um toque tira do degradado", "aplicar recusou")
+}
+
+// D6 — sessão da forma ANTERIOR a 07/09 não tem `ultimaEdicaoEm`; a referência
+// cai em `comecouEm`. Sem isso, `nil` viraria "nunca degrada" ou "sempre".
+var semUltimaEdicao = sessaoBase()
+semUltimaEdicao.ultimaEdicaoEm = nil
+semUltimaEdicao.comecouEm = AGORA_MS - LIMITE_MS - 60_000
+confere(semUltimaEdicao.pareceAbandonado(agora: AGORA_MS),
+        "D6 sessão sem ultimaEdicaoEm usa comecouEm como referência")
+
+// D7 — o limiar degrada MUITO antes do teto de 8 h em que o iOS encerra a
+// atividade sozinho. Se alguém subir o número acima disso, quem decide passa a
+// ser o sistema, e o estado degradado nunca aparece.
+confere(TreinoEmCurso.minutosSemToqueParaDegradar < 8 * 60,
+        "D7 o limiar é menor que o teto de 8 h do iOS",
+        "\(TreinoEmCurso.minutosSemToqueParaDegradar) min")
+
+// D8 — CONTROLE POSITIVO: a função distingue os dois lados do limiar. Se ela
+// devolvesse sempre a mesma coisa, D1 e D2 não poderiam passar as duas.
+confere(pausaReal.pareceAbandonado(agora: AGORA_MS)
+        != esquecido.pareceAbandonado(agora: AGORA_MS),
+        "D8 controle positivo: a função responde DIFERENTE dos dois lados",
+        "✗✗ ASSERÇÃO CEGA")
+
+// ═══════════════════════════════════════════════════════════════════════════
 print("═══ C · O RETORNO DE CONCLUSÃO ═══")
 
 func sessaoConcluida() -> TreinoEmCurso {

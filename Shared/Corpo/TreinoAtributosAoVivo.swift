@@ -108,13 +108,20 @@ public struct AtributosDoTreinoAoVivo: ActivityAttributes {
         /// aviso local. Uma fonte só; ver `ResumoDoTreino.linha`.
         public var linhaFinal: String?
 
+        /// Muito tempo sem toque: "Ainda treinando?", sem botões de avanço,
+        /// **com** o de encerrar. Decisão do Assis em 08/09; ver
+        /// `TreinoEmCurso.minutosSemToqueParaDegradar`.
+        public var degradado: Bool
+
         public init(sessaoId: String, relogio: Int, nomeDoExercicio: String,
                     serie: Int, seriesTotais: Int, indice: Int, total: Int,
                     descansoComecouEm: Date? = nil, descansoTerminaEm: Date? = nil,
                     confirmandoEncerrarAte: Date? = nil,
-                    concluido: Bool = false, linhaFinal: String? = nil) {
+                    concluido: Bool = false, linhaFinal: String? = nil,
+                    degradado: Bool = false) {
             self.concluido = concluido
             self.linhaFinal = linhaFinal
+            self.degradado = degradado
             self.sessaoId = sessaoId
             self.relogio = relogio
             self.nomeDoExercicio = nomeDoExercicio

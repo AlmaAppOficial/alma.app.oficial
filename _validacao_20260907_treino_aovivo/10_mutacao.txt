@@ -40,7 +40,7 @@
   ✓ vermelha (1 asserções) — campo novo obrigatório apaga a sessão da versão anterior
 
 ── V-M2 · o decodificador aceita sessão sem identidade ──
-_scripts/mutacao_treino_aovivo.sh: line 21: 66505 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
+_scripts/mutacao_treino_aovivo.sh: line 21: 69728 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
   ✓ vermelha (10 asserções) — controle positivo cego: sessão sem sessaoId passaria
 
 ── G-M1 · ☠️ A MIGRAÇÃO APAGA A ORIGEM ANTES DE CONFERIR ──
@@ -96,8 +96,23 @@ _scripts/mutacao_treino_aovivo.sh: line 21: 66505 Trace/BPT trap: 5       "$T/t"
 ── C-M6 · o card final volta a sumir sem dar retorno ──
   ✓ vermelha (2 asserções) — treino concluído some da tela sem resumo
 
+── D-M1 · ☠️ O CARD NUNCA DEGRADA (avanço para sempre) ──
+  ✓ vermelha (5 asserções) — card nunca degrada
+
+── D-M2 · ☠️ O CARD DEGRADA CEDO DEMAIS ──
+  ✓ vermelha (3 asserções) — limiar cai para 1 minuto (degrada durante o descanso)
+
+── D-M3 · o limiar passa do teto de 8 h do iOS ──
+  ✓ vermelha (4 asserções) — limiar maior que o teto de 8 h
+
+── D-M4 · a referência vira 'agora' (a conta nunca fecha) ──
+  ✓ vermelha (5 asserções) — referência do abandono vira agora
+
+── D-M5 · sessão sem ultimaEdicaoEm deixa de ter referência ──
+  ✓ vermelha (1 asserções) — sessão antiga sem ultimaEdicaoEm nunca degrada
+
 ══════════════════════════════════════════════
-  30 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
+  35 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
 
   O QUE ESTE SCRIPT NÃO EXECUTA, declarado:
     · nenhuma View — que a View CHAME planoDeAviso nos ganchos certos
@@ -105,4 +120,3 @@ _scripts/mutacao_treino_aovivo.sh: line 21: 66505 Trace/BPT trap: 5       "$T/t"
     · UNUserNotificationCenter e ActivityKit não existem no Mac;
     · nenhum botão de tela bloqueada foi tocado.
 ══════════════════════════════════════════════
-��═════════════════════════════════════════

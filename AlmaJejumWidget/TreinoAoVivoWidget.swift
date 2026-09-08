@@ -254,7 +254,24 @@ private struct BotoesDoTreino: View {
     var body: some View {
         if #available(iOS 17.0, *) {
             HStack(spacing: 8) {
-                if estado.estaDescansando {
+                // ☠️ DEGRADADO: sem botão de AVANÇO, com o de ENCERRAR.
+                //
+                // Muito tempo sem toque — o treino provavelmente morreu no
+                // esquecimento, e oferecer "concluir série" num card assim é
+                // oferecer avanço para uma sessão que já não descreve nada.
+                //
+                // Mas o "Encerrar" FICA, e isso é decisão explícita do Assis:
+                // tirá-lo seria tirar da pessoa a única forma de fechar aquilo
+                // SEM DESTRAVAR o telefone — que é o motivo desta frente
+                // existir. Ele continua com a confirmação de dois toques.
+                //
+                // Nada é encerrado sozinho. O card degrada; o treino não.
+                if estado.degradado {
+                    Text("Ainda treinando?")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.75))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else if estado.estaDescansando {
                     Button(intent: PularDescansoIntent(sessaoId: estado.sessaoId,
                                                        relogio: estado.relogio)) {
                         Label("Pular descanso", systemImage: "forward.fill")

@@ -166,6 +166,61 @@ public struct TreinoEmCurso: Codable, Equatable {
     /// irrita, longo demais deixa "Encerrar?" na cara da pessoa.
     public static let segundosParaConfirmarEncerrar = 5
 
+    /// Depois de quanto tempo SEM NENHUM TOQUE o card da tela bloqueada deixa
+    /// de oferecer avanço e vira "Ainda treinando?".
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// DE ONDE VEM ESTE NÚMERO — e o que ele NÃO é
+    ///
+    /// ⚠️ NÃO é derivado de distribuição. Foi procurado dado histórico e não
+    /// existe: `workoutDays` guarda só datas (`Set<String>`), não durações, e
+    /// `registroDeSeries` — que teria o `quando` de cada série e daria o
+    /// intervalo real entre toques — **nem existe no disco do Assis**, porque
+    /// anotar reps/carga é opcional e ele nunca anotou (`seriesAnotadas = 0`
+    /// na sessão medida em 08/09).
+    ///
+    /// O que se mediu, com n = 1 sessão, uma pessoa:
+    ///   · sessão de 08/09: 11:17:44 → 11:29:12 = 11 min 28 s
+    ///   · 19 mutações nesse intervalo → ~36 s entre toques, em média
+    ///   · o descanso padrão do app é 60 s
+    ///
+    /// 60 minutos são ~100× o intervalo observado e ~60× o descanso padrão.
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// O ARGUMENTO QUE DE FATO FIXA O NÚMERO É A ASSIMETRIA DO ERRO
+    ///
+    /// Degradar CEDO DEMAIS quebra a promessa da funcionalidade: quem parou 30
+    /// minutos de verdade (ligação, esperar o aparelho vagar, conversa)
+    /// voltaria e encontraria o card sem botão de avanço — e teria de
+    /// destravar o telefone, que é exatamente o que esta frente existe para
+    /// evitar.
+    ///
+    /// Degradar TARDE DEMAIS é cosmético: um card oferecendo avanço num treino
+    /// que morreu. Ninguém perde nada.
+    ///
+    /// Erro assimétrico ⇒ errar para o lado longo. E 60 min ainda degrada
+    /// muito antes do teto de 8 h em que o iOS encerra a atividade sozinho,
+    /// então quem decide primeiro somos nós, e não o sistema.
+    ///
+    /// Se um dia houver histórico de duração de sessões, REFAZER a conta.
+    public static let minutosSemToqueParaDegradar = 60
+
+    /// O card ainda deve oferecer avanço?
+    ///
+    /// DERIVADO do relógio, nunca gravado — mesma escolha do fim do descanso e
+    /// da expiração do "Encerrar?". Ninguém escreve, então os dois processos
+    /// não têm como discordar, e **um toque depois do prazo volta ao normal
+    /// sozinho**, porque o toque atualiza `ultimaEdicaoEm`.
+    ///
+    /// A referência é `ultimaEdicaoEm` e, na falta dele (sessão da forma
+    /// anterior a 07/09), `comecouEm` — nunca "agora", que tornaria a conta
+    /// sempre falsa.
+    public func pareceAbandonado(agora: Int64) -> Bool {
+        let referencia = ultimaEdicaoEm ?? comecouEm
+        let decorrido = agora - referencia
+        return decorrido >= Int64(Self.minutosSemToqueParaDegradar) * 60_000
+    }
+
     public init(sessaoId: String, treinoId: Int, treinoNome: String,
                 exercicios: [ExercicioDaSessao], comecouEm: Int64,
                 indice: Int = 0, serie: Int = 1, fase: FaseDaSessao = .exercitando,

@@ -83,6 +83,17 @@
   ✓ W10 pedido de encerrar válido publica ATÉ QUANDO vale
   ✓ W11 pedido de encerrar vencido NÃO é publicado como armado
   ✓ W12 controle positivo: a comparação ENXERGA dois estados diferentes
+═══ D · O CARD DEGRADADO (treino esquecido) ═══
+  ✓ D1 pausa real de 30 min → card INTEIRO, com avanço
+  ✓ D2 três horas sem toque → card degradado
+  ✓ D0 o limiar é 60 min (decisão do Assis, 08/09 — ver o cabeçalho)
+  ✓ D3 na borda exata do limiar → degradado
+  ✓ D4 toque há 30 s → não degradado
+  ✓ D5a estava degradada
+  ✓ D5 um toque tira a sessão do estado degradado — sem nada agendado
+  ✓ D6 sessão sem ultimaEdicaoEm usa comecouEm como referência
+  ✓ D7 o limiar é menor que o teto de 8 h do iOS
+  ✓ D8 controle positivo: a função responde DIFERENTE dos dois lados
 ═══ C · O RETORNO DE CONCLUSÃO ═══
   ✓ C1 treino em curso → nenhum retorno de conclusão
   ✓ C2 sem sessão → nada
@@ -101,7 +112,7 @@
   ✓ C15 controle positivo: a comparação ENXERGA tela ≠ card+aviso
 
 ─────────────────────────────
-passou: 90 · falhou: 0
+passou: 100 · falhou: 0
 O QUE ESTE ARNÊS **NÃO** COBRE, declarado:
   · que a View chame `planoDeAviso` nos ganchos certos — é auditoria de
     simulador, não isto;
