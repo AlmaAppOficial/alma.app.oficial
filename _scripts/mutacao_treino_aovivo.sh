@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.." || exit 3
 ORIG=$(mktemp -d)
 cp Shared/Corpo/Exercicio.swift Shared/Corpo/DescansoDoTreino.swift \
    Shared/Corpo/TreinoEmCurso.swift Shared/Corpo/TreinoStore.swift \
-   Shared/Corpo/TreinoAoVivo.swift "$ORIG/"
+   Shared/Corpo/TreinoAoVivo.swift Shared/Corpo/ConclusaoDoTreino.swift "$ORIG/"
 cp _scripts/testes_treino_aovivo.swift "$ORIG/main.swift"
 
 vermelhas=0; furos=(); naocompilou=(); naoaplicou=()
@@ -27,7 +27,7 @@ roda() {          # $1 = descrição
   cp "$ORIG"/*.swift "$T/"
   cp "$MUT/"*.swift "$T/" 2>/dev/null
   if ! xcrun swiftc -O "$T/Exercicio.swift" "$T/DescansoDoTreino.swift" \
-        "$T/TreinoEmCurso.swift" "$T/TreinoStore.swift" "$T/TreinoAoVivo.swift" "$T/main.swift" -o "$T/t" > "$T/erros" 2>&1; then
+        "$T/TreinoEmCurso.swift" "$T/TreinoStore.swift" "$T/TreinoAoVivo.swift" "$T/ConclusaoDoTreino.swift" "$T/main.swift" -o "$T/t" > "$T/erros" 2>&1; then
     echo "  ⚠ NÃO COMPILOU — $1"
     naocompilou+=("$1"); rm -rf "$T"; return
   fi
@@ -60,7 +60,7 @@ echo "═══ MUTAÇÃO — TREINO NA TELA BLOQUEADA ═══"
 echo
 echo "── base (tem de estar verde) ──"
 if xcrun swiftc -O "$ORIG"/Exercicio.swift "$ORIG"/DescansoDoTreino.swift \
-     "$ORIG"/TreinoEmCurso.swift "$ORIG"/TreinoStore.swift "$ORIG"/TreinoAoVivo.swift "$ORIG"/main.swift -o /tmp/aovivo_base 2>/dev/null \
+     "$ORIG"/TreinoEmCurso.swift "$ORIG"/TreinoStore.swift "$ORIG"/TreinoAoVivo.swift "$ORIG"/ConclusaoDoTreino.swift "$ORIG"/main.swift -o /tmp/aovivo_base 2>/dev/null \
    && /tmp/aovivo_base > /dev/null 2>&1; then
   echo "  ✓ base verde"
 else
@@ -252,7 +252,7 @@ mutar TreinoStore.swift \
 roda "sessão do grupo sobrescrita pela antiga de .standard"
 
 echo
-echo "── H-M1 · ☠️ `executar` grava mesmo quando o comando foi RECUSADO ──"
+echo '── H-M1 · ☠️ `executar` grava mesmo quando o comando foi RECUSADO ──'
 #
 # Transformaria o `.jaAplicado` num caminho de escrita disfarçado: o toque
 # duplo voltaria a mexer no disco. A H7 tem de acusar.
@@ -272,7 +272,13 @@ mutar TreinoStore.swift \
 roda "executar apaga a sessão quando o comando é recusado"
 
 echo
-echo "── H-M2 · ☠️ `executar` deixa de LER DO DISCO ──"
+# ⚠️ ASPAS SIMPLES NOS DOIS RÓTULOS ACIMA E ABAIXO, DE PROPÓSITO.
+# Crase dentro de `echo "..."` é SUBSTITUIÇÃO DE COMANDO: o shell executava
+# `executar` e o log ficava com "executar: command not found" e o rótulo
+# mutilado ("── H-M2 · ☠️  deixa de LER DO DISCO ──"). Achado em 08/09 lendo o
+# próprio log. Não afetava nenhum resultado de mutação — mas um script de
+# prova que imprime lixo é um script de prova em que se confia menos.
+echo '── H-M2 · ☠️ `executar` deixa de LER DO DISCO ──'
 #
 # É a mutação que prova por que a leitura existe. Sem ela o comando seria
 # aplicado sobre o nada (ou, no app, sobre uma cópia em memória), o marcador
@@ -329,14 +335,22 @@ mutar TreinoAoVivo.swift \
 roda "pedido de encerrar vencido publicado como armado"
 
 echo
-echo "── W-M3 · o treino concluído continua na tela ──"
+echo "── W-M3 · APOSENTADA em 08/09 — a garantia que ela atacava foi revertida ──"
 #
-# Atividade órfã na tela de alguém — o defeito que o `.immediate` do jejum
-# existe para evitar, aparecendo por outro caminho.
-mutar TreinoAoVivo.swift \
-  '    guard efetiva.fase != .concluida, let exercicio = efetiva.exercicioAtual else { return nil }' \
-  '    guard let exercicio = efetiva.exercicioAtual else { return nil }'
-roda "treino concluído não sai da tela bloqueada"
+# Esta mutação apagava o `guard efetiva.fase != .concluida` e exigia que a W2
+# acusasse "treino concluído continua na tela". Em 08/09 a decisão MUDOU: o
+# Assis achou, testando no aparelho, que sumir na hora deixava quem concluía
+# pela tela bloqueada sem retorno nenhum. Agora o card VIRA o resumo e some
+# por `dismissalPolicy` depois de 8 s.
+#
+# A mutação ficou "NÃO APLICADA" na primeira execução depois da mudança — o
+# padrão sumiu do código, e o script acusou em vez de contar furo, que é o
+# comportamento certo.
+#
+# Ela não foi consertada: foi APOSENTADA, porque a garantia deixou de existir.
+# Quem protege o comportamento novo é a C-M6 ("o card final volta a sumir sem
+# dar retorno"), logo abaixo. Mutação órfã de garantia não vira mutação nova
+# por inércia — some, com o motivo escrito.
 
 echo
 echo "── W-M4 · o marcador publicado congela ──"
@@ -347,6 +361,71 @@ mutar TreinoAoVivo.swift \
   '        relogio: efetiva.relogioDeEdicao,' \
   '        relogio: 0,'
 roda "marcador publicado com relógio fixo"
+
+echo
+echo "── C-M1 · ☠️ O CAMINHO DE CONCLUSÃO SOME ──"
+#
+# A mutação que o Assis pediu por escrito: apagar o caminho e confirmar
+# vermelho. Sem plano, ninguém dá retorno e ninguém grava o dia — que é
+# exatamente o estado em que o app estava até 08/09 para quem concluía pela
+# tela bloqueada.
+mutar ConclusaoDoTreino.swift \
+  '    return appEmPrimeiroPlano ? .telaDoApp(resumo) : .cardEAviso(resumo)' \
+  '    _ = resumo
+    return .nada'
+roda "planoDeConclusao nunca devolve retorno"
+
+echo
+echo "── C-M2 · o app aberto passa a receber AVISO também (retorno duplicado) ──"
+#
+# O defeito que a regra de exclusão existe para evitar: banner por cima da
+# completionView que a pessoa já está vendo. Medido que o `willPresent` do
+# AlmaApp responde [.banner, .badge, .sound], então o sistema NÃO filtra.
+mutar ConclusaoDoTreino.swift \
+  '    return appEmPrimeiroPlano ? .telaDoApp(resumo) : .cardEAviso(resumo)' \
+  '    return .cardEAviso(resumo)'
+roda "app em primeiro plano também recebe aviso"
+
+echo
+echo "── C-M3 · a trava de uma vez só some (retorno repetido) ──"
+#
+# Sem `!sessao.logRegistrado`, cada volta do app ao primeiro plano daria o
+# retorno de novo — e gravaria o dia de novo, se a gravação não fosse
+# idempotente (ela é, mas depender disso seria sorte).
+mutar ConclusaoDoTreino.swift \
+  '    guard let sessao, sessao.fase == .concluida, !sessao.logRegistrado else { return .nada }' \
+  '    guard let sessao, sessao.fase == .concluida else { return .nada }'
+roda "retorno de conclusão se repete a cada volta ao app"
+
+echo
+echo "── C-M4 · ☠️ A GRAVAÇÃO DO DIA DEIXA DE CONFERIR SE PEGOU ──"
+#
+# É a mutação mais sutil desta leva. `gravar` passa a devolver `true` sempre,
+# então `logRegistrado` é marcado mesmo quando a escrita não aconteceu — e a
+# rede de segurança do `garantirSessao` fica DESARMADA. O treino da pessoa se
+# perde em silêncio, que é o defeito original com outra roupa.
+mutar ConclusaoDoTreino.swift \
+  '        let devolta = Set(store.array(forKey: chave) as? [String] ?? [])
+        return devolta.contains(dia)' \
+  '        return true'
+roda "gravação do dia não confere se pegou"
+
+echo
+echo "── C-M5 · o aviso volta ao prefixo que o interruptor de água apaga ──"
+mutar ConclusaoDoTreino.swift \
+  '    public static let idDoAviso = "treino_concluido"' \
+  '    public static let idDoAviso = "workout_concluido"'
+roda "aviso de conclusão cai no dono .corpo"
+
+echo
+echo "── C-M6 · o card final volta a sumir sem dar retorno ──"
+#
+# O comportamento de antes de 08/09, que foi o defeito relatado pelo Assis:
+# concluir pela tela bloqueada e não vir nada.
+mutar TreinoAoVivo.swift \
+  '    if efetiva.fase == .concluida {' \
+  '    if false {'
+roda "treino concluído some da tela sem resumo"
 
 echo
 echo "══════════════════════════════════════════════"

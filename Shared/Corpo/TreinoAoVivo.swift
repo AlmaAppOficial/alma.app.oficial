@@ -46,11 +46,19 @@ public struct EstadoDoTreinoAoVivo: Equatable {
     public let descansoComecouEm: Date?
     public let descansoTerminaEm: Date?
     public let confirmandoEncerrarAte: Date?
+    /// [08/09] O treino acabou. O card vira o resumo final e some depois de
+    /// alguns segundos — ver `AtividadeAoVivoDoTreino.sincronizar`.
+    public let concluido: Bool
+    /// "4 de 4 exercícios · 11 min". A MESMA linha da tela do app e do aviso.
+    public let linhaFinal: String?
 
     public init(sessaoId: String, relogio: Int, nomeDoExercicio: String,
                 serie: Int, seriesTotais: Int, indice: Int, total: Int,
                 descansoComecouEm: Date?, descansoTerminaEm: Date?,
-                confirmandoEncerrarAte: Date?) {
+                confirmandoEncerrarAte: Date?,
+                concluido: Bool = false, linhaFinal: String? = nil) {
+        self.concluido = concluido
+        self.linhaFinal = linhaFinal
         self.sessaoId = sessaoId
         self.relogio = relogio
         self.nomeDoExercicio = nomeDoExercicio
@@ -77,7 +85,34 @@ public func estadoAoVivoDoTreino(de sessao: TreinoEmCurso?,
 
     // A FASE EFETIVA, derivada do relógio. Ver o cabeçalho.
     let efetiva = sessao.sincronizado(agora: agoraMs)
-    guard efetiva.fase != .concluida, let exercicio = efetiva.exercicioAtual else { return nil }
+
+    // [08/09] TREINO CONCLUÍDO NÃO SOME NA HORA — VIRA O RESUMO.
+    //
+    // Até aqui isto devolvia `nil` para `.concluida`, e a atividade saía da
+    // tela imediatamente. O Assis achou o buraco testando no aparelho:
+    // "terminei com ele bloqueado" e não veio nada. Quem encerra pela tela
+    // bloqueada precisa saber que acabou SEM DESTRAVAR — senão o widget
+    // entrega o "encerrar" e devolve silêncio.
+    //
+    // O card final fecha o ciclo na MESMA superfície onde ela tocou. Quem
+    // some é a atividade, alguns segundos depois, por `dismissalPolicy`.
+    // O aviso local cobre o caso do telefone no bolso; a regra que impede os
+    // dois de virarem três (com a tela do app) está em `planoDeConclusao`.
+    if efetiva.fase == .concluida {
+        let resumo = ResumoDoTreino(nomeDoTreino: efetiva.treinoNome,
+                                    concluidos: efetiva.concluidos,
+                                    total: efetiva.total,
+                                    duracaoTexto: efetiva.duracaoRealTexto(agora: agoraMs))
+        return EstadoDoTreinoAoVivo(
+            sessaoId: efetiva.sessaoId, relogio: efetiva.relogioDeEdicao,
+            nomeDoExercicio: "", serie: 0, seriesTotais: 0,
+            indice: efetiva.total, total: efetiva.total,
+            descansoComecouEm: nil, descansoTerminaEm: nil,
+            confirmandoEncerrarAte: nil,
+            concluido: true, linhaFinal: resumo.linha)
+    }
+
+    guard let exercicio = efetiva.exercicioAtual else { return nil }
 
     let fim = efetiva.fase == .descansando
         ? efetiva.descansoTerminaEm.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) }
@@ -138,7 +173,25 @@ public enum AtividadeAoVivoDoTreino {
             total: estado.total,
             descansoComecouEm: estado.descansoComecouEm,
             descansoTerminaEm: estado.descansoTerminaEm,
-            confirmandoEncerrarAte: estado.confirmandoEncerrarAte)
+            confirmandoEncerrarAte: estado.confirmandoEncerrarAte,
+            concluido: estado.concluido,
+            linhaFinal: estado.linhaFinal)
+
+        // Concluído: publica o resumo e MARCA PARA SUMIR sozinho.
+        //
+        // `.after` e não `.immediate`: com o imediato o card sumiria no mesmo
+        // instante em que aparece, e quem tocou "concluir a última série" na
+        // tela bloqueada não veria nada — que é exatamente o defeito relatado.
+        // Com `.default` ficaria até 4 h, e o Assis passaria a tarde com um
+        // treino morto na tela — o defeito que o `.immediate` do jejum existe
+        // para evitar. Oito segundos é tempo de ler duas linhas e nada mais.
+        if estado.concluido {
+            let conteudoFinal = ActivityContent(state: conteudo, staleDate: nil)
+            if let viva = ativa() {
+                await viva.end(conteudoFinal, dismissalPolicy: .after(agora.addingTimeInterval(8)))
+            }
+            return
+        }
 
         // `staleDate` no fim da janela do "Encerrar?": é o único aviso que o
         // sistema aceita de que aquele estado tem prazo. Não troca o rótulo

@@ -9,14 +9,34 @@
 // por causa da Regra 5 do projeto (relatório de terceiro é pista, nunca prova),
 // e mandou medir no aparelho.
 //
-//   MEDIÇÃO PENDENTE — a fazer no primeiro toque real, no iPhone físico:
-//   `ProcessInfo.processInfo.processName` é registrado por `carimbarProcesso()`
-//   na chave `treinoAoVivo_processo` do App Group, com data. Quem rodar a
-//   auditoria de aparelho DEVE copiar o valor para cá, com a data, mesmo que
-//   confirme a documentação. Afirmação verificada com carimbo vale; herdada,
-//   não.
+//   ✅ MEDIÇÃO FEITA — não é mais pendente, e não é mais afirmação de terceiro.
 //
-//   PROCESSO MEDIDO: __________________  DATA: __________
+//   PROCESSO MEDIDO: Alma.App.Oficial
+//   AÇÃO:            pularDescanso (toque real na tela bloqueada)
+//   DATA:            2026-09-08T10:22:24Z
+//   APARELHO:        iPhone 14 Pro do Assis (iOS 27.0, iPhone15,2)
+//   COMO:            `carimbarProcesso()` grava
+//                    `ProcessInfo.processInfo.processName` na chave
+//                    `treinoAoVivo_processo` do App Group a cada toque; lido
+//                    de volta com
+//                    `xcrun devicectl device copy from --domain-type
+//                     appGroupDataContainer --domain-identifier
+//                     group.com.almaapp.shared`.
+//
+//   RESULTADO: **o intent roda no processo do APP**, confirmando a
+//   documentação da Apple. Registrado mesmo confirmando, porque afirmação
+//   verificada com carimbo vale e herdada não — e porque isto é estado de
+//   PLATAFORMA, que pode mudar com uma versão do iOS sem ninguém tocar no
+//   repositório. Se alguém rodar de novo e der outra coisa, o desenho aguenta
+//   (ver o parágrafo seguinte), mas ESTE CARIMBO precisa ser atualizado.
+//
+//   ⚠️ NÃO CONFUNDIR `processName` COM `ultimoEditor`. Na mesma medição, o
+//   disco registrou `ultimoEditor = "aovivo"` enquanto o processo era o do
+//   app. Não é contradição: `ultimoEditor` diz de qual INTERFACE veio o
+//   comando (tela bloqueada × tela do app), e é passado à mão por quem chama;
+//   `processName` diz em qual PROCESSO ele executou. São perguntas diferentes,
+//   e foi por medir as duas que ficou claro que a de cima não responde a de
+//   baixo.
 //
 // **E o desenho não depende da resposta**, o que é o ponto: o estado mora no
 // App Group, alcançável pelos dois processos, e toda escrita passa por
@@ -172,6 +192,23 @@ enum AcoesDoTreinoAoVivo {
     static func executar(_ comando: ComandoDeTreino) async {
         _ = TreinoStore.executar(comando, editor: "aovivo")
         guard let grupo = UserDefaults(suiteName: TreinoStore.appGroup) else { return }
+        let depois = TreinoStore.ler(de: grupo)
+
+        // [08/09] A OUTRA PONTA DO CAMINHO ÚNICO. Se este comando fechou o
+        // treino, é AQUI que o dia é gravado e o retorno é dado — porque a
+        // View não está viva para fazer isso.
+        //
+        // `appEmPrimeiroPlano: false` porque este caminho só roda quando a
+        // pessoa tocou na TELA BLOQUEADA. Se ela estivesse com o app aberto,
+        // teria tocado no botão da tela, e o `onChange` da View responderia
+        // com a `completionView` — sem aviso. É essa distinção que impede o
+        // retorno duplicado, e ela é decidida em `planoDeConclusao`.
+        TreinoStore.concluir(sessao: depois, appEmPrimeiroPlano: false, em: grupo)
+
+        // Republica DEPOIS de concluir: `concluir` marca `logRegistrado`, e o
+        // card final tem de sair do estado já marcado. Na ordem inversa, o
+        // resumo seria publicado a partir de uma sessão que ainda pediria
+        // retorno de novo.
         await AtividadeAoVivoDoTreino.sincronizar(com: TreinoStore.ler(de: grupo))
     }
 }

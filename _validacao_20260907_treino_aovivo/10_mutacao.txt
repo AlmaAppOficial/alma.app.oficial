@@ -40,7 +40,7 @@
   ✓ vermelha (1 asserções) — campo novo obrigatório apaga a sessão da versão anterior
 
 ── V-M2 · o decodificador aceita sessão sem identidade ──
-_scripts/mutacao_treino_aovivo.sh: line 21: 38623 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
+_scripts/mutacao_treino_aovivo.sh: line 21: 66505 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
   ✓ vermelha (10 asserções) — controle positivo cego: sessão sem sessaoId passaria
 
 ── G-M1 · ☠️ A MIGRAÇÃO APAGA A ORIGEM ANTES DE CONFERIR ──
@@ -55,12 +55,10 @@ _scripts/mutacao_treino_aovivo.sh: line 21: 38623 Trace/BPT trap: 5       "$T/t"
 ── G-M4 · o grupo passa a ser sobrescrito pela sessão antiga ──
   ✓ vermelha (2 asserções) — sessão do grupo sobrescrita pela antiga de .standard
 
-_scripts/mutacao_treino_aovivo.sh: line 255: executar: command not found
-── H-M1 · ☠️  grava mesmo quando o comando foi RECUSADO ──
+── H-M1 · ☠️ `executar` grava mesmo quando o comando foi RECUSADO ──
   ✓ vermelha (2 asserções) — executar apaga a sessão quando o comando é recusado
 
-_scripts/mutacao_treino_aovivo.sh: line 275: executar: command not found
-── H-M2 · ☠️  deixa de LER DO DISCO ──
+── H-M2 · ☠️ `executar` deixa de LER DO DISCO ──
   ✓ vermelha (6 asserções) — executar aplica sem ler o disco
 
 ── H-M3 · encerrar confirmado não apaga a sessão do disco ──
@@ -75,14 +73,31 @@ _scripts/mutacao_treino_aovivo.sh: line 275: executar: command not found
 ── W-M2 · o pedido de encerrar VENCIDO passa a ser publicado ──
   ✓ vermelha (1 asserções) — pedido de encerrar vencido publicado como armado
 
-── W-M3 · o treino concluído continua na tela ──
-  ✓ vermelha (1 asserções) — treino concluído não sai da tela bloqueada
+── W-M3 · APOSENTADA em 08/09 — a garantia que ela atacava foi revertida ──
 
 ── W-M4 · o marcador publicado congela ──
   ✓ vermelha (1 asserções) — marcador publicado com relógio fixo
 
+── C-M1 · ☠️ O CAMINHO DE CONCLUSÃO SOME ──
+  ✓ vermelha (3 asserções) — planoDeConclusao nunca devolve retorno
+
+── C-M2 · o app aberto passa a receber AVISO também (retorno duplicado) ──
+  ✓ vermelha (2 asserções) — app em primeiro plano também recebe aviso
+
+── C-M3 · a trava de uma vez só some (retorno repetido) ──
+  ✓ vermelha (1 asserções) — retorno de conclusão se repete a cada volta ao app
+
+── C-M4 · ☠️ A GRAVAÇÃO DO DIA DEIXA DE CONFERIR SE PEGOU ──
+  ✓ vermelha (1 asserções) — gravação do dia não confere se pegou
+
+── C-M5 · o aviso volta ao prefixo que o interruptor de água apaga ──
+  ✓ vermelha (1 asserções) — aviso de conclusão cai no dono .corpo
+
+── C-M6 · o card final volta a sumir sem dar retorno ──
+  ✓ vermelha (2 asserções) — treino concluído some da tela sem resumo
+
 ══════════════════════════════════════════════
-  25 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
+  30 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
 
   O QUE ESTE SCRIPT NÃO EXECUTA, declarado:
     · nenhuma View — que a View CHAME planoDeAviso nos ganchos certos
@@ -90,3 +105,4 @@ _scripts/mutacao_treino_aovivo.sh: line 275: executar: command not found
     · UNUserNotificationCenter e ActivityKit não existem no Mac;
     · nenhum botão de tela bloqueada foi tocado.
 ══════════════════════════════════════════════
+��═════════════════════════════════════════

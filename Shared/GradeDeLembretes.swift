@@ -43,6 +43,19 @@ enum DonoDoLembrete: String, CaseIterable {
     // Quem abrisse os Ajustes no meio do treino perderia o aviso do descanso
     // que está correndo, em silêncio. Prefixo próprio, dono próprio.
     case descanso // fim do descanso entre séries
+    // [2026-09-08] Dono novo, e ele existe pelo motivo 1 deste arquivo — pela
+    // QUARTA vez.
+    //
+    // O fim do TREINO precisa avisar quem encerrou pela tela bloqueada, com o
+    // telefone no bolso. O prefixo óbvio seria `workout_`, e ele pertence ao
+    // dono `.corpo`, que `NotificationManager.sync` limpa INTEIRO a cada toque
+    // no interruptor de água. Quem abrisse os Ajustes durante o treino
+    // perderia o aviso de conclusão, em silêncio.
+    //
+    // Que este comentário esteja sendo escrito pela quarta vez, com as mesmas
+    // palavras, é o argumento mais forte a favor de o dono ser explícito no
+    // tipo em vez de convencionado no prefixo.
+    case conclusao // treino concluído
 
     /// Prefixos dos identificadores que pertencem a este dono. É o que permite
     /// limpar sem atropelar o outro lado.
@@ -54,6 +67,9 @@ enum DonoDoLembrete: String, CaseIterable {
         // Disparo único, como os do jejum: não entra no `tetoDiario`, que
         // filtra por `repeats == true`.
         case .descanso: return ["descanso_"]
+        // Disparo único, como os do jejum e o do descanso: não entra no
+        // `tetoDiario`, que filtra por `repeats == true`.
+        case .conclusao: return ["treino_"]
         // [2026-08-03 — A3] `addiction_*` era órfão: agendado por
         // AddictionFreeView e sem NENHUM ponto de cancelamento no app inteiro.
         // Sobrevivia a resetar o contador, ao logout e à exclusão de conta — o

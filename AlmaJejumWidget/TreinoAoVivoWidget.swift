@@ -40,8 +40,24 @@
 //
 // O que NÃO acontece: o rótulo virar "Encerrar" sozinho no segundo 5,001 sem
 // nenhum toque. Isso exigiria uma escrita agendada — que traria de volta
-// exatamente a divergência entre processos que o desenho evita. Trocar a
-// contagem visível por essa escrita seria um mau negócio.
+// exatamente a divergência entre processos que o desenho evita.
+//
+// ⚠️ ISTO NÃO É VENDIDO COMO COMPLETO. A volta ao normal é PARCIAL, e está
+// escrito aqui de propósito para ninguém descobrir sozinho e achar que é bug.
+// A troca foi decidida pelo Assis em 07/09 com esta régua, que vale para o
+// projeto inteiro:
+//
+//     INCÔMODO VISÍVEL PERDE PARA DEFEITO INVISÍVEL, SEMPRE.
+//
+// O rótulo teimoso é um incômodo que a pessoa vê e entende. Uma escrita
+// agendada para "consertá-lo" seria um segundo escritor mexendo no estado sem
+// ninguém tocar em nada — defeito de dado, que aparece semanas depois como
+// série avançada a mais ou treino encerrado sozinho.
+//
+// E o pior caso do toque atrasado é BENIGNO por construção: `aplicar` devolve
+// `.pedidoExpirado`, o intent republica a partir do disco, e a tela se corrige.
+// A pessoa não perde o treino — no máximo o toque não faz nada. Essa
+// assimetria (o erro cai para o lado seguro) é o que torna a troca aceitável.
 
 import ActivityKit
 import WidgetKit
@@ -105,6 +121,40 @@ private struct TelaBloqueadaDoTreino: View {
     let estado: AtributosDoTreinoAoVivo.ContentState
 
     var body: some View {
+        if estado.concluido {
+            // O fechamento do ciclo na MESMA superfície onde a pessoa tocou.
+            // Sem botões: não há mais nada a fazer, e um botão morto aqui seria
+            // pior que nenhum.
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 34))
+                    .foregroundStyle(CoresDoTreinoAoVivo.oliva)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Treino concluído")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    if let linha = estado.linhaFinal {
+                        Text(linha)
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.7))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    Text(atributos.nomeDoTreino)
+                        .font(.caption2)
+                        .foregroundStyle(.white.opacity(0.5))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+        } else {
+            emCurso
+        }
+    }
+
+    private var emCurso: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 Image(systemName: estado.estaDescansando ? "timer" : "figure.strengthtraining.traditional")

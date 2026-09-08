@@ -641,8 +641,25 @@ confere(estadoAoVivoDoTreino(de: nil, agora: AGORA_D) == nil,
 // W2 — treino concluído também sai da tela.
 var concluida = sessaoBase()
 concluida.fase = .concluida
-confere(estadoAoVivoDoTreino(de: concluida, agora: AGORA_D) == nil,
-        "W2 treino concluído → a atividade SAI da tela")
+// ⚠️ Regra 1.1 outra vez: `concluidos` e `comecouEm` PRECISAM ser diferentes
+// dos padrões (0 e "agora"), senão a W2b compararia "0 de 2 · 1 min" — que é
+// o que a sessão em branco produz — e passaria sem provar que os números vêm
+// da sessão. Foi assim que ela reprovou na primeira execução, e o defeito era
+// do fixture.
+concluida.concluidos = 2
+concluida.comecouEm = AGORA_MS - 11 * 60_000
+// [08/09] W2 MUDOU DE SENTIDO, E A MUDANÇA É DELIBERADA.
+// Antes: treino concluído → `nil`, a atividade saía na hora. O Assis achou o
+// buraco no aparelho ("terminei com ele bloqueado" e não veio nada). Agora o
+// card vira o RESUMO e some por `dismissalPolicy` depois de 8 s. Quem some é a
+// atividade, não a resposta.
+let w2 = estadoAoVivoDoTreino(de: concluida, agora: AGORA_D)
+confere(w2?.concluido == true,
+        "W2 treino concluído → card FINAL (não some sem dar retorno)",
+        "\(String(describing: w2))")
+confere(w2?.linhaFinal == "2 de 2 exercícios · 11 min",
+        "W2b e a linha do card é a MESMA da tela do app e do aviso",
+        "\(String(describing: w2?.linhaFinal))")
 
 // W3 — ☠️ A ASSERÇÃO CENTRAL. Um descanso que venceu com o telefone no bolso
 // é publicado como EXERCITANDO, sem nenhuma escrita. Sem isto a tela bloqueada
@@ -711,6 +728,99 @@ confere(estadoAoVivoDoTreino(de: vencidoEncerrar, agora: AGORA_D)?.confirmandoEn
 confere(estadoAoVivoDoTreino(de: descansando, agora: AGORA_D)
         != estadoAoVivoDoTreino(de: comRelogio, agora: AGORA_D),
         "W12 controle positivo: a comparação ENXERGA dois estados diferentes",
+        "✗✗ ASSERÇÃO CEGA")
+
+// ═══════════════════════════════════════════════════════════════════════════
+print("═══ C · O RETORNO DE CONCLUSÃO ═══")
+
+func sessaoConcluida() -> TreinoEmCurso {
+    var s = sessaoBase()
+    s.fase = .concluida
+    s.concluidos = 2
+    s.comecouEm = AGORA_MS - 11 * 60_000        // 11 min, como a captura dele
+    return s
+}
+
+// C1 — treino em curso não dá retorno de conclusão nenhum.
+confere(planoDeConclusao(para: sessaoBase(), appEmPrimeiroPlano: false, agora: AGORA_MS) == .nada,
+        "C1 treino em curso → nenhum retorno de conclusão")
+
+// C2 — sem sessão, idem.
+confere(planoDeConclusao(para: nil, appEmPrimeiroPlano: false, agora: AGORA_MS) == .nada,
+        "C2 sem sessão → nada")
+
+// C3 — ☠️ APP ABERTO: só a tela. Se mandasse aviso, a pessoa levaria banner
+// por cima da `completionView` que já está vendo — e o banner APARECE com o
+// app em primeiro plano, medido em `AlmaApp.swift:161`.
+let c3 = planoDeConclusao(para: sessaoConcluida(), appEmPrimeiroPlano: true, agora: AGORA_MS)
+if case .telaDoApp(let r) = c3 {
+    confere(true, "C3 app em primeiro plano → só a tela, SEM aviso")
+    confere(r.linha == "2 de 2 exercícios · 11 min",
+            "C4 os números são os mesmos da completionView",
+            "\(r.linha)")
+} else {
+    confere(false, "C3 app em primeiro plano → só a tela", "\(c3)")
+}
+
+// C5 — ☠️ FORA DO APP: card + aviso. É o caso do Assis, e o que não existia.
+let c5 = planoDeConclusao(para: sessaoConcluida(), appEmPrimeiroPlano: false, agora: AGORA_MS)
+if case .cardEAviso(let r) = c5 {
+    confere(true, "C5 fora do app → card final + aviso local")
+    confere(RegrasDeConclusao.corpoDoAviso(r) == r.linha,
+            "C6 o aviso usa a MESMA linha do card (uma fonte só)")
+} else {
+    confere(false, "C5 fora do app → card + aviso", "\(c5)")
+}
+
+// C7 — a trava de uma vez só. `logRegistrado` mora na SESSÃO, então vale para
+// os dois processos: o app voltando ao primeiro plano não repete o retorno.
+var jaDada = sessaoConcluida()
+jaDada.logRegistrado = true
+confere(planoDeConclusao(para: jaDada, appEmPrimeiroPlano: false, agora: AGORA_MS) == .nada,
+        "C7 retorno já dado não se repete (trava em logRegistrado)")
+
+// C8 — o dono do aviso. `workout` cairia no dono .corpo, que o interruptor de
+// água limpa inteiro. Quarta vez que este projeto pisa nessa pedra.
+confere(RegrasDeConclusao.idDoAviso.hasPrefix("treino_"),
+        "C8 o aviso usa prefixo próprio (treino_), não workout",
+        "\(RegrasDeConclusao.idDoAviso)")
+
+// C9 — o texto não promete resultado nem elogia (Regra 3.1).
+let proibidas = ["parabéns", "bora", "arrasou", "queimou", "emagrec", "incrível", "continue assim"]
+let textoDoAviso = (RegrasDeConclusao.tituloDoAviso + " " +
+                    RegrasDeConclusao.corpoDoAviso(ResumoDoTreino(nomeDoTreino: "X", concluidos: 2, total: 2, duracaoTexto: "11 min"))).lowercased()
+confere(!proibidas.contains(where: { textoDoAviso.contains($0) }),
+        "C9 o aviso não promete resultado nem elogia",
+        "\(textoDoAviso)")
+
+// C10/C11 — A GRAVAÇÃO DO DIA, sem AppModel. Era isto que não acontecia
+// quando a última série era concluída pela tela bloqueada.
+let nomeHist = "teste.treino.historico.alma"
+UserDefaults().removePersistentDomain(forName: nomeHist)
+let hist = UserDefaults(suiteName: nomeHist)!
+confere(RegistroDoDiaDeTreino.gravar(dia: "2026-09-08", em: hist),
+        "C10 grava o dia em workoutDays sem passar pelo AppModel")
+let gravado = hist.array(forKey: "workoutDays") as? [String]
+confere(gravado == ["2026-09-08"],
+        "C11 e no MESMO formato que o AppModel lê (array de String)",
+        "\(String(describing: gravado))")
+confere(RegistroDoDiaDeTreino.gravar(dia: "2026-09-08", em: hist)
+        && (hist.array(forKey: "workoutDays") as? [String])?.count == 1,
+        "C12 gravar duas vezes o mesmo dia não duplica")
+
+// C13 — ☠️ escrita que NÃO pega devolve false. É o que impede `logRegistrado`
+// de ser marcado quando o dia não foi gravado — senão o dia se perderia e a
+// rede de segurança (o garantirSessao) ficaria desarmada.
+confere(!RegistroDoDiaDeTreino.gravar(dia: "2026-09-09", em: DiscoQueNaoGrava(suiteName: nomeHist)!),
+        "C13 escrita que não pega devolve false (não marca logRegistrado)")
+confere(!RegistroDoDiaDeTreino.gravar(dia: "2026-09-09", em: nil),
+        "C14 sem store acessível → false, e nada se perde em silêncio")
+UserDefaults().removePersistentDomain(forName: nomeHist)
+
+// C15 — CONTROLE POSITIVO. Se a comparação de `PlanoDeConclusao` não
+// distinguisse os casos, C1..C7 seriam decorativas.
+confere(c3 != c5,
+        "C15 controle positivo: a comparação ENXERGA tela ≠ card+aviso",
         "✗✗ ASSERÇÃO CEGA")
 
 // ═══════════════════════════════════════════════════════════════════════════

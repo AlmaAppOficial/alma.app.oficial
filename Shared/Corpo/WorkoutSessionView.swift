@@ -213,12 +213,15 @@ struct WorkoutSessionView: View {
         }
         .onChange(of: emCurso?.fase) { fase in
             sincronizarAvisoComAFase()
-            // O registro da conclusão acontece UMA vez, e a trava mora no
-            // store, persistida: rotação, restauração depois de kill, nada
-            // grava o dia duas vezes.
-            if fase == .concluida, sessao.marcarLogRegistrado() {
-                registrarTreinoConcluido()
-            }
+            // [08/09] UM CAMINHO SÓ, e é o mesmo que o botão da tela
+            // bloqueada usa. `appEmPrimeiroPlano: true` porque, se esta View
+            // está reagindo a `onChange`, o app está na frente — e nesse caso
+            // a `completionView` responde e o aviso NÃO é enviado.
+            //
+            // Era aqui que o defeito morava: `registrarTreinoConcluido()`
+            // chamado só daqui, então concluir pela tela bloqueada não
+            // gravava o dia. Ver `ConclusaoDoTreino.swift`.
+            if fase == .concluida { sessao.concluir(appEmPrimeiroPlano: true) }
         }
     }
 
@@ -245,7 +248,11 @@ struct WorkoutSessionView: View {
         sessao.recarregarDoDisco()
         if let s = sessao.emCurso, s.treinoNome == workout.name {
             sessao.sincronizar()
-            if s.fase == .concluida, sessao.marcarLogRegistrado() { registrarTreinoConcluido() }
+            // A REDE DE SEGURANÇA: se a conclusão veio da tela bloqueada e a
+            // gravação do dia não pegou naquele momento, `logRegistrado`
+            // continua `false` e o dia é recolhido aqui. É por isso que
+            // `concluir` só marca a trava quando a escrita devolve `true`.
+            if s.fase == .concluida { sessao.concluir(appEmPrimeiroPlano: true) }
         } else {
             sessao.iniciar(nomeDoTreino: workout.name,
                            exerciciosVestidos: workout.exercises.map { model.comPadrao($0) })

@@ -102,10 +102,19 @@ public struct AtributosDoTreinoAoVivo: ActivityAttributes {
         /// contagem regressiva e a pessoa VÊ o pedido esvaziar.
         public var confirmandoEncerrarAte: Date?
 
+        /// O treino acabou: o card vira o resumo final e some em segundos.
+        public var concluido: Bool
+        /// "4 de 4 exercícios · 11 min" — a MESMA linha da tela do app e do
+        /// aviso local. Uma fonte só; ver `ResumoDoTreino.linha`.
+        public var linhaFinal: String?
+
         public init(sessaoId: String, relogio: Int, nomeDoExercicio: String,
                     serie: Int, seriesTotais: Int, indice: Int, total: Int,
                     descansoComecouEm: Date? = nil, descansoTerminaEm: Date? = nil,
-                    confirmandoEncerrarAte: Date? = nil) {
+                    confirmandoEncerrarAte: Date? = nil,
+                    concluido: Bool = false, linhaFinal: String? = nil) {
+            self.concluido = concluido
+            self.linhaFinal = linhaFinal
             self.sessaoId = sessaoId
             self.relogio = relogio
             self.nomeDoExercicio = nomeDoExercicio

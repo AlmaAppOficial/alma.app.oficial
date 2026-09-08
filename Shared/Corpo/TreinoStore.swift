@@ -48,6 +48,9 @@
 
 import Foundation
 import Combine
+#if canImport(UserNotifications) && os(iOS)
+import UserNotifications
+#endif
 
 @MainActor
 final class TreinoStore: ObservableObject {
@@ -328,6 +331,73 @@ final class TreinoStore: ObservableObject {
         recarregando = true
         emCurso = doDisco
         recarregando = false
+    }
+
+    // MARK: - O retorno de conclusão (um caminho, os dois lados)
+
+    /// Dá o retorno de fim de treino e GRAVA O DIA no histórico.
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// ESTE É O ÚNICO CAMINHO. Chamado pela View (app em primeiro plano) e
+    /// pelo intent do botão da tela bloqueada (fora do app). A DECISÃO de o
+    /// que mostrar não está aqui — está em `planoDeConclusao`, que é pura e
+    /// entra no arnês. Aqui só se executa o plano.
+    ///
+    /// Antes de 08/09 a gravação do dia morava na `WorkoutSessionView`, e
+    /// quem concluísse pela tela bloqueada perdia o registro em silêncio.
+    /// Ver o cabeçalho de `ConclusaoDoTreino.swift`.
+    ///
+    /// ⚠️ `logRegistrado` só é marcado se a gravação DEVOLVEU `true`. Escrita
+    /// que não pegou deixa a trava desarmada de propósito: o `garantirSessao`
+    /// da View recolhe o dia depois. Marcar sem gravar perderia o treino.
+    @discardableResult
+    nonisolated static func concluir(sessao: TreinoEmCurso?,
+                                     appEmPrimeiroPlano: Bool,
+                                     agora: Int64 = TreinoEmCurso.agoraMs(),
+                                     em suite: UserDefaults? = nil,
+                                     historico: UserDefaults? = .standard) -> PlanoDeConclusao {
+        let plano = planoDeConclusao(para: sessao, appEmPrimeiroPlano: appEmPrimeiroPlano, agora: agora)
+        guard plano != .nada, let sessao else { return .nada }
+
+        let dia = RegistroDoDiaDeTreino.chaveDoDia(Date(timeIntervalSince1970: TimeInterval(agora) / 1000))
+        let gravou = RegistroDoDiaDeTreino.gravar(dia: dia, em: historico)
+
+        if gravou, let disco = suite ?? UserDefaults(suiteName: appGroup) {
+            var marcada = sessao
+            marcada.logRegistrado = true
+            if let d = codificar(marcada) { disco.set(d, forKey: Chave.emCurso) }
+        }
+
+        #if canImport(UserNotifications) && os(iOS)
+        if case .cardEAviso(let resumo) = plano { avisarConclusao(resumo) }
+        #endif
+        return plano
+    }
+
+    #if canImport(UserNotifications) && os(iOS)
+    /// Disparo único, dono `.conclusao`, prefixo `treino_`. Ver o comentário
+    /// do dono em `GradeDeLembretes` — é a quarta vez que este projeto explica
+    /// por que o prefixo não pode ser `workout`.
+    nonisolated private static func avisarConclusao(_ resumo: ResumoDoTreino) {
+        let c = UNMutableNotificationContent()
+        c.title = RegrasDeConclusao.tituloDoAviso
+        c.body  = RegrasDeConclusao.corpoDoAviso(resumo)
+        c.sound = .default
+        c.categoryIdentifier = "ALMA_LEMBRETE"
+        // 1 s e não 0: `UNTimeIntervalNotificationTrigger` recusa 0.
+        let g = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: RegrasDeConclusao.idDoAviso, content: c, trigger: g))
+    }
+    #endif
+
+    /// A porta do app. Passa pelo mesmo caminho estático.
+    @discardableResult
+    func concluir(appEmPrimeiroPlano: Bool, agora: Int64 = TreinoEmCurso.agoraMs()) -> PlanoDeConclusao {
+        let plano = Self.concluir(sessao: emCurso, appEmPrimeiroPlano: appEmPrimeiroPlano,
+                                  agora: agora, em: store)
+        recarregarDoDisco()
+        return plano
     }
 
     // MARK: - O cronômetro na tela bloqueada

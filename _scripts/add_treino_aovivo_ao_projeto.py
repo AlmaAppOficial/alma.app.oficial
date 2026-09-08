@@ -40,6 +40,11 @@ NOVOS = {
     "Corpo/TreinoIntents.swift":         ("A1D0AV0000000000000021",
                                           "A1D0AV0000000000000022",
                                           "A1D0AV0000000000000023"),
+    # [08/09] O retorno de conclusão. Entra nos DOIS alvos porque o caminho é
+    # um só: a View chama de dentro do app, o intent chama de fora.
+    "Corpo/ConclusaoDoTreino.swift":     ("A1D0AV0000000000000041",
+                                          "A1D0AV0000000000000042",
+                                          "A1D0AV0000000000000043"),
 }
 
 # arquivos que JÁ existem no projeto e só precisam entrar na extensão
