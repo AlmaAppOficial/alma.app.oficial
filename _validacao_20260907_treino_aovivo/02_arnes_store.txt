@@ -1,15 +1,53 @@
 ── COMPILANDO (produção + asserções) ──
-✗✗ NÃO COMPILOU — nenhuma asserção rodou. Isto NÃO é um teste
-   vermelho, é a AUSÊNCIA de teste. Erros:
-   Shared/Corpo/TreinoStore.swift:358:79: error: cannot find type 'PlanoDeConclusao' in scope
-       |                                                                               `- error: cannot find type 'PlanoDeConclusao' in scope
-   Shared/Corpo/TreinoStore.swift:396:88: error: cannot find type 'PlanoDeConclusao' in scope
-       |                                                                                        `- error: cannot find type 'PlanoDeConclusao' in scope
-   Shared/Corpo/TreinoStore.swift:359:21: error: cannot find 'planoDeConclusao' in scope
-       |                     `- error: cannot find 'planoDeConclusao' in scope
-   Shared/Corpo/TreinoStore.swift:360:25: error: cannot infer contextual base in reference to member 'nada'
-       |                         `- error: cannot infer contextual base in reference to member 'nada'
-   Shared/Corpo/TreinoStore.swift:362:19: error: cannot find 'RegistroDoDiaDeTreino' in scope
-       |                   `- error: cannot find 'RegistroDoDiaDeTreino' in scope
-   Shared/Corpo/TreinoStore.swift:363:22: error: cannot find 'RegistroDoDiaDeTreino' in scope
-       |                      `- error: cannot find 'RegistroDoDiaDeTreino' in scope
+
+═══ K · SOBREVIVE AO KILL ═══
+  ✓ K1 sessaoId sobrevive
+  ✓ K2 nome do treino
+  ✓ K3 snapshot dos exercícios (slug, séries)
+  ✓ K4 comecouEm em ms
+  ✓ K5 índice/série/fase
+  ✓ K6 seriesAnotadas/logRegistrado
+  ✓ K7 encerrar apaga a chave
+  ✓ K8 instância nova não vê sessão
+
+═══ R · DESCANSO PELO RELÓGIO ═══
+  ✓ R1 aos 20 s ainda descansa
+  ✓ R2 faltam 40, não 60
+  ✓ R3 aos 10 min já exercita (descanso venceu com o app morto)
+  ✓ R4 instante do descanso limpo
+  ✓ R5 continua na série 2 do mesmo exercício
+  ✓ R6 pular descanso limpa o instante
+
+═══ M · MÁQUINA DE ESTADOS ═══
+  ✓ M1 3 séries → próximo exercício, 1 concluído
+  ✓ M2 último exercício pulado → concluída
+  ✓ M3 pular não conta como feito
+  ✓ M4 log: primeira vez grava
+  ✓ M5 log: segunda vez não
+  ✓ M6 log: depois do kill continua marcado
+  ✓ M7 duração medida, 15 min
+  ✓ M8 duração com piso 1
+  ✓ M9 iniciar outro substitui
+
+═══ L · MIGRAÇÃO ═══
+  ✓ L1 formato v1 abre
+  ✓ L2 campos novos recebem o padrão
+  ✓ L3 controle positivo: sem sessaoId não abre
+  ✓ L4 controle positivo: sem exercícios não abre
+  ✓ L5 exercício sem slug recebe o slug do nome
+
+═══ P · PARIDADE COM O ANDROID ═══
+  ✓ P1a nenhuma chave do TreinoEmCurso.kt sumiu
+  ✓ P1b com os 5 campos preenchidos, o JSON tem EXATAMENTE as chaves declaradas — nem uma sexta
+  ✓ P2 comecouEm em ms de época (não segundos desde 2001)
+  ✓ P3 descansoTerminaEm em ms
+  ✓ P4 fase com o rawValue do Kotlin
+  ✓ P5 chaves do exercício
+
+═══ C · CANÁRIO ═══
+  ✓ C1 ida-e-volta preserva
+  ✓ C2 canário: a ida-e-volta ENXERGA um campo trocado
+
+─────────────────────────────
+passou: 36 · falhou: 0
+VERDE
