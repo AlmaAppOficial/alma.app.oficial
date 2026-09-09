@@ -101,6 +101,21 @@
   ✓ Y15 o exercício atual é o do índice, não o de prefixo parecido
   ✓ Y16 slug colapsa acento e caixa — declarado, não é bug
   ✓ Y17 controle positivo: a comparação ENXERGA a mudança de total
+═══ Z · A NAVEGAÇÃO ABRE O EXERCÍCIO CERTO ═══
+  ✓ Z1 slug repetido no treino → abre o do ÍNDICE, não o primeiro que casa
+  ✓ Z2 o mesmo slug no índice 0 abre o índice 0
+  ✓ Z3 índice que não confere cai na busca por slug
+  ✓ Z4 índice fora da faixa cai na busca por slug
+  ✓ Z5 exercício que não existe mais → nil, não inventa
+  ✓ Z6 catálogo vazio → nil
+  ✓ Z7 controle positivo: índices diferentes, respostas diferentes
+═══ V2 · A VOLTA DE OUTRA TELA NO MEIO DO TREINO ═══
+  ✓ V2-1 ajustar séries não move a pessoa de lugar
+  ✓ V2-2 e o descanso em curso continua, com o MESMO instante de término
+  ✓ V2-3 e o que já foi feito continua contado, na MESMA sessão
+  ✓ V2-4 a sessão sobrevive à ida-e-volta byte a byte (mora no disco, não na View)
+  ✓ V2-5 e o total NOVO sobreviveu à volta
+  ✓ V2-6 o card na volta: série 2 de 5, com o descanso ainda correndo
 ═══ D · O CARD DEGRADADO (treino esquecido) ═══
   ✓ D1 pausa real de 30 min → card INTEIRO, com avanço
   ✓ D2 três horas sem toque → card degradado
@@ -130,7 +145,7 @@
   ✓ C15 controle positivo: a comparação ENXERGA tela ≠ card+aviso
 
 ─────────────────────────────
-passou: 117 · falhou: 0
+passou: 130 · falhou: 0
 O QUE ESTE ARNÊS **NÃO** COBRE, declarado:
   · que a View chame `planoDeAviso` nos ganchos certos — é auditoria de
     simulador, não isto;

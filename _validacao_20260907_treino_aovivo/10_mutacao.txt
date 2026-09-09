@@ -40,7 +40,7 @@
   ✓ vermelha (1 asserções) — campo novo obrigatório apaga a sessão da versão anterior
 
 ── V-M2 · o decodificador aceita sessão sem identidade ──
-_scripts/mutacao_treino_aovivo.sh: line 21:   592 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
+_scripts/mutacao_treino_aovivo.sh: line 21:  3589 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
   ✓ vermelha (10 asserções) — controle positivo cego: sessão sem sessaoId passaria
 
 ── G-M1 · ☠️ A MIGRAÇÃO APAGA A ORIGEM ANTES DE CONFERIR ──
@@ -121,13 +121,22 @@ _scripts/mutacao_treino_aovivo.sh: line 21:   592 Trace/BPT trap: 5       "$T/t"
   ✓ vermelha (2 asserções) — series sem piso nem teto
 
 ── Y-M4 · ☠️ O WIDGET DEIXA DE REFLETIR O TOTAL NOVO ──
-  ✓ vermelha (3 asserções) — tela bloqueada publica total fixo, nao o da sessao
+  ✓ vermelha (4 asserções) — tela bloqueada publica total fixo, nao o da sessao
 
 ── Y-M5 · ☠️ O TETO DA SESSAO VOLTA A SER UMA COPIA ──
   ✓ vermelha (1 asserções) — teto de series diverge do editor (copia sem vigilancia)
 
+── Z-M1 · ☠️ A NAVEGACAO VOLTA A BUSCAR SO POR SLUG ──
+  ✓ vermelha (2 asserções) — navegacao ignora o indice e abre o primeiro slug que casa
+
+── Z-M2 · a navegacao INVENTA um exercicio que nao existe mais ──
+  ✓ vermelha (2 asserções) — exercicio inexistente devolve indice 0 em vez de nil
+
+── V2-M1 · ☠️ AJUSTAR SERIES DERRUBA O DESCANSO EM CURSO ──
+  ✓ vermelha (2 asserções) — ajustar series apaga o descanso que estava correndo
+
 ══════════════════════════════════════════════
-  40 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
+  43 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
 
   O QUE ESTE SCRIPT NÃO EXECUTA, declarado:
     · nenhuma View — que a View CHAME planoDeAviso nos ganchos certos

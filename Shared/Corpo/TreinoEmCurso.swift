@@ -420,6 +420,45 @@ public struct TreinoEmCurso: Codable, Equatable {
         avancando(concluiu: concluiu)
     }
 
+    // MARK: - Reencontrar o exercício do catálogo (a identidade da navegação)
+
+    /// Qual exercício do catálogo corresponde ao que a pessoa está fazendo.
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// ☠️ POR QUE O ÍNDICE MANDA, E O SLUG SÓ CONFERE
+    ///
+    /// A busca óbvia é por slug: *"ache o exercício cujo slug bate"*. Ela erra
+    /// num caso real e silencioso — **dois exercícios do mesmo treino podem
+    /// colapsar no mesmo slug**. `slugDeExercicio` dobra acento e caixa de
+    /// propósito (para renomear "Rosca Direta" → "Rosca Dirêta" não orfanar o
+    /// histórico), então esses dois nomes são a MESMA chave. A busca devolve o
+    /// primeiro, e a pessoa acaba editando o padrão de outro movimento — e só
+    /// descobre semanas depois, quando o treino vier com o número errado.
+    ///
+    /// Aqui o **índice manda**: é onde a pessoa está de fato. O slug entra como
+    /// CONFERÊNCIA — se o que está naquele índice não é o que a sessão diz
+    /// (o treino da pessoa mudou enquanto a sessão dormia), aí sim cai na
+    /// busca por slug, que é melhor que nada.
+    ///
+    /// Devolve `nil` quando não há correspondência: **não inventa exercício**.
+    /// É a lição do `resolveExercise`, que fabricava um `Exercise` genérico e
+    /// produziu os dois defeitos que o Assis fotografou.
+    ///
+    /// Pura e com a lista de slugs injetada — é o que permite ao arnês encenar
+    /// a colisão sem catálogo nenhum. Ver a família Z.
+    public static func indiceNoCatalogo(paraIndice indice: Int,
+                                        slug: String,
+                                        slugsDoCatalogo: [String]) -> Int? {
+        // 1. O índice manda, se o slug confirmar.
+        if indice >= 0, indice < slugsDoCatalogo.count, slugsDoCatalogo[indice] == slug {
+            return indice
+        }
+        // 2. O treino mudou sob a sessão: procura pelo slug.
+        if let achado = slugsDoCatalogo.firstIndex(of: slug) { return achado }
+        // 3. Não existe mais. Não inventa.
+        return nil
+    }
+
     public func comSerieAnotada() -> TreinoEmCurso {
         var n = self; n.seriesAnotadas += 1; return n
     }

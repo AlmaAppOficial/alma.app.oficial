@@ -547,6 +547,49 @@ mutar TreinoEmCurso.swift \
 roda "teto de series diverge do editor (copia sem vigilancia)"
 
 echo
+echo "── Z-M1 · ☠️ A NAVEGACAO VOLTA A BUSCAR SO POR SLUG ──"
+#
+# O defeito real e silencioso: dois exercicios do mesmo treino podem colapsar
+# no mesmo slug (slugDeExercicio dobra acento e caixa DE PROPOSITO, para
+# renomear nao orfanar historico). Buscando so por slug, o botao "Salvar como
+# meu padrao" abre o padrao do movimento ERRADO, e a pessoa descobre semanas
+# depois. A Z1 tem de acusar.
+mutar TreinoEmCurso.swift \
+  '        if indice >= 0, indice < slugsDoCatalogo.count, slugsDoCatalogo[indice] == slug {
+            return indice
+        }' \
+  '        _ = indice'
+roda "navegacao ignora o indice e abre o primeiro slug que casa"
+
+echo
+echo "── Z-M2 · a navegacao INVENTA um exercicio que nao existe mais ──"
+#
+# A licao do resolveExercise, que fabricava Exercise(sets:3, reps:\"10-12\",
+# muscle:\"Geral\") e produziu os dois defeitos que o Assis fotografou. A Z5
+# acusa.
+mutar TreinoEmCurso.swift \
+  '        return nil
+    }
+
+    public func comSerieAnotada' \
+  '        return 0
+    }
+
+    public func comSerieAnotada'
+roda "exercicio inexistente devolve indice 0 em vez de nil"
+
+echo
+echo "── V2-M1 · ☠️ AJUSTAR SERIES DERRUBA O DESCANSO EM CURSO ──"
+#
+# A pessoa muda de 4 para 5 no meio do descanso e o cronometro reinicia ou some.
+# E o tipo de regressao que so aparece em uso real. A V2-2 acusa.
+mutar TreinoEmCurso.swift \
+  '        n.exercicios[indice].series = alvo' \
+  '        n.exercicios[indice].series = alvo
+        n.descansoTerminaEm = nil'
+roda "ajustar series apaga o descanso que estava correndo"
+
+echo
 echo "══════════════════════════════════════════════"
 echo "  $vermelhas vermelhas · ${#furos[@]} furos · ${#naocompilou[@]} não compilaram · ${#naoaplicou[@]} não aplicadas"
 if [ ${#furos[@]} -gt 0 ]; then

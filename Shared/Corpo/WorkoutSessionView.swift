@@ -91,6 +91,8 @@ struct WorkoutSessionView: View {
     @State private var textoCarga = ""
     /// Peso corporal: o campo de carga só aparece depois de "+ peso extra".
     @State private var mostrarCarga = false
+    /// Abre o `EditorDePadraoView` — o caminho explícito para mudar o padrão.
+    @State private var editandoPadrao = false
     @FocusState private var campoFocado: CampoDaSerie?
 
     enum CampoDaSerie: Hashable { case reps, carga }
@@ -141,7 +143,33 @@ struct WorkoutSessionView: View {
         guard let alvo = emCurso?.exercicioAtual else { return nil }
         return exercicioCompleto(para: alvo)
     }
+    /// [09/09] ☠️ O ÍNDICE MANDA, O SLUG CONFERE.
+    ///
+    /// Isto era `workout.exercises.first(where: { slug == alvo.slug })`, e
+    /// errava num caso real: dois exercícios do mesmo treino podem colapsar no
+    /// mesmo slug, porque `slugDeExercicio` dobra acento e caixa de propósito
+    /// ("Rosca Direta" e "Rosca Dirêta" são a MESMA chave). A busca devolvia o
+    /// primeiro — e o botão "Salvar como meu padrão" abriria o padrão do
+    /// movimento errado, com a pessoa descobrindo semanas depois.
+    ///
+    /// A decisão mora em `TreinoEmCurso.indiceNoCatalogo`, pura e provada pela
+    /// família Z do arnês (com fixture de slugs que colidem, nunca com nomes
+    /// únicos).
+    private func indiceDoExercicioNoTreino() -> Int? {
+        guard let alvo = emCurso?.exercicioAtual else { return nil }
+        return TreinoEmCurso.indiceNoCatalogo(
+            paraIndice: currentIndex,
+            slug: alvo.slug,
+            slugsDoCatalogo: workout.exercises.map { slugDeExercicio($0.name) })
+    }
+
     private func exercicioCompleto(para alvo: ExercicioDaSessao) -> Exercise {
+        if let i = indiceDoExercicioNoTreino() {
+            let ex = workout.exercises[i]
+            return Exercise(name: ex.name, sets: alvo.series, reps: alvo.reps,
+                            equipment: ex.equipment, muscle: ex.muscle,
+                            symbol: ex.symbol, instructions: ex.instructions)
+        }
         if let ex = workout.exercises.first(where: { slugDeExercicio($0.name) == alvo.slug }) {
             return Exercise(name: ex.name, sets: alvo.series, reps: alvo.reps,
                             equipment: ex.equipment, muscle: ex.muscle,
@@ -210,6 +238,24 @@ struct WorkoutSessionView: View {
             sessao.recarregarDoDisco()
             conferirDescansoContraORelogio()
             sincronizarAvisoComAFase()
+        }
+        // ☠️ A VOLTA. Ir a outra tela no meio de um treino é onde este código
+        // já quebrou antes. A sessão mora no App Group, não nesta View, então
+        // sair não a toca — mas a View volta com a cópia em memória, e é ela
+        // que precisa ser refeita. Provado no arnês pela família V2.
+        //
+        // `recarregarDoDisco` e NÃO `garantirSessao`: a segunda chamaria
+        // `iniciar` se o nome não batesse, e começar um treino do zero porque
+        // a pessoa foi ver o padrão seria o pior desfecho possível aqui.
+        .sheet(isPresented: $editandoPadrao, onDismiss: {
+            sessao.recarregarDoDisco()
+            conferirDescansoContraORelogio()
+            sincronizarAvisoComAFase()
+        }) {
+            if let i = indiceDoExercicioNoTreino() {
+                EditorDePadraoView(exercicioDoCatalogo: workout.exercises[i], tint: workout.tint)
+                    .environmentObject(model)
+            }
         }
         .onChange(of: emCurso?.fase) { fase in
             sincronizarAvisoComAFase()
@@ -306,6 +352,7 @@ struct WorkoutSessionView: View {
                             Pill(text: "Série \(currentSet) de \(ex.sets)", tint: workout.tint)
                             Pill(text: ex.reps, tint: Theme.azure)
                         }
+                        controleDeSeries(ex)
                         Text(ex.muscle)
                             .font(.caption)
                             .foregroundStyle(Theme.inkSoft)
@@ -366,6 +413,95 @@ struct WorkoutSessionView: View {
             .padding(20)
         }
         .scrollDismissesKeyboard(.interactively)
+    }
+
+    // MARK: - Mudar o número de séries
+
+    /// O controle que faltava. Pedido do Assis (09/09): *"temos opção de
+    /// alterar reps e peso, mas é preciso poder alterar isso também"*.
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// O QUE A ENUMERAÇÃO ACHOU, E QUE MUDA O QUE ISTO É
+    ///
+    /// O campo de séries **já existia e já funcionava** — no
+    /// `EditorDePadraoView`, com rótulo "séries" e persistência em
+    /// `PadraoDoExercicio.series`. O que não existia era o CAMINHO: o editor só
+    /// é alcançável pelo `ExerciseDetailView`, no catálogo, e ele estava no
+    /// meio do treino, vendo dois campos editáveis e o "de 4" fixo ao lado.
+    ///
+    /// **O pedido dele era, no fundo, um problema de acesso.**
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// DUAS AÇÕES, E A DIFERENÇA ENTRE ELAS É A REGRA DA TELA
+    ///
+    /// − / + mudam **só esta sessão**. É a mesma regra que já vale para reps e
+    /// carga, três parágrafos acima: *"fugir do padrão hoje NÃO altera o
+    /// padrão"*. Se séries fizesse diferente, o mesmo gesto teria dois
+    /// significados na mesma tela.
+    ///
+    /// "Salvar como meu padrão" é o caminho EXPLÍCITO para mudar o padrão —
+    /// leva ao editor, que é quem sempre fez isso. Nada é deduzido do gesto.
+    ///
+    /// O texto é o do Assis, e ele escolheu por coerência de vocabulário com a
+    /// tela "Meu padrão". A objeção que ficou registrada: quem nunca abriu
+    /// aquela tela não sabe o que "meu padrão" quer dizer. A resposta é o
+    /// POSICIONAMENTO — o botão vem colado no controle, logo depois de a pessoa
+    /// mudar o número, e a ação que acabou de acontecer explica o termo.
+    @ViewBuilder
+    private func controleDeSeries(_ ex: Exercise) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 14) {
+                botaoDeSerie("minus", habilitado: ex.sets > 1) {
+                    ajustarSeries(para: ex.sets - 1)
+                }
+                VStack(spacing: 0) {
+                    Text("\(ex.sets)")
+                        .font(.title3.bold().monospacedDigit())
+                        .foregroundStyle(Theme.ink)
+                    Text(ex.sets == 1 ? "série" : "séries")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.inkSoft)
+                }
+                .frame(minWidth: 54)
+                botaoDeSerie("plus", habilitado: ex.sets < RegrasDePadrao.seriesMaximas) {
+                    ajustarSeries(para: ex.sets + 1)
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Número de séries deste exercício")
+
+            Button { editandoPadrao = true } label: {
+                Text("Salvar como meu padrão")
+                    .font(.caption.weight(.semibold))
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(workout.tint)
+            .accessibilityHint("Abre o editor para valer nos próximos treinos")
+        }
+    }
+
+    private func botaoDeSerie(_ simbolo: String, habilitado: Bool,
+                              _ acao: @escaping () -> Void) -> some View {
+        Button(action: acao) {
+            Image(systemName: simbolo)
+                .font(.headline)
+                // 44 pt é o mínimo humano, e aqui a pessoa está entre séries,
+                // com a mão suada — mesma razão dos campos de 48 pt do card.
+                .frame(width: 44, height: 44)
+                .background(Theme.surfaceAlt)
+                .clipShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(habilitado ? workout.tint : Theme.inkSoft.opacity(0.4))
+        .disabled(!habilitado)
+    }
+
+    /// Passa pelo comando, não escreve direto. O total é o denominador que a
+    /// tela bloqueada publica ("Série 2 de 4"): mudá-lo por fora do `aplicar`
+    /// deixaria o card mentindo e perderia a proteção do marcador.
+    private func ajustarSeries(para novoTotal: Int) {
+        guard let m = emCurso?.marcador else { return }
+        sessao.executar(.ajustarSeries(m, novoTotal: novoTotal))
     }
 
     // MARK: - Descanso

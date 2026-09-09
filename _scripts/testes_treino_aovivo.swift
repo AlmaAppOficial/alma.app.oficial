@@ -875,6 +875,107 @@ confere(publicadoAntes?.seriesTotais != publicadoDepois?.seriesTotais,
         "✗✗ ASSERÇÃO CEGA")
 
 // ═══════════════════════════════════════════════════════════════════════════
+print("═══ Z · A NAVEGAÇÃO ABRE O EXERCÍCIO CERTO ═══")
+
+// ⚠️ O FIXTURE USA NOMES QUE COLIDEM, NUNCA NOMES ÚNICOS.
+// "Rosca Direta" e "Rosca Dirêta" são nomes DIFERENTES na tela e a MESMA chave
+// no disco — `slugDeExercicio` dobra acento e caixa de propósito. Com nomes
+// únicos esta família passaria sempre e não protegeria nada.
+let catalogoQueColide = ["rosca-direta", "triceps-corda", "rosca-direta"]
+
+// Z1 — ☠️ A ASSERÇÃO QUE CARREGA A REGRA. A pessoa está no TERCEIRO exercício,
+// que tem o mesmo slug do primeiro. Buscar por slug devolveria o primeiro e ela
+// editaria o padrão do movimento errado.
+let achadoNoTerceiro = TreinoEmCurso.indiceNoCatalogo(
+    paraIndice: 2, slug: "rosca-direta", slugsDoCatalogo: catalogoQueColide)
+confere(achadoNoTerceiro == 2,
+        "Z1 slug repetido no treino → abre o do ÍNDICE, não o primeiro que casa",
+        "\(String(describing: achadoNoTerceiro))")
+
+// Z2 — e o primeiro continua sendo o primeiro.
+confere(TreinoEmCurso.indiceNoCatalogo(paraIndice: 0, slug: "rosca-direta",
+                                       slugsDoCatalogo: catalogoQueColide) == 0,
+        "Z2 o mesmo slug no índice 0 abre o índice 0")
+
+// Z3 — o treino mudou sob a sessão: o índice já não bate, cai na busca por slug.
+confere(TreinoEmCurso.indiceNoCatalogo(paraIndice: 1, slug: "supino-reto",
+                                       slugsDoCatalogo: ["agachamento", "supino-reto"]) == 1,
+        "Z3 índice que não confere cai na busca por slug")
+
+// Z4 — índice fora da faixa (treino encurtado) também cai na busca.
+confere(TreinoEmCurso.indiceNoCatalogo(paraIndice: 9, slug: "triceps-corda",
+                                       slugsDoCatalogo: catalogoQueColide) == 1,
+        "Z4 índice fora da faixa cai na busca por slug")
+
+// Z5 — ☠️ NÃO INVENTA. O exercício sumiu do treino: devolve nil.
+// É a lição do `resolveExercise`, que fabricava um Exercise genérico.
+confere(TreinoEmCurso.indiceNoCatalogo(paraIndice: 0, slug: "levantamento-terra",
+                                       slugsDoCatalogo: catalogoQueColide) == nil,
+        "Z5 exercício que não existe mais → nil, não inventa")
+
+// Z6 — catálogo vazio não estoura nem inventa.
+confere(TreinoEmCurso.indiceNoCatalogo(paraIndice: 0, slug: "x", slugsDoCatalogo: []) == nil,
+        "Z6 catálogo vazio → nil")
+
+// Z7 — CONTROLE POSITIVO: a função distingue os dois índices do slug repetido.
+// Se devolvesse sempre o primeiro (o defeito), Z1 e Z2 não poderiam ser ambas
+// verdadeiras.
+confere(TreinoEmCurso.indiceNoCatalogo(paraIndice: 2, slug: "rosca-direta", slugsDoCatalogo: catalogoQueColide)
+        != TreinoEmCurso.indiceNoCatalogo(paraIndice: 0, slug: "rosca-direta", slugsDoCatalogo: catalogoQueColide),
+        "Z7 controle positivo: índices diferentes, respostas diferentes",
+        "✗✗ ASSERÇÃO CEGA — a função ignora o índice")
+
+// ═══════════════════════════════════════════════════════════════════════════
+print("═══ V2 · A VOLTA DE OUTRA TELA NO MEIO DO TREINO ═══")
+
+// "Ir e voltar de outra tela no meio de um treino é onde este código já quebrou
+// antes." O que a sessão precisa preservar quando a pessoa vai ao editor de
+// padrão e volta.
+
+var noMeioComDescanso = sessaoDeTresExercicios()
+noMeioComDescanso.indice = 1
+noMeioComDescanso.serie = 2
+noMeioComDescanso.fase = .descansando
+noMeioComDescanso.descansoTerminaEm = AGORA_MS + 37_000
+noMeioComDescanso.concluidos = 1
+noMeioComDescanso.seriesAnotadas = 3
+noMeioComDescanso.relogioDeEdicao = 6
+
+// V2-1 — ajustar séries preserva ONDE ela está e O DESCANSO que está correndo.
+let depoisDoAjuste = noMeioComDescanso.ajustandoSeriesDoAtual(para: 5)
+confere(depoisDoAjuste.indice == 1 && depoisDoAjuste.serie == 2,
+        "V2-1 ajustar séries não move a pessoa de lugar")
+confere(depoisDoAjuste.fase == .descansando
+        && depoisDoAjuste.descansoTerminaEm == AGORA_MS + 37_000,
+        "V2-2 e o descanso em curso continua, com o MESMO instante de término",
+        "\(depoisDoAjuste.fase) / \(String(describing: depoisDoAjuste.descansoTerminaEm))")
+confere(depoisDoAjuste.concluidos == 1 && depoisDoAjuste.seriesAnotadas == 3
+        && depoisDoAjuste.sessaoId == noMeioComDescanso.sessaoId,
+        "V2-3 e o que já foi feito continua contado, na MESMA sessão")
+
+// V2-4 — ☠️ A VOLTA. Reler do disco depois de sair e voltar devolve a sessão
+// idêntica. É o que garante que ir ao editor não perde o treino: a sessão mora
+// no App Group, não na View, então sair da tela não a toca.
+let discoV = discoLimpo()
+discoV.set(TreinoStore.codificar(depoisDoAjuste)!, forKey: "treinoEmCurso")
+let apoisVoltar = TreinoStore.ler(de: discoV)
+confere(apoisVoltar == depoisDoAjuste,
+        "V2-4 a sessão sobrevive à ida-e-volta byte a byte (mora no disco, não na View)")
+confere(apoisVoltar?.exercicios[1].series == 5,
+        "V2-5 e o total NOVO sobreviveu à volta",
+        "\(String(describing: apoisVoltar?.exercicios[1].series))")
+
+// V2-6 — o widget, ao republicar depois da volta, mostra o estado certo:
+// mesma série, mesmo descanso, total novo.
+let publicadoNaVolta = estadoAoVivoDoTreino(de: apoisVoltar, agora: AGORA_D)
+confere(publicadoNaVolta?.serie == 2 && publicadoNaVolta?.seriesTotais == 5
+        && publicadoNaVolta?.descansoTerminaEm != nil,
+        "V2-6 o card na volta: série 2 de 5, com o descanso ainda correndo",
+        "\(String(describing: publicadoNaVolta))")
+
+UserDefaults().removePersistentDomain(forName: nomeDisco)
+
+// ═══════════════════════════════════════════════════════════════════════════
 print("═══ D · O CARD DEGRADADO (treino esquecido) ═══")
 
 // O limiar é exatamente o tipo de número que alguém mexe sem perceber. As duas
