@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.." || exit 3
 
 ORIG=$(mktemp -d)
 cp Shared/Corpo/Exercicio.swift Shared/Corpo/DescansoDoTreino.swift \
-   Shared/Corpo/TreinoEmCurso.swift Shared/Corpo/TreinoStore.swift \
+   Shared/Corpo/RegistroDeSeries.swift Shared/Corpo/PadraoDoExercicio.swift Shared/Corpo/TreinoEmCurso.swift Shared/Corpo/TreinoStore.swift \
    Shared/Corpo/TreinoAoVivo.swift Shared/Corpo/ConclusaoDoTreino.swift "$ORIG/"
 cp _scripts/testes_treino_aovivo.swift "$ORIG/main.swift"
 
@@ -27,7 +27,7 @@ roda() {          # $1 = descrição
   cp "$ORIG"/*.swift "$T/"
   cp "$MUT/"*.swift "$T/" 2>/dev/null
   if ! xcrun swiftc -O "$T/Exercicio.swift" "$T/DescansoDoTreino.swift" \
-        "$T/TreinoEmCurso.swift" "$T/TreinoStore.swift" "$T/TreinoAoVivo.swift" "$T/ConclusaoDoTreino.swift" "$T/main.swift" -o "$T/t" > "$T/erros" 2>&1; then
+        "$T/RegistroDeSeries.swift" "$T/PadraoDoExercicio.swift" "$T/TreinoEmCurso.swift" "$T/TreinoStore.swift" "$T/TreinoAoVivo.swift" "$T/ConclusaoDoTreino.swift" "$T/main.swift" -o "$T/t" > "$T/erros" 2>&1; then
     echo "  ⚠ NÃO COMPILOU — $1"
     naocompilou+=("$1"); rm -rf "$T"; return
   fi
@@ -60,7 +60,7 @@ echo "═══ MUTAÇÃO — TREINO NA TELA BLOQUEADA ═══"
 echo
 echo "── base (tem de estar verde) ──"
 if xcrun swiftc -O "$ORIG"/Exercicio.swift "$ORIG"/DescansoDoTreino.swift \
-     "$ORIG"/TreinoEmCurso.swift "$ORIG"/TreinoStore.swift "$ORIG"/TreinoAoVivo.swift "$ORIG"/ConclusaoDoTreino.swift "$ORIG"/main.swift -o /tmp/aovivo_base 2>/dev/null \
+     "$ORIG"/RegistroDeSeries.swift "$ORIG"/PadraoDoExercicio.swift "$ORIG"/TreinoEmCurso.swift "$ORIG"/TreinoStore.swift "$ORIG"/TreinoAoVivo.swift "$ORIG"/ConclusaoDoTreino.swift "$ORIG"/main.swift -o /tmp/aovivo_base 2>/dev/null \
    && /tmp/aovivo_base > /dev/null 2>&1; then
   echo "  ✓ base verde"
 else
@@ -477,6 +477,74 @@ mutar TreinoEmCurso.swift \
   '        let referencia = ultimaEdicaoEm ?? comecouEm' \
   '        let referencia = ultimaEdicaoEm ?? agora'
 roda "sessão antiga sem ultimaEdicaoEm nunca degrada"
+
+echo
+echo "── Y-M1 · ☠️ REDUZIR AS SÉRIES APAGA TRABALHO FEITO ──"
+#
+# O defeito que a decisao do Assis existe para evitar: quem fez 3 series e diz
+# "eram 2" volta para a serie 2 em vez de o exercicio concluir. O registro real
+# nao se perde (mora em RegistroDeSeries), mas a tela passa a pedir de novo uma
+# serie ja feita. A Y4 tem de acusar.
+mutar TreinoEmCurso.swift \
+  '        if alvo < serie {
+            n.serie = 1
+            return n.avancandoPublico(concluiu: true)
+        }' \
+  '        if alvo < serie { n.serie = alvo }'
+roda "reduzir series faz a pessoa repetir serie ja feita"
+
+echo
+echo "── Y-M2 · o ajuste vaza para os OUTROS exercicios ──"
+#
+# Mudar 4 para 5 no supino mudaria o crucifixo junto. A Y2 acusa.
+mutar TreinoEmCurso.swift \
+  '        n.exercicios[indice].series = alvo' \
+  '        for i in n.exercicios.indices { n.exercicios[i].series = alvo }'
+roda "ajuste de series vaza para os outros exercicios"
+
+echo
+echo "── Y-M3 · o piso e o teto somem ──"
+#
+# Zero series deixaria o exercicio impossivel de concluir; 999 e numero que
+# ninguem faz e que quebraria a barra de progresso.
+mutar TreinoEmCurso.swift \
+  '        let alvo = max(1, min(novoTotal, Self.seriesMaximasNaSessao))' \
+  '        let alvo = novoTotal'
+roda "series sem piso nem teto"
+
+echo
+echo "── Y-M4 · ☠️ O WIDGET DEIXA DE REFLETIR O TOTAL NOVO ──"
+#
+# O card continuaria dizendo "Serie 2 de 4" depois de a pessoa mudar para 5.
+# E o caso que o Assis pediu explicitamente para travar, porque "sai de graca
+# pelo didSet" e comportamento que ninguem protege. A Y11 acusa.
+mutar TreinoAoVivo.swift \
+  '        seriesTotais: exercicio.series,' \
+  '        seriesTotais: 4,'
+roda "tela bloqueada publica total fixo, nao o da sessao"
+
+echo
+echo "── Y-M5 · ☠️ O TETO DA SESSAO VOLTA A SER UMA COPIA ──"
+#
+# A primeira versao deste codigo TINHA a copia (`= 12`, com o editor em 50) e a
+# assercao Y8 comparava contra a copia -- verde. Lição 12k cometida por mim
+# horas depois de registra-la.
+#
+# O conserto foi APAGAR a segunda constante: hoje a sessao referencia
+# `RegrasDePadrao.seriesMaximas`. Esta mutacao recoloca a copia divergente, e a
+# Y8 -- que agora compara contra o EDITOR -- tem de acusar.
+#
+# O teto e uma COPIA do valor do editor (fonte unica nao deu: este arquivo e
+# compilado dentro da extensao, e referenciar RegrasDePadrao arrastaria o
+# modulo de padrao para o .appex -- ver o cabecalho da constante).
+#
+# Copia so vale se vigiada. A Y8 compara contra RegrasDePadrao.seriesMaximas,
+# nao contra esta constante -- o arnes compila os dois arquivos, a extensao
+# nao. Esta mutacao faz os dois numeros divergirem e a Y8 tem de acusar.
+mutar TreinoEmCurso.swift \
+  '    public static let seriesMaximasNaSessao = 50' \
+  '    public static let seriesMaximasNaSessao = 12'
+roda "teto de series diverge do editor (copia sem vigilancia)"
 
 echo
 echo "══════════════════════════════════════════════"

@@ -17,6 +17,8 @@ cp _scripts/testes_treino_store.swift "$TMP/main.swift"
 echo "── COMPILANDO (produção + asserções) ──"
 if ! xcrun swiftc -O \
       Shared/Corpo/Exercicio.swift \
+      Shared/Corpo/RegistroDeSeries.swift \
+      Shared/Corpo/PadraoDoExercicio.swift \
       Shared/Corpo/TreinoEmCurso.swift \
       Shared/Corpo/ConclusaoDoTreino.swift \
       Shared/Corpo/TreinoStore.swift \

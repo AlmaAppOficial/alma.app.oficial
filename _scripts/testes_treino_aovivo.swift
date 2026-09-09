@@ -731,6 +731,150 @@ confere(estadoAoVivoDoTreino(de: descansando, agora: AGORA_D)
         "✗✗ ASSERÇÃO CEGA")
 
 // ═══════════════════════════════════════════════════════════════════════════
+print("═══ Y · MUDAR O NÚMERO DE SÉRIES ═══")
+
+func sessaoDeTresExercicios() -> TreinoEmCurso {
+    TreinoEmCurso.comecando(
+        nomeDoTreino: "Peito e tríceps",
+        exerciciosVestidos: [exemplo("Supino inclinado com halteres", 4),
+                             exemplo("Crucifixo", 3),
+                             exemplo("Tríceps corda", 3)],
+        agora: T0,
+        sessaoId: "22222222-3333-4444-5555-666666666666")
+}
+
+// Y1 — aumentar de 4 para 5 muda só o exercício ATUAL.
+let aumentada = sessaoDeTresExercicios().ajustandoSeriesDoAtual(para: 5)
+confere(aumentada.exercicios[0].series == 5,
+        "Y1 aumentar 4→5 muda o exercício atual",
+        "\(aumentada.exercicios[0].series)")
+confere(aumentada.exercicios[1].series == 3 && aumentada.exercicios[2].series == 3,
+        "Y2 e NÃO toca nos outros exercícios da sessão")
+confere(aumentada.indice == 0 && aumentada.serie == 1,
+        "Y3 aumentar não mexe em onde a pessoa está")
+
+// Y4 — ☠️ REDUZIR ABAIXO DO JÁ FEITO CONCLUI O EXERCÍCIO, NÃO APAGA NADA.
+// A pessoa está na série 4 (fez 3) e diz "eram 2": o exercício acaba.
+var naQuarta = sessaoDeTresExercicios()
+naQuarta.serie = 4
+let reduzida = naQuarta.ajustandoSeriesDoAtual(para: 2)
+confere(reduzida.indice == 1 && reduzida.serie == 1,
+        "Y4 reduzir abaixo do já feito CONCLUI o exercício e avança",
+        "indice=\(reduzida.indice) serie=\(reduzida.serie)")
+confere(reduzida.concluidos == 1,
+        "Y5 e conta como concluído, não como pulado")
+
+// Y6 — reduzir para EXATAMENTE onde ela está não conclui: ela ainda vai fazer
+// esta série. Borda que separa "acabou" de "esta é a última".
+var naTerceira = sessaoDeTresExercicios()
+naTerceira.serie = 3
+confere(naTerceira.ajustandoSeriesDoAtual(para: 3).indice == 0,
+        "Y6 reduzir para a série atual NÃO conclui — ela ainda faz esta")
+
+// Y7 — piso e teto, os mesmos do editor.
+confere(sessaoDeTresExercicios().ajustandoSeriesDoAtual(para: 0).exercicios[0].series == 1,
+        "Y7 zero vira 1 (piso)")
+// ⚠️ Y8 compara contra `RegrasDePadrao.seriesMaximas` — a constante DO EDITOR,
+// não contra a da sessão. A primeira versão comparava contra a da sessão, que
+// era a coisa sob vigilância: eu tinha posto 12 onde o editor usa 50, escrito
+// "o mesmo do editor" no comentário, e a asserção passou verde. Lição 12k,
+// cometida horas depois de eu a registrar. Hoje só existe uma constante.
+confere(sessaoDeTresExercicios().ajustandoSeriesDoAtual(para: 999).exercicios[0].series
+        == RegrasDePadrao.seriesMaximas,
+        "Y8 999 vira o teto DO EDITOR (cópia vigiada — a comparação é com a fonte)",
+        "\(sessaoDeTresExercicios().ajustandoSeriesDoAtual(para: 999).exercicios[0].series) vs editor \(RegrasDePadrao.seriesMaximas)")
+
+// Y9 — passa pelo `aplicar`, então herda marcador e idempotência de graça.
+let base9 = sessaoDeTresExercicios()
+guard case .aplicado(let aplicada) = aplicar(.ajustarSeries(base9.marcador, novoTotal: 5),
+                                             sobre: base9, agora: T0 + 1_000) else {
+    print("✗✗ Y9 não aplicou"); exit(1)
+}
+confere(aplicada.exercicios[0].series == 5 && aplicada.relogioDeEdicao == 1,
+        "Y9 ajustar séries passa pelo aplicar e incrementa o relógio")
+confere(aplicar(.ajustarSeries(base9.marcador, novoTotal: 6), sobre: aplicada,
+                agora: T0 + 1_100) == .jaAplicado,
+        "Y10 marcador velho é recusado — idempotência de graça")
+
+// Y11 — ☠️ O WIDGET REFLETE. "Sai de graça pelo didSet" é a melhor notícia da
+// enumeração e por isso PRECISA de trava: comportamento que ninguém protege é
+// comportamento que o próximo refactor apaga sem nada ficar vermelho.
+let publicadoAntes = estadoAoVivoDoTreino(de: base9, agora: AGORA_D)
+let publicadoDepois = estadoAoVivoDoTreino(de: aplicada, agora: AGORA_D)
+confere(publicadoAntes?.seriesTotais == 4 && publicadoDepois?.seriesTotais == 5,
+        "Y11 a tela bloqueada publica o total NOVO (Série x de 5)",
+        "antes=\(String(describing: publicadoAntes?.seriesTotais)) depois=\(String(describing: publicadoDepois?.seriesTotais))")
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Y12/Y13 — ☠️ A REGRESSÃO MAIS PROVÁVEL DE TODO O TRABALHO, E É SILENCIOSA.
+//
+// A coerência com reps e carga é o que JUSTIFICA a opção (C). Se mudar séries
+// durante o treino passasse a alterar o padrão, séries se comportaria diferente
+// dos outros dois campos na mesma tela — e ninguém perceberia, porque o efeito
+// só aparece no treino SEGUINTE.
+//
+// A prova possível aqui: o comando `ajustarSeries` produz uma sessão nova e
+// NADA mais. Ele não tem como tocar em `PadraoDoExercicio` — não recebe o
+// repositório de padrões, não o importa, e a função é pura. Isso é verificável
+// por construção, e é o que estas duas asserções fixam.
+let padraoIntocado = aplicada
+confere(padraoIntocado.exercicios[0].nome == base9.exercicios[0].nome
+        && padraoIntocado.exercicios[0].slug == base9.exercicios[0].slug,
+        "Y12 ajustar séries não mexe na identidade do exercício (só no total)")
+confere(padraoIntocado.treinoNome == base9.treinoNome
+        && padraoIntocado.sessaoId == base9.sessaoId,
+        "Y13 e a mudança fica DENTRO da sessão — mesma sessão, mesmo treino")
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Y14/Y15 — ☠️ IDENTIDADE: O EDITOR TEM DE ABRIR O EXERCÍCIO CERTO.
+//
+// A chave persistida deste projeto é o slug do NOME EXIBIDO, não o id
+// (`Workout.id` e `Exercise.id` são UUID por instância). Se a navegação
+// carregar o exercício errado, a pessoa edita o padrão de OUTRO movimento e só
+// descobre semanas depois.
+//
+// Por isso o fixture NÃO usa nomes únicos: usa dois que começam igual e um
+// terceiro que difere só por acento e caixa — o caso que o `folding` de
+// `slugDeExercicio` colapsa.
+let parecidos = TreinoEmCurso.comecando(
+    nomeDoTreino: "Costas",
+    exerciciosVestidos: [exemplo("Remada curvada", 4),
+                         exemplo("Remada curvada com halteres", 3),
+                         exemplo("Rosca Direta", 3)],
+    agora: T0, sessaoId: "33333333-4444-5555-6666-777777777777")
+
+confere(parecidos.exercicios[0].slug == "remada-curvada"
+        && parecidos.exercicios[1].slug == "remada-curvada-com-halteres",
+        "Y14 nomes que começam igual geram slugs DIFERENTES",
+        "\(parecidos.exercicios[0].slug) / \(parecidos.exercicios[1].slug)")
+
+// O exercício que o editor deve receber é o do `indice`, não o primeiro que
+// casar por prefixo. Aqui a pessoa está no SEGUNDO.
+var noSegundo = parecidos
+noSegundo.indice = 1
+confere(noSegundo.exercicioAtual?.nome == "Remada curvada com halteres"
+        && noSegundo.exercicioAtual?.slug == "remada-curvada-com-halteres",
+        "Y15 o exercício atual é o do índice, não o de prefixo parecido",
+        "\(String(describing: noSegundo.exercicioAtual?.nome))")
+
+// Y16 — ☠️ O CASO QUE COLAPSA: acento e caixa somem no slug. "Rosca Direta" e
+// "rosca direta" viram a MESMA chave. Não é defeito a consertar aqui (o slug é
+// insensível de propósito, para renomear com acento não órfã o histórico), mas
+// PRECISA estar escrito: quem buscar exercício por slug numa lista com esses
+// dois nomes vai achar o primeiro, e pode não ser o que a pessoa tocou.
+let slugMaiuscula = slugDeExercicio("Rosca Direta")
+let slugMinuscula = slugDeExercicio("rosca direta")
+let slugComAcento = slugDeExercicio("Rosca Dirêta")
+confere(slugMaiuscula == slugMinuscula && slugMaiuscula == slugComAcento,
+        "Y16 slug colapsa acento e caixa — declarado, não é bug",
+        "\(slugMaiuscula) / \(slugMinuscula) / \(slugComAcento)")
+
+// Y17 — CONTROLE POSITIVO da família: a comparação distingue dois totais.
+confere(publicadoAntes?.seriesTotais != publicadoDepois?.seriesTotais,
+        "Y17 controle positivo: a comparação ENXERGA a mudança de total",
+        "✗✗ ASSERÇÃO CEGA")
+
+// ═══════════════════════════════════════════════════════════════════════════
 print("═══ D · O CARD DEGRADADO (treino esquecido) ═══")
 
 // O limiar é exatamente o tipo de número que alguém mexe sem perceber. As duas

@@ -341,6 +341,85 @@ public struct TreinoEmCurso: Codable, Equatable {
         return n
     }
 
+    /// Muda o total de séries do exercício ATUAL, só nesta sessão.
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// TRÊS DECISÕES DO ASSIS, TODAS COM MOTIVO ESCRITO (09/09/2026)
+    ///
+    /// **1. Só o exercício ATUAL.** Mexer nos outros viraria um editor de
+    /// treino dentro do treino, e não foi o que ele pediu. Quem quer mudar os
+    /// outros usa o editor de padrão.
+    ///
+    /// **2. Vale só para ESTA sessão — não altera o padrão.** Não é economia
+    /// de trabalho: é COERÊNCIA com o que já está escrito na tela. A
+    /// `WorkoutSessionView` diz, sobre reps e carga: *"Fugir do padrão hoje
+    /// NÃO altera o padrão — quem muda o padrão é o editor, de propósito."*
+    /// Se séries mudasse o padrão daqui, ela se comportaria diferente dos
+    /// outros dois campos na MESMA tela. Quem quiser fixar tem um botão que
+    /// leva ao editor — explícito, e não por dedução.
+    ///
+    /// **3. ☠️ REDUZIR ABAIXO DO JÁ FEITO CONCLUI O EXERCÍCIO — NUNCA APAGA.**
+    /// Quem fez 3 séries e diz "eram 2" não pode perder as 3 que fez. E não
+    /// perde: as séries reais moram em `RegistroDeSeries`, coleção própria,
+    /// já gravadas — este número é o DENOMINADOR, não o histórico. Então o
+    /// exercício avança como se a última série tivesse sido concluída, e
+    /// nenhum registro é tocado.
+    ///
+    /// O piso de 1 e o teto de `RegrasDePadrao.seriesMaximas` são os mesmos do
+    /// editor: um número aqui e outro lá seria a mesma regra em dois lugares.
+    public func ajustandoSeriesDoAtual(para novoTotal: Int) -> TreinoEmCurso {
+        guard indice < exercicios.count else { return self }
+        let alvo = max(1, min(novoTotal, Self.seriesMaximasNaSessao))
+        var n = self
+        n.exercicios[indice].series = alvo
+
+        // A pessoa já fez MAIS séries do que o novo total pede: o exercício
+        // acabou. `serie` é 1-based, então "já feitas" = `serie - 1`.
+        if alvo < serie {
+            n.serie = 1
+            return n.avancandoPublico(concluiu: true)
+        }
+        return n
+    }
+
+    /// O teto de séries. **NÃO é um número novo: é o do editor de padrão.**
+    ///
+    /// ☠️ A primeira versão desta linha era `= 12`, com o comentário dizendo
+    /// "o mesmo do editor". O editor usa **50** (`RegrasDePadrao.seriesMaximas`).
+    /// Eu escrevi "o mesmo" e pus outro — e a asserção que deveria pegar isso
+    /// comparava contra ESTA constante, não contra a do editor, então passava
+    /// verde. É a lição 12k do `MOC Lições`, cometida por mim horas depois de
+    /// eu a escrever: **valor de teste derivado da constante sob vigilância
+    /// não vigia nada.**
+    ///
+    /// ── E POR QUE, MESMO ASSIM, É UMA CÓPIA ────────────────────────────────
+    ///
+    /// A primeira correção foi referenciar `RegrasDePadrao.seriesMaximas`
+    /// direto — fonte única, divergência impossível. **Não compilou**, e o erro
+    /// ensinou a restrição: este arquivo é compilado DENTRO DA EXTENSÃO do
+    /// widget (o botão da tela bloqueada precisa do `aplicar`), e
+    /// `PadraoDoExercicio.swift` não está lá. Referenciá-lo arrastaria o módulo
+    /// de padrão inteiro — mais `RegistroDeSeries.swift`, de que ele depende —
+    /// para dentro do `.appex`.
+    ///
+    /// É exatamente o que o cabeçalho de `JejumAtributosAoVivo.swift` proíbe:
+    /// *"Tudo que entra aqui vira peso morto no `.appex`, e — pior — vira
+    /// acoplamento."*
+    ///
+    /// Então fica CÓPIA, com o mesmo valor, **e vigiada de verdade**: a
+    /// asserção `Y8` do arnês compara contra `RegrasDePadrao.seriesMaximas`,
+    /// não contra esta constante. O arnês pode compilar os dois arquivos; a
+    /// extensão não pode. Duplicata guardada é melhor que fonte única comprada
+    /// com acoplamento — mas só porque a guarda existe.
+    public static let seriesMaximasNaSessao = 50
+
+    /// `avancando` é `private`; este é o mesmo caminho, alcançável por
+    /// `ajustandoSeriesDoAtual`. Não é porta nova: chama exatamente a mesma
+    /// função que "concluir a última série" chama.
+    private func avancandoPublico(concluiu: Bool) -> TreinoEmCurso {
+        avancando(concluiu: concluiu)
+    }
+
     public func comSerieAnotada() -> TreinoEmCurso {
         var n = self; n.seriesAnotadas += 1; return n
     }
@@ -507,11 +586,19 @@ public enum ComandoDeTreino: Equatable {
     case pularDescanso(Marcador)
     case pedirEncerrar(Marcador)
     case confirmarEncerrar(Marcador)
+    /// [09/09] Muda o TOTAL de séries do exercício ATUAL, só nesta sessão.
+    ///
+    /// Pedido do Assis: "temos opção de alterar reps e peso, mas é preciso
+    /// poder alterar isso também". Entra como comando, e não como escrita
+    /// direta na View, porque o total é o denominador que a tela bloqueada
+    /// publica ("Série 2 de 4") — mudá-lo pela View deixaria o card mentindo.
+    case ajustarSeries(Marcador, novoTotal: Int)
 
     public var marcador: Marcador {
         switch self {
         case .concluirSerie(let m), .pularDescanso(let m),
              .pedirEncerrar(let m), .confirmarEncerrar(let m): return m
+        case .ajustarSeries(let m, _): return m
         }
     }
 
@@ -522,6 +609,7 @@ public enum ComandoDeTreino: Equatable {
         case .pularDescanso:     return "pularDescanso"
         case .pedirEncerrar:     return "pedirEncerrar"
         case .confirmarEncerrar: return "confirmarEncerrar"
+        case .ajustarSeries:     return "ajustarSeries"
         }
     }
 }
@@ -588,6 +676,8 @@ public func aplicar(_ comando: ComandoDeTreino,
         novo = atual.completandoSerie(agora: agora)
     case .pularDescanso:
         novo = atual.pulandoDescanso()
+    case .ajustarSeries(_, let novoTotal):
+        novo = atual.ajustandoSeriesDoAtual(para: novoTotal)
     case .pedirEncerrar:
         novo = atual
         novo.confirmandoEncerrarDesde = agora

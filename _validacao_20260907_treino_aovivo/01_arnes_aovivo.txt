@@ -83,6 +83,24 @@
   ✓ W10 pedido de encerrar válido publica ATÉ QUANDO vale
   ✓ W11 pedido de encerrar vencido NÃO é publicado como armado
   ✓ W12 controle positivo: a comparação ENXERGA dois estados diferentes
+═══ Y · MUDAR O NÚMERO DE SÉRIES ═══
+  ✓ Y1 aumentar 4→5 muda o exercício atual
+  ✓ Y2 e NÃO toca nos outros exercícios da sessão
+  ✓ Y3 aumentar não mexe em onde a pessoa está
+  ✓ Y4 reduzir abaixo do já feito CONCLUI o exercício e avança
+  ✓ Y5 e conta como concluído, não como pulado
+  ✓ Y6 reduzir para a série atual NÃO conclui — ela ainda faz esta
+  ✓ Y7 zero vira 1 (piso)
+  ✓ Y8 999 vira o teto DO EDITOR (cópia vigiada — a comparação é com a fonte)
+  ✓ Y9 ajustar séries passa pelo aplicar e incrementa o relógio
+  ✓ Y10 marcador velho é recusado — idempotência de graça
+  ✓ Y11 a tela bloqueada publica o total NOVO (Série x de 5)
+  ✓ Y12 ajustar séries não mexe na identidade do exercício (só no total)
+  ✓ Y13 e a mudança fica DENTRO da sessão — mesma sessão, mesmo treino
+  ✓ Y14 nomes que começam igual geram slugs DIFERENTES
+  ✓ Y15 o exercício atual é o do índice, não o de prefixo parecido
+  ✓ Y16 slug colapsa acento e caixa — declarado, não é bug
+  ✓ Y17 controle positivo: a comparação ENXERGA a mudança de total
 ═══ D · O CARD DEGRADADO (treino esquecido) ═══
   ✓ D1 pausa real de 30 min → card INTEIRO, com avanço
   ✓ D2 três horas sem toque → card degradado
@@ -112,7 +130,7 @@
   ✓ C15 controle positivo: a comparação ENXERGA tela ≠ card+aviso
 
 ─────────────────────────────
-passou: 100 · falhou: 0
+passou: 117 · falhou: 0
 O QUE ESTE ARNÊS **NÃO** COBRE, declarado:
   · que a View chame `planoDeAviso` nos ganchos certos — é auditoria de
     simulador, não isto;
