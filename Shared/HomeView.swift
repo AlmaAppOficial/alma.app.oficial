@@ -216,6 +216,7 @@ struct HomeView: View {
             // captura. As sementes ficam: sem elas as telas apareceriam vazias.
             let soVisual = UserDefaults.standard.bool(forKey: "soVisual")
             await MainActor.run { SmokeTestTelas.conferenciaDeAparencia() }
+            await MainActor.run { SmokeTestTelas.conferenciaDasSeries() }
             if !soVisual {
                 await MainActor.run { AuditoriaBloqueadores.executar() }
                 await TesteAudio.executar()

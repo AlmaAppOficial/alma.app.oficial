@@ -229,6 +229,137 @@ enum SmokeTestTelas {
     // sobre card — que é exatamente o risco do modo escuro neste app (texto
     // adaptativo sobre card de cor fixa foi o que gerou a rejeição de julho).
     // Não serve para julgar a barra de abas flutuante.
+    // MARK: - Conferência visual do controle de séries (10/09/2026)
+
+    /// Fotografa o controle de séries na `WorkoutSessionView`, antes e depois
+    /// de mudar 4 → 5, nos dois esquemas de cor.
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// O QUE CADA CAPTURA PRECISA PROVAR — e o nome só pode prometer isso
+    ///
+    ///   `serie_4_inicial`  o controle EXISTE e o botão "Salvar como meu
+    ///                      padrão" está COLADO nele. É o argumento inteiro de
+    ///                      por que o termo se explica sozinho: a ação que
+    ///                      acabou de acontecer é a explicação.
+    ///   `serie_5_na_tela`  o número mudou NA TELA, não só no store. Sem esta,
+    ///                      a asserção Y1 prova o dado e nada sobre o pixel.
+    ///
+    /// ⚠️ Se a captura chamada `serie_5_na_tela` não mostrar o 5, **o nome
+    /// muda, não a conclusão.** Nome que promete mais do que a imagem mostra é
+    /// o começo da prova falsa.
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// O CANÁRIO DE BYTES, E POR QUE ELE NÃO É OPCIONAL
+    ///
+    /// Duas telas diferentes não dão o mesmo tamanho. Quando dão, alguma coisa
+    /// não aconteceu — foi assim que a primeira rodada do padrão, em 03/09,
+    /// entregou "(vazio)" e "(definido)" byte a byte IGUAIS, e ninguém percebeu
+    /// até o Assis rodar `md5` à mão. `exigirDiferentes` é a mesma tranca.
+    ///
+    /// Os dois esquemas de cor entram porque a tela tem os dois, e a lição das
+    /// dez capturas do modo escuro é fotografar **o que se está afirmando**.
+    static func conferenciaDasSeries() {
+        guard UserDefaults.standard.bool(forKey: "conferenciaSeries") else { return }
+
+        let model = AppModel()
+        let health = HealthManager()
+        let store = StoreManager()
+        let access = AccessManager()
+        let storeAlma = StoreKitManager()
+        let hk = HealthKitManager()
+
+        log("═════ SÉRIES — controle na sessão de treino ═════")
+
+        guard let treino = model.workouts.first else {
+            log("  ✗ nenhum treino no catálogo — nada a fotografar")
+            return
+        }
+
+        func renderizar<V: View>(_ nome: String, _ view: V, _ esquema: ColorScheme) -> Data? {
+            let conteudo = view
+                .environment(\.locale, Locale(identifier: "pt_BR"))
+                .environment(\.colorScheme, esquema)
+                .environmentObject(model)
+                .environmentObject(health)
+                .environmentObject(store)
+                .environmentObject(access)
+                .environmentObject(storeAlma)
+                .environmentObject(hk)
+
+            let quadro = CGRect(origin: .zero, size: UIScreen.main.bounds.size)
+            let host = UIHostingController(rootView: AnyView(conteudo))
+            host.overrideUserInterfaceStyle = esquema == .dark ? .dark : .light
+            host.view.frame = quadro
+
+            let janela = UIWindow(frame: quadro)
+            janela.overrideUserInterfaceStyle = host.overrideUserInterfaceStyle
+            janela.rootViewController = host
+            janela.isHidden = false
+            janela.layoutIfNeeded()
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.30))
+
+            let desenhista = UIGraphicsImageRenderer(bounds: quadro)
+            let imagem = desenhista.image { _ in
+                host.view.drawHierarchy(in: quadro, afterScreenUpdates: true)
+            }
+            let rotulo = "\(esquema == .dark ? "escuro" : "claro") · \(nome)"
+            salvar(imagem, como: rotulo)
+            log("  \(rotulo)")
+            janela.isHidden = true
+            janela.rootViewController = nil
+            return dadosDaCaptura(rotulo)
+        }
+
+        var capturas: [ColorScheme: (Data?, Data?)] = [:]
+
+        for esquema in [ColorScheme.light, .dark] {
+            // ── ANTES: sessão nova, o exercício com o que o catálogo diz ──
+            TreinoStore.shared.semear(TreinoEmCurso.comecando(
+                nomeDoTreino: treino.name,
+                exerciciosVestidos: treino.exercises.map { model.comPadrao($0) },
+                agora: TreinoEmCurso.agoraMs(),
+                sessaoId: UUID().uuidString))
+            let seriesAntes = TreinoStore.shared.emCurso?.exercicioAtual?.series ?? 0
+            let antes = renderizar("Corpo · Treino serie_\(seriesAntes)_inicial",
+                                   WorkoutSessionView(workout: treino), esquema)
+
+            // ── DEPOIS: o MESMO caminho que o botão + usa, não uma escrita
+            //    direta. Se o comando não aplicar, a captura sai igual e o
+            //    canário acusa — que é o ponto.
+            if let m = TreinoStore.shared.emCurso?.marcador {
+                TreinoStore.shared.executar(.ajustarSeries(m, novoTotal: seriesAntes + 1))
+            }
+            let seriesDepois = TreinoStore.shared.emCurso?.exercicioAtual?.series ?? 0
+            let depois = renderizar("Corpo · Treino serie_\(seriesDepois)_na_tela",
+                                    WorkoutSessionView(workout: treino), esquema)
+
+            capturas[esquema] = (antes, depois)
+            log("  → store: \(seriesAntes) → \(seriesDepois) séries")
+        }
+
+        // ── O CANÁRIO ──────────────────────────────────────────────────────
+        for (esquema, par) in capturas {
+            let nome = esquema == .dark ? "escuro" : "claro"
+            guard let a = par.0, let b = par.1 else {
+                log("  ✗✗ SÉRIES \(nome): captura não foi escrita; nada a comparar")
+                continue
+            }
+            if a == b {
+                log("  ✗✗ SÉRIES \(nome): as duas capturas são BYTE A BYTE IGUAIS."
+                    + " Ou o controle não redesenha, ou o comando não aplicou."
+                    + " A prova está morta — não use estas imagens.")
+            } else {
+                log("  ✓ séries \(nome): capturas diferem (\(a.count) vs \(b.count) bytes)")
+            }
+        }
+
+        // Não deixa sessão no disco: a próxima execução tem de começar do mesmo
+        // lugar que esta. É a lição da rodada inválida do padrão em 03/09.
+        TreinoStore.shared.semear(nil)
+    }
+
     static func conferenciaDeAparencia() {
         guard UserDefaults.standard.bool(forKey: "conferenciaAparencia") else { return }
 
