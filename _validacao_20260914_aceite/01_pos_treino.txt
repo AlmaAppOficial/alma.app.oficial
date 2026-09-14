@@ -1,0 +1,22 @@
+═══ LEITURA DO IPHONE · 2026-09-14 13:49:57 ═══
+
+carimbo do processo: Alma.App.Oficial · concluirSerie · 2026-09-14T12:48:31Z
+
+── a sessão ──
+  treino            Full Body — Força
+  sessaoId          5831FE0B
+  fase              CONCLUIDA
+  exercício         3 de 3  ·  série 1
+  concluidos        4
+  comecouEm         13:46:37
+  descansoTerminaEm —
+
+── ☠️ OS CAMPOS QUE DECIDEM A CORRIDA ──
+  ultimoEditor      aovivo   ✅ tela bloqueada
+  relogioDeEdicao   23   (tem de subir de 1 em 1)
+  ultimaEdicaoEm    13:48:31
+  logRegistrado     True   (true = o dia foi gravado)
+  confirmandoDesde  —
+
+── histórico ──
+  workoutDays       ['2026-09-14', '2026-09-08']

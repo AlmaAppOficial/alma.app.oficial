@@ -1,0 +1,155 @@
+═══ MUTAÇÃO — TREINO NA TELA BLOQUEADA ═══
+
+── base (tem de estar verde) ──
+  ✓ base verde
+
+── A-M1 · o aviso volta a agendar a CONSTANTE em vez do que sobrou ──
+  ✓ vermelha (1 asserções) — aviso agendado com a duração padrão, não com o restante
+
+── A-M2 · o descanso vencido volta a agendar (aviso de 0 s) ──
+  ✓ vermelha (2 asserções) — descanso vencido agenda em vez de cancelar
+
+── A-M3 · sem descanso deixa de cancelar (aviso órfão sobrevive) ──
+  ✓ vermelha (1 asserções) — ausência de descanso não cancela o aviso pendente
+
+── S-M1 · a identidade da sessão volta a ser FABRICADA por acesso ──
+  ✓ vermelha (1 asserções) — uuidEstavel devolve identidade nova a cada chamada
+
+── S-M2 · o derivador colapsa tudo numa constante ──
+  ✓ vermelha (1 asserções) — identidade derivada ignora o texto (todas as sessões colidem)
+
+── R-M1 · ☠️ A GUARDA DO MARCADOR SOME (o toque duplo volta) ──
+  ✓ vermelha (8 asserções) — aplicar ignora o marcador e aplica sempre
+
+── R-M2 · o relógio de edição para de incrementar ──
+  ✓ vermelha (10 asserções) — relogioDeEdicao não incrementa
+
+── R-M3 · a sessão errada passa a ser aceita (atividade órfã) ──
+  ✓ vermelha (1 asserções) — botão de um treino de ontem aplica no treino de hoje
+
+── E-M1 · a janela de confirmação some (UM toque encerra) ──
+  ✓ vermelha (1 asserções) — confirmar encerrar não checa a janela de 5 s
+
+── E-M2 · a janela nunca expira ──
+  ✓ vermelha (3 asserções) — pedido de encerrar fica armado para sempre
+
+── E-M3 · concluir série deixa de desarmar o pedido ──
+  ✓ vermelha (1 asserções) — gatilho de encerrar continua armado depois de concluir série
+
+── V-M1 · um campo novo vira OBRIGATÓRIO na leitura ──
+  ✓ vermelha (1 asserções) — campo novo obrigatório apaga a sessão da versão anterior
+
+── V-M2 · o decodificador aceita sessão sem identidade ──
+_scripts/mutacao_treino_aovivo.sh: line 21: 25740 Trace/BPT trap: 5       "$T/t" > "$T/saida.txt" 2>&1
+  ✓ vermelha (10 asserções) — controle positivo cego: sessão sem sessaoId passaria
+
+── G-M1 · ☠️ A MIGRAÇÃO APAGA A ORIGEM ANTES DE CONFERIR ──
+  ✓ vermelha (1 asserções) — migração apaga a origem antes de verificar (perde a sessão)
+
+── G-M2 · a verificação compara a cópia consigo mesma ──
+  ✓ vermelha (2 asserções) — verificação relê a própria cópia em vez do destino
+
+── G-M3 · sem acesso ao grupo, a migração segue em frente ──
+  ✓ vermelha (1 asserções) — grupo inacessível não interrompe a migração
+
+── G-M4 · o grupo passa a ser sobrescrito pela sessão antiga ──
+  ✓ vermelha (2 asserções) — sessão do grupo sobrescrita pela antiga de .standard
+
+── H-M1 · ☠️ `executar` grava mesmo quando o comando foi RECUSADO ──
+  ✓ vermelha (2 asserções) — executar apaga a sessão quando o comando é recusado
+
+── H-M2 · ☠️ `executar` deixa de LER DO DISCO ──
+  ✓ vermelha (6 asserções) — executar aplica sem ler o disco
+
+── H-M3 · encerrar confirmado não apaga a sessão do disco ──
+  ✓ vermelha (1 asserções) — encerrado não apaga a sessão do disco
+
+── H-M4 · a releitura do app volta a REGRAVAR o disco ──
+  ✓ vermelha (1 asserções) — recarregarDoDisco regrava o que acabou de ler
+
+── W-M1 · ☠️ a tela bloqueada publica a fase CRUA ──
+  ✓ vermelha (1 asserções) — publica a fase crua em vez da derivada do relógio
+
+── W-M2 · o pedido de encerrar VENCIDO passa a ser publicado ──
+  ✓ vermelha (1 asserções) — pedido de encerrar vencido publicado como armado
+
+── W-M3 · APOSENTADA em 08/09 — a garantia que ela atacava foi revertida ──
+
+── W-M4 · o marcador publicado congela ──
+  ✓ vermelha (1 asserções) — marcador publicado com relógio fixo
+
+── C-M1 · ☠️ O CAMINHO DE CONCLUSÃO SOME ──
+  ✓ vermelha (4 asserções) — planoDeConclusao nunca devolve retorno
+
+── C-M2 · o app aberto passa a receber AVISO também (retorno duplicado) ──
+  ✓ vermelha (2 asserções) — app em primeiro plano também recebe aviso
+
+── C-M3 · a trava de uma vez só some (retorno repetido) ──
+  ✓ vermelha (1 asserções) — retorno de conclusão se repete a cada volta ao app
+
+── C-M4 · ☠️ A GRAVAÇÃO DO DIA DEIXA DE CONFERIR SE PEGOU ──
+  ✓ vermelha (1 asserções) — gravação do dia não confere se pegou
+
+── C-M5 · o aviso volta ao prefixo que o interruptor de água apaga ──
+  ✓ vermelha (1 asserções) — aviso de conclusão cai no dono .corpo
+
+── C-M6 · o card final volta a sumir sem dar retorno ──
+  ✓ vermelha (3 asserções) — treino concluído some da tela sem resumo
+
+── D-M1 · ☠️ O CARD NUNCA DEGRADA (avanço para sempre) ──
+  ✓ vermelha (5 asserções) — card nunca degrada
+
+── D-M2 · ☠️ O CARD DEGRADA CEDO DEMAIS ──
+  ✓ vermelha (3 asserções) — limiar cai para 1 minuto (degrada durante o descanso)
+
+── D-M3 · o limiar passa do teto de 8 h do iOS ──
+  ✓ vermelha (4 asserções) — limiar maior que o teto de 8 h
+
+── D-M4 · a referência vira 'agora' (a conta nunca fecha) ──
+  ✓ vermelha (5 asserções) — referência do abandono vira agora
+
+── D-M5 · sessão sem ultimaEdicaoEm deixa de ter referência ──
+  ✓ vermelha (1 asserções) — sessão antiga sem ultimaEdicaoEm nunca degrada
+
+── Y-M1 · ☠️ REDUZIR AS SÉRIES APAGA TRABALHO FEITO ──
+  ✓ vermelha (2 asserções) — reduzir series faz a pessoa repetir serie ja feita
+
+── Y-M2 · o ajuste vaza para os OUTROS exercicios ──
+  ✓ vermelha (1 asserções) — ajuste de series vaza para os outros exercicios
+
+── Y-M3 · o piso e o teto somem ──
+  ✓ vermelha (2 asserções) — series sem piso nem teto
+
+── Y-M4 · ☠️ O WIDGET DEIXA DE REFLETIR O TOTAL NOVO ──
+  ✓ vermelha (4 asserções) — tela bloqueada publica total fixo, nao o da sessao
+
+── Y-M5 · ☠️ O TETO DA SESSAO VOLTA A SER UMA COPIA ──
+  ✓ vermelha (1 asserções) — teto de series diverge do editor (copia sem vigilancia)
+
+── Z-M1 · ☠️ A NAVEGACAO VOLTA A BUSCAR SO POR SLUG ──
+  ✓ vermelha (2 asserções) — navegacao ignora o indice e abre o primeiro slug que casa
+
+── Z-M2 · a navegacao INVENTA um exercicio que nao existe mais ──
+  ✓ vermelha (2 asserções) — exercicio inexistente devolve indice 0 em vez de nil
+
+── V2-M1 · ☠️ AJUSTAR SERIES DERRUBA O DESCANSO EM CURSO ──
+  ✓ vermelha (2 asserções) — ajustar series apaga o descanso que estava correndo
+
+── T2-M1 · ☠️ A DURACAO VOLTA A CRESCER NA TELA DE CONCLUSAO ──
+  ✓ vermelha (3 asserções) — duracao de conclusao volta a contar ao vivo
+
+── T2-M2 · ☠️ O CRONOMETRO CONGELA DURANTE O TREINO (o defeito PIOR) ──
+  ✓ vermelha (2 asserções) — duracao congela tambem durante o treino
+
+── T2-M3 · o fim vira o comeco (duracao sempre 1 min) ──
+  ✓ vermelha (3 asserções) — instante de fim vira o de inicio
+
+══════════════════════════════════════════════
+  46 vermelhas · 0 furos · 0 não compilaram · 0 não aplicadas
+
+  O QUE ESTE SCRIPT NÃO EXECUTA, declarado:
+    · nenhuma View — que a View CHAME planoDeAviso nos ganchos certos
+      continua sem cobertura, e é auditoria de simulador;
+    · UNUserNotificationCenter e ActivityKit não existem no Mac;
+    · nenhum botão de tela bloqueada foi tocado.
+══════════════════════════════════════════════

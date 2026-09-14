@@ -1,0 +1,8 @@
+═══ LEITURA DO IPHONE · 2026-09-14 13:45:38 ═══
+
+carimbo do processo: Alma.App.Oficial · concluirSerie · 2026-09-08T11:47:29Z
+
+SEM SESSÃO no disco.
+
+── histórico ──
+  workoutDays       ['2026-09-08']

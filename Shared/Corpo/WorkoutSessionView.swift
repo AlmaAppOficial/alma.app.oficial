@@ -689,7 +689,16 @@ struct WorkoutSessionView: View {
     /// Duração medida do relógio, não a do template — agora lida do store, que
     /// guarda QUANDO a sessão começou e sobrevive ao app morrer.
     private var duracaoRealTexto: String {
-        emCurso?.duracaoRealTexto(agora: TreinoEmCurso.agoraMs()) ?? "1 min"
+        // [14/09] `duracaoParaExibir` e NÃO `duracaoRealTexto(agora:)`.
+        //
+        // Com o segundo, esta tela contava tempo DEPOIS de o treino acabar: o
+        // Assis viu "2 min" aqui e "1 min" no card da tela bloqueada, no mesmo
+        // minuto, e o número daqui crescia enquanto ele olhava. O card estava
+        // certo — o treino acabou às 13:48:31; esta tela usava `Date()`.
+        //
+        // Agora as duas superfícies chamam o MESMO ponto, que congela no fim
+        // quando há fim e continua ao vivo enquanto não há.
+        emCurso?.duracaoParaExibir(agora: TreinoEmCurso.agoraMs()) ?? "1 min"
     }
 
     /// Põe o AVISO de acordo com a fase que o store está publicando.

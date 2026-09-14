@@ -1,0 +1,164 @@
+── COMPILANDO (produção + asserções) ──
+═══ A · O AVISO DE FIM DE DESCANSO ═══
+  ✓ A1 sem descanso → cancelar
+  ✓ A2 descanso recém-começado → agendar 60 s
+  ✓ A3 restaurado no meio → agenda os 43 s que sobraram (≠ 60 da constante)
+  ✓ A4 descanso vencido → cancelar (e não agendar 0 s)
+  ✓ A5 na borda exata do fim → cancelar
+  ✓ A6 controle positivo: a comparação ENXERGA um plano errado
+═══ S · A IDENTIDADE DA SESSÃO ═══
+  ✓ S1 sessaoId já-UUID sai idêntico
+  ✓ S2 sessaoId não-UUID: duas leituras devolvem a MESMA identidade
+  ✓ S3 textos diferentes → identidades diferentes
+  ✓ S4 invariante: comecando() produz sessaoId parseável
+  ✓ S5 sessaoUUID de uma sessão nova é o próprio sessaoId
+  ✓ S6 controle positivo: a comparação de UUID distingue dois sorteios
+═══ V · VERSÃO DO FORMATO E COMPATIBILIDADE ═══
+  ✓ V1 uma sessão da forma anterior a 07/09 ainda abre
+  ✓ V2 os campos que existiam saem com os valores do fixture (≠ padrão)
+  ✓ V3 versaoDoFormato ausente → 1
+  ✓ V4 relogioDeEdicao ausente → 0
+  ✓ V5 os campos de diagnóstico ausentes → nil
+  ✓ V6 sessão antiga não nasce com pedido de encerrar armado
+  ✓ V7 controle positivo: sessão sem sessaoId é RECUSADA
+═══ I · IDEMPOTÊNCIA (o toque duplo) ═══
+  ✓ I1 concluir série avança a série e incrementa o relógio de edição
+  ✓ I2 o MESMO marcador aplicado de novo → jaAplicado (uma série, não duas)
+  ✓ I3 marcador com relógio MAIOR que o disco → recusado
+  ✓ I4 marcador de outra sessão → sessaoErrada
+  ✓ I5 sem sessão no disco → semSessao
+═══ R · RECONCILIAÇÃO ENTRE DOIS ESCRITORES ═══
+  ✓ R1 a tela bloqueada aplicou: série 2, relógio 1
+  ✓ R2 o app, ao abrir, lê do disco a MESMA série 2
+  ✓ R3 dois escritores com o MESMO marcador → uma série avançada, não duas
+  ✓ R4 o relógio de edição andou exatamente uma casa
+  ✓ R5 ultimoEditor guarda quem aplicou de fato
+═══ E · ENCERRAR COM CONFIRMAÇÃO NA PRÓPRIA ATIVIDADE ═══
+  ✓ E1 o primeiro toque NÃO encerra o treino
+  ✓ E2 o pedido fica armado (o botão vira "Encerrar?")
+  ✓ E3 aos 4 s ainda armado
+  ✓ E4 aos 6,1 s já não está armado — SEM nenhuma escrita
+  ✓ E5 perguntar pela expiração NÃO gravou nada (byte a byte)
+  ✓ E6 o segundo toque dentro de 5 s encerra o treino
+  ✓ E7 confirmação fora da janela → pedidoExpirado, e o treino CONTINUA
+  ✓ E8 concluir série desarma o pedido de encerrar pendente
+═══ G · MIGRAÇÃO DE .standard PARA O APP GROUP ═══
+  ✓ G1 migração bem-sucedida devolve .migrado
+  ✓ G2 a sessão APARECE no grupo com os valores do fixture (≠ padrão)
+  ✓ G3 a sessão no grupo é igual à original, campo a campo
+  ✓ G4 só DEPOIS de conferir, a origem é apagada
+  ✓ G5 releitura que não bate → .verificacaoFalhou
+  ✓ G6 ☠️ a sessão CONTINUA na origem — a verificação falhou, nada foi apagado
+  ✓ G7 suíte do grupo inacessível → .semAcessoAoGrupo
+  ✓ G8 sem acesso ao grupo, a sessão CONTINUA na origem
+  ✓ G9 grupo já tem sessão legível → .jaEstavaNoGrupo
+  ✓ G10 a sessão do grupo NÃO foi sobrescrita pela de .standard
+  ✓ G11 a origem superada é apagada (não sobram duas cópias divergindo)
+  ✓ G12 sem sessão antiga → .nadaAMigrar
+  ✓ G13 controle positivo: o dublê realmente NÃO grava
+═══ H · O CAMINHO DOS DOIS PROCESSOS (TreinoStore.executar) ═══
+  ✓ H1 o comando da extensão fica GRAVADO no disco compartilhado
+  ✓ H2 o disco registra que quem escreveu foi a extensão
+  ✓ H3 §3.5: o app, ao reler, mostra a série 3 (índice 2) que o botão gravou
+  ✓ H4 o toque duplo NÃO grava: o disco continua na série avançada uma vez
+  ✓ H5 o primeiro toque não apaga a sessão do disco
+  ✓ H6 a confirmação dentro da janela apaga a sessão do disco
+  ✓ H7 comando recusado não escreve NADA no disco (byte a byte)
+  ✓ H8a disco começa vazio
+  ✓ H8 outra instância do disco enxerga a escrita (não foi só cache)
+  ✓ H9 recarregarDoDisco traz para a tela o que o OUTRO processo gravou
+  ✓ H10 e faz isso SEM nenhuma escrita de volta
+  ✓ H11 controle positivo: o contador de escritas realmente conta
+═══ W · O QUE A TELA BLOQUEADA PUBLICA ═══
+  ✓ W1 sem sessão → nada a publicar
+  ✓ W2 treino concluído → card FINAL (não some sem dar retorno)
+  ✓ W2b e a linha do card é a MESMA da tela do app e do aviso
+  ✓ W3 descanso vencido é publicado como EXERCITANDO (fase derivada)
+  ✓ W4 e publicar NÃO gravou nada na sessão (byte a byte)
+  ✓ W5 descanso correndo publica a data de término
+  ✓ W6 e a data de início, para o sistema desenhar a contagem
+  ✓ W7 o marcador (sessaoId, relógio) viaja no estado publicado
+  ✓ W8 o nome do exercício é publicado
+  ✓ W9 séries do exercício e total de exercícios vêm do retrato da sessão
+  ✓ W10 pedido de encerrar válido publica ATÉ QUANDO vale
+  ✓ W11 pedido de encerrar vencido NÃO é publicado como armado
+  ✓ W12 controle positivo: a comparação ENXERGA dois estados diferentes
+═══ Y · MUDAR O NÚMERO DE SÉRIES ═══
+  ✓ Y1 aumentar 4→5 muda o exercício atual
+  ✓ Y2 e NÃO toca nos outros exercícios da sessão
+  ✓ Y3 aumentar não mexe em onde a pessoa está
+  ✓ Y4 reduzir abaixo do já feito CONCLUI o exercício e avança
+  ✓ Y5 e conta como concluído, não como pulado
+  ✓ Y6 reduzir para a série atual NÃO conclui — ela ainda faz esta
+  ✓ Y7 zero vira 1 (piso)
+  ✓ Y8 999 vira o teto DO EDITOR (cópia vigiada — a comparação é com a fonte)
+  ✓ Y9 ajustar séries passa pelo aplicar e incrementa o relógio
+  ✓ Y10 marcador velho é recusado — idempotência de graça
+  ✓ Y11 a tela bloqueada publica o total NOVO (Série x de 5)
+  ✓ Y12 ajustar séries não mexe na identidade do exercício (só no total)
+  ✓ Y13 e a mudança fica DENTRO da sessão — mesma sessão, mesmo treino
+  ✓ Y14 nomes que começam igual geram slugs DIFERENTES
+  ✓ Y15 o exercício atual é o do índice, não o de prefixo parecido
+  ✓ Y16 slug colapsa acento e caixa — declarado, não é bug
+  ✓ Y17 controle positivo: a comparação ENXERGA a mudança de total
+═══ T2 · A DURAÇÃO CONGELA NO FIM (o 1 min × 2 min) ═══
+  ✓ T2-1 concluído: a duração congela no FIM, não cresce na tela
+  ✓ T2-2 controle: pelo caminho ANTIGO daria 3 min (o defeito)
+  ✓ T2-3 card, aviso e tela do app dizem o MESMO número
+  ✓ T2-4 sessão em curso não tem instante de fim
+  ✓ T2-5 e a duração dela CONTINUA andando com o relógio
+  ✓ T2-6 sessão antiga sem ultimaEdicaoEm cai no relógio (sem quebrar)
+  ✓ T2-7 controle positivo: os dois caminhos dão respostas DIFERENTES
+═══ Z · A NAVEGAÇÃO ABRE O EXERCÍCIO CERTO ═══
+  ✓ Z1 slug repetido no treino → abre o do ÍNDICE, não o primeiro que casa
+  ✓ Z2 o mesmo slug no índice 0 abre o índice 0
+  ✓ Z3 índice que não confere cai na busca por slug
+  ✓ Z4 índice fora da faixa cai na busca por slug
+  ✓ Z5 exercício que não existe mais → nil, não inventa
+  ✓ Z6 catálogo vazio → nil
+  ✓ Z7 controle positivo: índices diferentes, respostas diferentes
+═══ V2 · A VOLTA DE OUTRA TELA NO MEIO DO TREINO ═══
+  ✓ V2-1 ajustar séries não move a pessoa de lugar
+  ✓ V2-2 e o descanso em curso continua, com o MESMO instante de término
+  ✓ V2-3 e o que já foi feito continua contado, na MESMA sessão
+  ✓ V2-4 a sessão sobrevive à ida-e-volta byte a byte (mora no disco, não na View)
+  ✓ V2-5 e o total NOVO sobreviveu à volta
+  ✓ V2-6 o card na volta: série 2 de 5, com o descanso ainda correndo
+═══ D · O CARD DEGRADADO (treino esquecido) ═══
+  ✓ D1 pausa real de 30 min → card INTEIRO, com avanço
+  ✓ D2 três horas sem toque → card degradado
+  ✓ D0 o limiar é 60 min (decisão do Assis, 08/09 — ver o cabeçalho)
+  ✓ D3 na borda exata do limiar → degradado
+  ✓ D4 toque há 30 s → não degradado
+  ✓ D5a estava degradada
+  ✓ D5 um toque tira a sessão do estado degradado — sem nada agendado
+  ✓ D6 sessão sem ultimaEdicaoEm usa comecouEm como referência
+  ✓ D7 o limiar é menor que o teto de 8 h do iOS
+  ✓ D8 controle positivo: a função responde DIFERENTE dos dois lados
+═══ C · O RETORNO DE CONCLUSÃO ═══
+  ✓ C1 treino em curso → nenhum retorno de conclusão
+  ✓ C2 sem sessão → nada
+  ✓ C3 app em primeiro plano → só a tela, SEM aviso
+  ✓ C4 os números são os mesmos da completionView
+  ✓ C5 fora do app → card final + aviso local
+  ✓ C6 o aviso usa a MESMA linha do card (uma fonte só)
+  ✓ C7 retorno já dado não se repete (trava em logRegistrado)
+  ✓ C8 o aviso usa prefixo próprio (treino_), não workout
+  ✓ C9 o aviso não promete resultado nem elogia
+  ✓ C10 grava o dia em workoutDays sem passar pelo AppModel
+  ✓ C11 e no MESMO formato que o AppModel lê (array de String)
+  ✓ C12 gravar duas vezes o mesmo dia não duplica
+  ✓ C13 escrita que não pega devolve false (não marca logRegistrado)
+  ✓ C14 sem store acessível → false, e nada se perde em silêncio
+  ✓ C15 controle positivo: a comparação ENXERGA tela ≠ card+aviso
+
+─────────────────────────────
+passou: 137 · falhou: 0
+O QUE ESTE ARNÊS **NÃO** COBRE, declarado:
+  · que a View chame `planoDeAviso` nos ganchos certos — é auditoria de
+    simulador, não isto;
+  · que o `UNUserNotificationCenter` receba e cumpra o pedido, nem que o
+    aviso chegue com o telefone travado (só existe no aparelho);
+  · nenhuma View, nenhum ActivityKit, nenhum botão.
+A lacuna DIMINUIU com a família A — não fechou.
+VERDE

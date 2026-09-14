@@ -875,6 +875,82 @@ confere(publicadoAntes?.seriesTotais != publicadoDepois?.seriesTotais,
         "✗✗ ASSERÇÃO CEGA")
 
 // ═══════════════════════════════════════════════════════════════════════════
+print("═══ T2 · A DURAÇÃO CONGELA NO FIM (o 1 min × 2 min) ═══")
+
+// ☠️ Defeito medido no iPhone do Assis em 14/09: a tela bloqueada dizia
+// "1 min" e a do app "2 min", para o mesmo treino, no mesmo minuto.
+//
+// ⚠️ OS NÚMEROS DESTE FIXTURE SÃO OS DO APARELHO DELE, e são escolhidos para
+// DIVERGIR nos dois caminhos — Regra 1.1. Um treino de, digamos, 300 s daria
+// "5 min" pelos dois caminhos e a asserção passaria com e sem o conserto.
+//
+//   comecouEm      13:46:37
+//   conclusão      13:48:31  → 114 s = 1 min 54 s → "1 min"
+//   olhado às      13:49:57  →  200 s            → "3 min"  ← o que crescia
+//
+// 1 ≠ 3: os dois caminhos dão respostas diferentes, então a asserção enxerga.
+let T2_COMECOU: Int64 = 1_757_000_000_000
+let T2_CONCLUIU = T2_COMECOU + 114_000       // 1 min 54 s depois
+let T2_OLHANDO  = T2_COMECOU + 200_000       // a pessoa parada na tela
+
+var concluidoComFim = sessaoDeTresExercicios()
+concluidoComFim.fase = .concluida
+concluidoComFim.concluidos = 3
+concluidoComFim.comecouEm = T2_COMECOU
+concluidoComFim.ultimaEdicaoEm = T2_CONCLUIU
+
+// T2-1 — ☠️ A ASSERÇÃO QUE CARREGA O CONSERTO. O número NÃO muda com o tempo
+// parado na tela de conclusão.
+confere(concluidoComFim.duracaoParaExibir(agora: T2_OLHANDO) == "1 min",
+        "T2-1 concluído: a duração congela no FIM, não cresce na tela",
+        "\(concluidoComFim.duracaoParaExibir(agora: T2_OLHANDO))")
+
+// T2-2 — e o valor errado é mesmo outro: prova que T2-1 não é coincidência.
+confere(concluidoComFim.duracaoRealTexto(agora: T2_OLHANDO) == "3 min",
+        "T2-2 controle: pelo caminho ANTIGO daria 3 min (o defeito)",
+        "\(concluidoComFim.duracaoRealTexto(agora: T2_OLHANDO))")
+
+// T2-3 — ☠️ AS DUAS SUPERFÍCIES MOSTRAM O MESMO NÚMERO. É o que o usuário vê.
+let cardT2 = estadoAoVivoDoTreino(de: concluidoComFim,
+                                  agora: Date(timeIntervalSince1970: TimeInterval(T2_OLHANDO) / 1000))
+let planoT2 = planoDeConclusao(para: concluidoComFim, appEmPrimeiroPlano: false, agora: T2_OLHANDO)
+var linhaDoAviso = ""
+if case .cardEAviso(let r) = planoT2 { linhaDoAviso = r.duracaoTexto }
+confere(cardT2?.linhaFinal?.contains("1 min") == true
+        && linhaDoAviso == "1 min"
+        && concluidoComFim.duracaoParaExibir(agora: T2_OLHANDO) == "1 min",
+        "T2-3 card, aviso e tela do app dizem o MESMO número",
+        "card=\(String(describing: cardT2?.linhaFinal)) aviso=\(linhaDoAviso)")
+
+// T2-4 — ☠️ E A SESSÃO EM ANDAMENTO CONTINUA CONTANDO AO VIVO. O conserto é
+// para a tela de CONCLUSÃO; congelar durante o treino trocaria um defeito
+// visível por um pior — o cronômetro parado no meio da sessão.
+var emAndamento = sessaoDeTresExercicios()
+emAndamento.comecouEm = T2_COMECOU
+emAndamento.ultimaEdicaoEm = T2_CONCLUIU      // já houve mutação, mas NÃO acabou
+confere(emAndamento.terminouEm == nil,
+        "T2-4 sessão em curso não tem instante de fim")
+confere(emAndamento.duracaoParaExibir(agora: T2_OLHANDO) == "3 min",
+        "T2-5 e a duração dela CONTINUA andando com o relógio",
+        "\(emAndamento.duracaoParaExibir(agora: T2_OLHANDO))")
+
+// T2-6 — sessão concluída ANTES de 07/09 não tem `ultimaEdicaoEm`. Cai no
+// `agora`, que é o comportamento de antes — pior que congelar, melhor que
+// mostrar nada.
+var concluidoAntigo = concluidoComFim
+concluidoAntigo.ultimaEdicaoEm = nil
+confere(concluidoAntigo.duracaoParaExibir(agora: T2_OLHANDO) == "3 min",
+        "T2-6 sessão antiga sem ultimaEdicaoEm cai no relógio (sem quebrar)")
+
+// T2-7 — CONTROLE POSITIVO: a comparação distingue os dois números. Se
+// "1 min" e "3 min" fossem tratados como iguais, T2-1 e T2-2 não poderiam ser
+// ambas verdadeiras.
+confere(concluidoComFim.duracaoParaExibir(agora: T2_OLHANDO)
+        != concluidoComFim.duracaoRealTexto(agora: T2_OLHANDO),
+        "T2-7 controle positivo: os dois caminhos dão respostas DIFERENTES",
+        "✗✗ ASSERÇÃO CEGA — o fixture não separa os caminhos")
+
+// ═══════════════════════════════════════════════════════════════════════════
 print("═══ Z · A NAVEGAÇÃO ABRE O EXERCÍCIO CERTO ═══")
 
 // ⚠️ O FIXTURE USA NOMES QUE COLIDEM, NUNCA NOMES ÚNICOS.

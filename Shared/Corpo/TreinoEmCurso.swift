@@ -484,6 +484,46 @@ public struct TreinoEmCurso: Codable, Equatable {
 
     /// Duração MEDIDA, em minutos, piso 1 — o número que o iOS teve de
     /// consertar em 03/08 por mostrar a duração do template.
+    /// O instante em que o treino ACABOU — ou `nil` se ainda está em curso.
+    ///
+    /// ═══════════════════════════════════════════════════════════════════════
+    /// ☠️ O DEFEITO QUE ISTO FECHA — achado no aparelho do Assis em 14/09
+    ///
+    /// A tela bloqueada dizia **"1 min"** e a tela do app **"2 min"**, para o
+    /// MESMO treino, no mesmo minuto. Medido, não deduzido:
+    ///
+    ///   comecouEm 13:46:37 · conclusão 13:48:31 → 114 s = 1 min 54 s
+    ///   card:  `agora` = instante da PUBLICAÇÃO (13:48:31) → 1 min  ✅ certo
+    ///   app:   `agora` = `Date()` no REDESENHO   (13:48:40) → 2 min  ❌ errado
+    ///
+    /// E o número do app **continuava crescendo**: às 13:49:57 daria 3 min.
+    /// Cada segundo olhando a tela de conclusão aumentava o "tempo de treino".
+    ///
+    /// O card estava certo; a tela do app contava tempo DEPOIS de o treino ter
+    /// acabado. Não era regressão desta frente — a tela sempre calculou ao
+    /// vivo. O que mudou foi passar a existir uma segunda superfície com o
+    /// valor congelado, e a divergência ficar visível.
+    ///
+    /// ⚠️ A peça já existia: `ultimaEdicaoEm` é, numa sessão concluída, o
+    /// instante exato da última mutação — que é a que concluiu o treino.
+    ///
+    /// **Devolve `nil` enquanto a sessão está em curso, e isso é o ponto:** o
+    /// cronômetro do treino ANDANDO tem de continuar andando. Congelar durante
+    /// a sessão trocaria um defeito visível por um pior. Ver as asserções
+    /// `T2-4` e `T2-5`.
+    public var terminouEm: Int64? {
+        guard fase == .concluida else { return nil }
+        return ultimaEdicaoEm
+    }
+
+    /// A duração a MOSTRAR. Usa o fim quando ele existe; `agora` enquanto corre.
+    ///
+    /// É o ponto único que as duas superfícies chamam — card e tela do app.
+    /// Duas contas para o mesmo número é como elas voltam a discordar.
+    public func duracaoParaExibir(agora: Int64) -> String {
+        duracaoRealTexto(agora: terminouEm ?? agora)
+    }
+
     public func duracaoRealMin(agora: Int64) -> Int {
         max(1, Int((agora - comecouEm) / 60_000))
     }

@@ -106,7 +106,7 @@ public func planoDeConclusao(para sessao: TreinoEmCurso?,
     let resumo = ResumoDoTreino(nomeDoTreino: sessao.treinoNome,
                                 concluidos: sessao.concluidos,
                                 total: sessao.total,
-                                duracaoTexto: sessao.duracaoRealTexto(agora: agora))
+                                duracaoTexto: sessao.duracaoParaExibir(agora: agora))
     return appEmPrimeiroPlano ? .telaDoApp(resumo) : .cardEAviso(resumo)
 }
 

@@ -590,6 +590,38 @@ mutar TreinoEmCurso.swift \
 roda "ajustar series apaga o descanso que estava correndo"
 
 echo
+echo "── T2-M1 · ☠️ A DURACAO VOLTA A CRESCER NA TELA DE CONCLUSAO ──"
+#
+# O defeito exato medido no iPhone do Assis em 14/09: "1 min" no card e "2 min"
+# no app, para o mesmo treino, com o numero do app crescendo enquanto ele
+# olhava. A T2-1 e a T2-3 tem de acusar.
+mutar TreinoEmCurso.swift \
+  '        duracaoRealTexto(agora: terminouEm ?? agora)' \
+  '        duracaoRealTexto(agora: agora)'
+roda "duracao de conclusao volta a contar ao vivo"
+
+echo
+echo "── T2-M2 · ☠️ O CRONOMETRO CONGELA DURANTE O TREINO (o defeito PIOR) ──"
+#
+# Troca um defeito visivel por um pior: a sessao EM CURSO passa a mostrar
+# sempre o tempo da ultima mutacao, entao o cronometro para no meio do treino.
+# A T2-5 tem de acusar.
+mutar TreinoEmCurso.swift \
+  '        guard fase == .concluida else { return nil }
+        return ultimaEdicaoEm' \
+  '        return ultimaEdicaoEm'
+roda "duracao congela tambem durante o treino"
+
+echo
+echo "── T2-M3 · o fim vira o comeco (duracao sempre 1 min) ──"
+mutar TreinoEmCurso.swift \
+  '        guard fase == .concluida else { return nil }
+        return ultimaEdicaoEm' \
+  '        guard fase == .concluida else { return nil }
+        return comecouEm'
+roda "instante de fim vira o de inicio"
+
+echo
 echo "══════════════════════════════════════════════"
 echo "  $vermelhas vermelhas · ${#furos[@]} furos · ${#naocompilou[@]} não compilaram · ${#naoaplicou[@]} não aplicadas"
 if [ ${#furos[@]} -gt 0 ]; then

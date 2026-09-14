@@ -108,7 +108,12 @@ public func estadoAoVivoDoTreino(de sessao: TreinoEmCurso?,
         let resumo = ResumoDoTreino(nomeDoTreino: efetiva.treinoNome,
                                     concluidos: efetiva.concluidos,
                                     total: efetiva.total,
-                                    duracaoTexto: efetiva.duracaoRealTexto(agora: agoraMs))
+                                    // O mesmo ponto que a tela do app chama.
+                                    // Aqui já era o valor certo — o card
+                                    // congela na publicação —, mas passar pelo
+                                    // `duracaoParaExibir` é o que garante que
+                                    // os dois não voltem a divergir.
+                                    duracaoTexto: efetiva.duracaoParaExibir(agora: agoraMs))
         return EstadoDoTreinoAoVivo(
             sessaoId: efetiva.sessaoId, relogio: efetiva.relogioDeEdicao,
             nomeDoExercicio: "", serie: 0, seriesTotais: 0,
