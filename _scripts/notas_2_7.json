@@ -1,0 +1,30 @@
+{
+  "_leia_antes": [
+    "Notas de versao da 2.7 (build 107). Dois idiomas, porque e o que a ficha da 2.6 usa.",
+    "REGRA QUE GOVERNA ESTE TEXTO: so o que foi medido. O revisor da Apple testa",
+    "exatamente o que a nota promete, e prometer o que nao se provou e convidar a rejeicao.",
+    "",
+    "PROVADO no iPhone do Assis em 14/09: ele avancou os exercicios e concluiu o treino",
+    "pela tela bloqueada. Disco: ultimoEditor=aovivo, logRegistrado=True, workoutDays",
+    "ganhou 2026-09-14.",
+    "",
+    "NAO ESCRITO DE PROPOSITO: que da para fazer um treino inteiro sem desbloquear o",
+    "telefone. Ele desbloqueou em algum momento. Nao foi provado, entao nao se promete.",
+    "",
+    "NAO EXERCITADO NO APARELHO: o botao Encerrar com confirmacao de dois toques. Esta",
+    "coberto por assercao e mutacao, esta no binario, mas ninguem tocou nele num iPhone.",
+    "A linha correspondente esta marcada abaixo para o humano decidir se mantem."
+  ],
+
+  "pt-BR": "O treino agora aparece na tela bloqueada.\n\n• Comece um treino e ele fica ali, com o exercício, a série e o cronômetro do descanso — sem precisar abrir o app.\n• Dá para concluir a série e pular o descanso pelos botões da própria tela bloqueada.\n• Quando o treino termina, chega um aviso com o que você fez: quantos exercícios e quanto tempo.\n• O número de séries de cada exercício agora pode ser mudado durante o treino, e guardado como o seu padrão se quiser.\n• A duração do treino agora para de contar quando o treino acaba.\n\nOs botões na tela bloqueada precisam do iOS 17. No iOS 16 o cronômetro aparece do mesmo jeito, sem os botões.",
+
+  "en-US": "Your workout now shows on the Lock Screen.\n\n• Start a workout and it stays there, with the exercise, the set and the rest timer — no need to open the app.\n• You can finish a set and skip the rest using the buttons on the Lock Screen itself.\n• When the workout ends, you get a notification with what you did: how many exercises and how long.\n• The number of sets for each exercise can now be changed during the workout, and saved as your default if you want.\n• Workout duration now stops counting when the workout ends.\n\nThe Lock Screen buttons require iOS 17. On iOS 16 the timer still shows, without the buttons.",
+
+  "_linha_opcional_encerrar": {
+    "_porque": "Nao exercitado no aparelho. Se o humano quiser inclui-la, acrescentar como 3o item.",
+    "pt-BR": "• Também dá para encerrar o treino pela tela bloqueada, com dois toques para confirmar.",
+    "en-US": "• You can also end the workout from the Lock Screen, with a second tap to confirm."
+  },
+
+  "_nota_ao_revisor": "Esta versao traz o treino na tela bloqueada (Live Activity). Para ver: Corpo > Treino > iniciar um treino > concluir uma serie > bloquear o telefone. O card mostra o exercicio, a serie e o cronometro do descanso, e traz botoes para concluir a serie e pular o descanso. Os botoes exigem iOS 17; no iOS 16.2 a 16.9 a atividade aparece sem botoes e a propria tela explica o motivo. Nenhum dado sai do aparelho: a atividade e local (pushType nil). ATENCAO: a conta de demonstracao contact@almaappoficial.com e assinante, entao o paywall nao aparece por ela; para ver o paywall, criar conta nova em 'Criar conta gratis'."
+}
