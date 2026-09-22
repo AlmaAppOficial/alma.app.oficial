@@ -714,6 +714,52 @@ enum AuditoriaBloqueadores {
               temAlegacaoDeSaude(canarioCopy),
               temAlegacaoDeSaude(canarioCopy) ? "acusou" : "DETECTOR CEGO")
 
+        // A15d · os guias escritos do card das Práticas (22/09/2026).
+        //
+        // A regra 3.1 diz que este checador NÃO varre o app inteiro e que
+        // "ao acrescentar copy sensível, acrescentar à lista". Os 10 guias
+        // são copy sensível: falam de ansiedade, sono, raiva e corpo.
+        // `CatalogoGuias.todosOsTextos` expõe título, subtítulo, para-que-serve,
+        // preparo, passos, por-que-funciona, o-que-costuma-acontecer,
+        // quando-não-funciona e variações — tudo que o usuário lê.
+        //
+        // Descrever BENEFÍCIO é permitido (decisão do Assis, 22/09). O que
+        // este checador pega é alegação CLÍNICA.
+        let guiasSujos = CatalogoGuias.todosOsTextos.filter(temAlegacaoDeSaude)
+        checa("A15d", "os guias escritos não alegam efeito clínico",
+              guiasSujos.isEmpty,
+              guiasSujos.isEmpty ? "\(CatalogoGuias.todosOsTextos.count) textos de \(CatalogoGuias.todos.count) guias verificados"
+                                 : "\(guiasSujos.count): \(guiasSujos.prefix(2))")
+
+        // A15e · nenhuma marca de terceiro nos guias.
+        //
+        // Os guias replicam TÉCNICA de domínio comum, o que é livre. Marca
+        // não é técnica: não vira nossa por reescrever o texto em volta.
+        // Este checador existe porque já há uma string legada com
+        // "Meditação Monroe" / "inspirado em Hemi-Sync" em revisao_stash/ e
+        // em dois backups — fora do repo ativo, mas pronta para ser
+        // repescada por quem não conhecer esta decisão.
+        func temMarcaDeTerceiro(_ t: String) -> Bool {
+            let marcas = ["hemi-sync", "hemisync", "hemi sync", "monroe",
+                          "gateway", "focus 10", "focus 12", "focus 15",
+                          "wave i", "wave ii"]
+            return marcas.contains { t.range(of: $0, options: .caseInsensitive) != nil }
+        }
+        let comMarca = CatalogoGuias.todosOsTextos.filter(temMarcaDeTerceiro)
+        checa("A15e", "os guias não usam marca de terceiro",
+              comMarca.isEmpty,
+              comMarca.isEmpty ? "\(CatalogoGuias.todosOsTextos.count) textos limpos"
+                               : "\(comMarca.count): \(comMarca.prefix(2))")
+
+        // Canário do A15e — mesmo motivo do A15c: detector que nunca acusa
+        // não é detector. Hoje isto ficou concreto: a varredura de
+        // conformidade do próprio dossiê reportou "0 ocorrências" onde havia
+        // 2, e só apareceu porque um auditor independente conferiu.
+        let canarioMarca = "Prática inspirada no Gateway do Instituto Monroe com Hemi-Sync."
+        checa("A15f", "canário — o detector de marca acusa uma frase proibida",
+              temMarcaDeTerceiro(canarioMarca),
+              temMarcaDeTerceiro(canarioMarca) ? "acusou" : "DETECTOR CEGO")
+
         // ── A17 · a copy do chat não promete volume que o build não entrega ─
         //
         // [2026-08-04] O paywall vendia "Conversas ilimitadas com a Alma" com

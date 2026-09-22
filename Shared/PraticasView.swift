@@ -303,6 +303,20 @@ struct PraticasView: View {
                 sectionHeader(icon: "sparkles", color: CalmTheme.primary, title: "Meditação Guiada • 30 Dias")
                 meditationSectionGrouped
 
+                // Guias escritos — card novo (22/09/2026).
+                // São TEXTO para ler, não áudio. Não tocam nada, não param
+                // nada, e não somam ao número de meditações da trilha acima:
+                // a trilha continua sendo 30. Conteúdo em GuiasEscritos.swift.
+                sectionHeader(icon: "leaf.fill",
+                              color: Color(red: 0.31, green: 0.51, blue: 0.43),
+                              title: "Guias • Escolha pelo momento")
+                Text("Práticas avulsas para ler e fazer sozinho. Sem ordem, sem sequência.")
+                    .font(.caption)
+                    .foregroundColor(CalmTheme.textSecondary)
+                    .padding(.horizontal, 20)
+                    .padding(.top, -16)
+                GuiasSectionView()
+
                 // Música Clássica (gravações reais bundladas)
                 sectionHeader(icon: "music.note.list", color: .orange, title: "Música Clássica")
                 Text("Bach, Beethoven, Mozart e Pachelbel — gravações completas em domínio público")
