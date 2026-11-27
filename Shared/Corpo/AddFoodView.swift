@@ -19,6 +19,31 @@ struct AddFoodView: View {
     @State private var grams: Double = 100
     @State private var mealType: MealType
     @State private var showScanner = false
+    // [2026-11-27] Fase 4 — atalhos do topo.
+    @State private var mostrarDitado = false
+    @State private var mostrarFotoDoPrato = false
+    @State private var mostrarPaywall = false
+    /// [2026-11-27] Texto ditado esperando a análise da IA. A tela de análise
+    /// só abre depois que a caixa de ditado termina de fechar (`onDismiss`):
+    /// duas folhas trocando ao mesmo tempo, o SwiftUI descarta a segunda.
+    @State private var textoParaIA: String?
+    /// [2026-11-27, correção] Era um `Bool` + o texto lido de fora. A folha
+    /// abria com o texto ainda vazio (o SwiftUI monta o conteúdo com o estado
+    /// antigo), a análise recebia "" e respondia "Não entendi o que foi dito" —
+    /// foi o que o Felipe viu no aparelho. Agora o texto VIAJA dentro do item
+    /// que abre a folha: não existe folha aberta sem texto.
+    @State private var analiseDitada: TextoDitado?
+
+    private struct TextoDitado: Identifiable {
+        let id = UUID()
+        let texto: String
+    }
+
+    /// A IA entra no ditado para quem pode usá-la; para os demais o ditado
+    /// continua sendo o que era — texto no campo de busca, que é grátis.
+    private var ditadoComIA: Bool {
+        CorpoAcesso.scanDeAlimentoDisponivel && CorpoAcesso.podeUsarIA(model)
+    }
     @State private var notFoundCode: String?
     @State private var showCustomForm = false
     @State private var customFormBarcode: String?   // [F3] pré-preenche o cadastro manual
@@ -117,6 +142,34 @@ struct AddFoodView: View {
                     }
                 }
             }
+            // [2026-11-27] Ditado: só transcreve. O texto cai no campo de
+            // busca e a pessoa escolhe o alimento na lista — nenhuma IA
+            // separa itens aqui.
+            // [2026-11-27, à tarde] O Felipe testou e ditou quatro alimentos de
+            // uma vez; a busca por nome não acha uma frase. Agora, para quem
+            // tem a IA, o texto vai para análise: ela separa os itens, estima
+            // os macros e a pessoa confere antes de registrar.
+            .sheet(isPresented: $mostrarDitado, onDismiss: {
+                if let texto = textoParaIA {
+                    textoParaIA = nil
+                    analiseDitada = TextoDitado(texto: texto)
+                }
+            }) {
+                if ditadoComIA {
+                    CaixaDeDitado(titulo: "Ditar alimento", textoInicial: "",
+                                  rotuloDoBotao: "Analisar com IA",
+                                  nota: "Ao tocar em Analisar com IA, este texto é enviado à IA para separar os alimentos e estimar os macronutrientes.") {
+                        textoParaIA = $0
+                    }
+                } else {
+                    CaixaDeDitado(titulo: "Ditar alimento", textoInicial: search) { search = $0 }
+                }
+            }
+            .sheet(item: $analiseDitada) { ditado in
+                FoodScanView(textoDitado: ditado.texto)
+            }
+            .sheet(isPresented: $mostrarFotoDoPrato) { FoodScanView() }
+            .sheet(isPresented: $mostrarPaywall) { PaywallDoCorpo() }
             .sheet(isPresented: $showScanner) {
                 BarcodeScannerView { code in
                     showScanner = false
@@ -167,19 +220,48 @@ struct AddFoodView: View {
         }
     }
 
+    private func atalho(_ rotulo: String, _ icone: String, acao: @escaping () -> Void) -> some View {
+        Button(action: acao) {
+            VStack(spacing: 6) {
+                Image(systemName: icone).font(.title3)
+                Text(rotulo)
+                    .font(.caption2.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
+            .foregroundStyle(Theme.primary)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .padding(.vertical, 6)
+            .background(Theme.primary.opacity(0.10))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - Lista com busca
 
     private var searchList: some View {
         ScrollView {
             VStack(spacing: 10) {
+                // [2026-11-27] Fase 4: fileira de atalhos. O leitor de código
+                // de barras era só um ícone dentro do campo de busca; agora
+                // tem nome, ao lado da foto do prato e do microfone.
+                HStack(spacing: 10) {
+                    atalho("Código de barras", "barcode.viewfinder") { showScanner = true }
+                    // Só existe se a IA existir no build — mesma regra do
+                    // botão "Escanear com IA" da Dieta.
+                    if CorpoAcesso.scanDeAlimentoDisponivel {
+                        atalho("Foto do prato", "camera.fill") {
+                            if CorpoAcesso.podeUsarIA(model) { mostrarFotoDoPrato = true }
+                            else { mostrarPaywall = true }
+                        }
+                    }
+                    atalho("Microfone", "mic.fill") { mostrarDitado = true }
+                }
+
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.inkSoft)
                     TextField("Buscar alimento…", text: $search)
-                    Button { showScanner = true } label: {
-                        Image(systemName: "barcode.viewfinder")
-                            .font(.title3)
-                            .foregroundStyle(Theme.primary)
-                    }
                 }
                 .padding(12)
                 .background(Theme.surface)

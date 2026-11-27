@@ -68,9 +68,34 @@ struct SoundItem: Identifiable, Equatable {
     let category: SoundCategory
     let audioTitle: String  // for AudioManager
     let audioType: AudioManagerType
+    // [2026-11-27] Fase 2. `var` com valor padrão para o init automático
+    // continuar aceitando as chamadas antigas sem estes campos.
+    /// Onda binaural: sem fones o efeito não existe; a tela avisa antes.
+    var usaFones: Bool = false
+    /// Dia da semana da palavra de afirmação, no padrão do `Calendar`
+    /// (1 = domingo … 7 = sábado). `nil` nas outras faixas.
+    var diaDaSemana: Int? = nil
 
     enum SoundCategory {
         case meditation, day, sleep
+        // [2026-11-27] Seções novas das Práticas.
+        case frequencia, afirmacao
+    }
+
+    /// Nome do arquivo no bundle, quando a faixa é embutida.
+    var arquivoNoBundle: String? {
+        if case .bundled(let filename, _, _) = audioType { return filename }
+        return nil
+    }
+
+    /// `false` quando a faixa tem lugar na tela mas o áudio ainda não foi
+    /// entregue (hoje, as palavras de afirmação). A tela mostra
+    /// "Em breve" em vez de prometer — e não cobra Premium pelo que não há.
+    var existeNoApp: Bool {
+        guard let arquivo = arquivoNoBundle else { return true }
+        let nome = (arquivo as NSString).deletingPathExtension
+        let ext  = (arquivo as NSString).pathExtension
+        return Bundle.main.url(forResource: nome, withExtension: ext) != nil
     }
 
     enum AudioManagerType {
@@ -215,8 +240,21 @@ struct VisualEffectBlur: UIViewRepresentable {
     func updateUIView(_ uiView: UIVisualEffectView, context: Context) {}
 }
 
+// MARK: - Pedido de seção (atalhos da Início)
+/// [2026-11-27] Os atalhos de meditação da Início ("Meditação", "Meditação
+/// guiada") trocam para a aba Práticas e pedem a seção. A aba pode ainda não
+/// existir quando o toque acontece (o `TabView` cria as abas sob demanda),
+/// então o pedido fica guardado aqui e a tela o consome ao aparecer.
+final class PedidoDeSecaoDasPraticas: ObservableObject {
+    static let shared = PedidoDeSecaoDasPraticas()
+    // [2026-11-27] `frequencias` e `afirmacoes`: o carrossel de sons da Início.
+    enum Secao: String { case meditacoes, guias, frequencias, afirmacoes }
+    @Published var secao: Secao?
+}
+
 // MARK: - PraticasView
 struct PraticasView: View {
+    @ObservedObject private var pedidoDeSecao = PedidoDeSecaoDasPraticas.shared
     @ObservedObject var audio = AudioManager.shared
     @State private var selectedMeditationDay: MeditationDay? = nil
     // [Build 82 — 2026-07-15] Gate Premium: dias 1-3 grátis, demais exigem assinatura.
@@ -224,6 +262,10 @@ struct PraticasView: View {
     @EnvironmentObject var access: AccessManager
     @EnvironmentObject var store: StoreKitManager
     @State private var showPraticasPaywall = false
+    // [2026-11-27] Fase 2: binaural esperando o "Continuar" do aviso de fones,
+    // e faixa cujo áudio ainda não existe.
+    @State private var somPedindoFones: SoundItem?
+    @State private var somEmBreve: SoundItem?
 
     // Day sounds: 4 gravacoes reais de musica classica bundladas no app.
     // Substituiu binaurais sintéticos por arquivos mp3 reais em /ClassicalMusic/.
@@ -293,11 +335,61 @@ struct PraticasView: View {
         ),
     ]
 
+    // ── Fase 2 da reforma (27/11/2026) ─────────────────────────────────────
+    // "Música Clássica" e "Sons pra Dormir" saíram da tela e deram lugar a
+    // estas duas listas. `daySounds` e `sleepSounds` ficam acima, sem uso, de
+    // propósito: ninguém pediu para apagar conteúdo, e os mp3 continuam no
+    // bundle. As faixas novas estão em Frequencias/ (script: gerar.sh) e são
+    // exatamente os mesmos arquivos do Android (`assets/sons/`).
+
+    private static func frequencia(_ arquivo: String, _ titulo: String, _ linha: String,
+                                   usaFones: Bool = false) -> SoundItem {
+        SoundItem(title: titulo, subtitle: linha, category: .frequencia, audioTitle: titulo,
+                  audioType: .bundled(filename: "\(arquivo).m4a", loops: true, duration: 300),
+                  usaFones: usaFones)
+    }
+
+    // O título é o efeito, como o Felipe pediu. A linha discreta diz só o que
+    // está tocando. Binaurais: 200 Hz num ouvido, 200 + batida no outro.
+    var frequencias: [SoundItem] = [
+        frequencia("freq_963_pineal",       "Ativação da glândula pineal", "Tom contínuo · 963 Hz"),
+        frequencia("freq_528_prosperidade", "Atração de prosperidade",     "Tom contínuo · 528 Hz"),
+        frequencia("freq_432_harmonia",     "Frequência da harmonia",      "Tom contínuo · 432 Hz"),
+        frequencia("binaural_beta_foco",        "Ondas binaurais: foco",               "Binaural · beta 18 Hz", usaFones: true),
+        frequencia("binaural_alfa_relaxamento", "Ondas binaurais: relaxamento",        "Binaural · alfa 10 Hz", usaFones: true),
+        frequencia("binaural_teta_meditacao",   "Ondas binaurais: meditação profunda", "Binaural · teta 6 Hz",  usaFones: true),
+        frequencia("binaural_delta_sono",       "Ondas binaurais: sono profundo",      "Binaural · delta 2 Hz", usaFones: true),
+        // [2026-11-27] O Projeto Gateway chegou a entrar aqui no lugar das
+        // "Taças tibetanas" e saiu no mesmo dia, a pedido do Felipe.
+        frequencia("ruido_marrom", "Ruído marrom", "Ruído contínuo · graves"),
+    ]
+
+    private static func afirmacao(_ dia: Int, _ arquivo: String, _ tema: String, _ nomeDoDia: String) -> SoundItem {
+        SoundItem(title: tema, subtitle: nomeDoDia, category: .afirmacao,
+                  audioTitle: "Afirmação · \(tema)",
+                  audioType: .bundled(filename: "afirmacao_\(arquivo).m4a", loops: false, duration: 60),
+                  diaDaSemana: dia)
+    }
+
+    // Uma por dia da semana, 30 s a 1 min. Os áudios ainda NÃO existem: quando
+    // o arquivo entrar no bundle com este nome, o card passa a tocar sozinho.
+    var afirmacoes: [SoundItem] = [
+        afirmacao(2, "segunda", "Coragem",      "Segunda-feira"),
+        afirmacao(3, "terca",   "Merecimento",  "Terça-feira"),
+        afirmacao(4, "quarta",  "Calma",        "Quarta-feira"),
+        afirmacao(5, "quinta",  "Gratidão",     "Quinta-feira"),
+        afirmacao(6, "sexta",   "Prosperidade", "Sexta-feira"),
+        afirmacao(7, "sabado",  "Amor-próprio", "Sábado"),
+        afirmacao(1, "domingo", "Propósito",    "Domingo"),
+    ]
+
     var body: some View {
+        ScrollViewReader { rolagem in
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 24) {
                 // Page header
                 pageHeader
+                    .id(PedidoDeSecaoDasPraticas.Secao.meditacoes.rawValue)
 
                 // Meditação Guiada (30 dias)
                 sectionHeader(icon: "sparkles", color: CalmTheme.primary, title: "Meditação Guiada • 30 Dias")
@@ -310,6 +402,7 @@ struct PraticasView: View {
                 sectionHeader(icon: "leaf.fill",
                               color: Color(red: 0.31, green: 0.51, blue: 0.43),
                               title: "Guias • Escolha pelo momento")
+                    .id(PedidoDeSecaoDasPraticas.Secao.guias.rawValue)
                 Text("Práticas avulsas para ler e fazer sozinho. Sem ordem, sem sequência.")
                     .font(.caption)
                     .foregroundColor(CalmTheme.textSecondary)
@@ -317,28 +410,37 @@ struct PraticasView: View {
                     .padding(.top, -16)
                 GuiasSectionView()
 
-                // Música Clássica (gravações reais bundladas)
-                sectionHeader(icon: "music.note.list", color: .orange, title: "Música Clássica")
-                Text("Bach, Beethoven, Mozart e Pachelbel — gravações completas em domínio público")
+                // [2026-11-27] Frequências — no lugar de "Música Clássica".
+                sectionHeader(icon: "waveform", color: .orange, title: "Frequências")
+                    .id(PedidoDeSecaoDasPraticas.Secao.frequencias.rawValue)
+                Text("Tons contínuos, ondas binaurais e ruído marrom, em loop")
                     .font(.caption)
                     .foregroundColor(CalmTheme.textSecondary)
                     .padding(.horizontal, 20)
                     .padding(.top, -16)
-                soundGrid(sounds: daySounds)
+                soundGrid(sounds: frequencias)
 
-                // Sons para o Sono
-                sectionHeader(icon: "moon.stars.fill", color: .indigo, title: "Sons pra Dormir")
-                Text("Ruídos naturais e ambientes calmos para uma noite de sono reparador")
+                // [2026-11-27] Palavras de afirmação — no lugar de "Sons pra Dormir".
+                sectionHeader(icon: "quote.bubble.fill", color: .indigo, title: "Palavras de afirmação")
+                    .id(PedidoDeSecaoDasPraticas.Secao.afirmacoes.rawValue)
+                Text("Uma para cada dia da semana. A de hoje vem em destaque.")
                     .font(.caption)
                     .foregroundColor(CalmTheme.textSecondary)
                     .padding(.horizontal, 20)
                     .padding(.top, -16)
-                soundGrid(sounds: sleepSounds)
+                soundGrid(sounds: afirmacoes)
 
                 Spacer(minLength: 120)
             }
             .padding(.top, 8)
         }
+        // [2026-11-27] Atalhos da Início: rola até a seção pedida, uma vez.
+        // O pequeno atraso existe porque, na primeira abertura da aba, o
+        // pedido chega antes de o conteúdo ter tamanho — e `scrollTo` num
+        // layout ainda vazio não faz nada.
+        .onAppear { atenderPedidoDeSecao(rolagem) }
+        .onChange(of: pedidoDeSecao.secao) { _ in atenderPedidoDeSecao(rolagem) }
+        } // fim do ScrollViewReader
         .background(CalmTheme.backgroundGradient.ignoresSafeArea())
         .navigationBarHidden(true)
         // Modelo Spotify-like (14/05/2026): nenhum stop em lifecycle.
@@ -349,6 +451,25 @@ struct PraticasView: View {
                 .environmentObject(access)
                 .environmentObject(store)
         }
+        // [2026-11-27] Fase 2 — os dois avisos das seções novas.
+        .alert("Use fones de ouvido",
+               isPresented: Binding(get: { somPedindoFones != nil },
+                                    set: { if !$0 { somPedindoFones = nil } })) {
+            Button("Continuar") {
+                if let item = somPedindoFones { tocar(item) }
+                somPedindoFones = nil
+            }
+            Button("Cancelar", role: .cancel) { somPedindoFones = nil }
+        } message: {
+            Text("Nas ondas binaurais cada ouvido recebe um tom diferente. Sem fones, o efeito não acontece.")
+        }
+        .alert("Em breve",
+               isPresented: Binding(get: { somEmBreve != nil },
+                                    set: { if !$0 { somEmBreve = nil } })) {
+            Button("Entendi", role: .cancel) { somEmBreve = nil }
+        } message: {
+            Text("O áudio de \"\(somEmBreve?.title ?? "")\" ainda está sendo preparado.")
+        }
         // [2026-08-04 — Watch] O relógio pediu uma meditação: o WatchBridge já
         // colocou o áudio para tocar (com gate de premium). Se esta tela está
         // montada, refletimos o estado no painel — sem tocar de novo.
@@ -358,6 +479,14 @@ struct PraticasView: View {
             withAnimation(.easeInOut(duration: 0.3)) {
                 selectedMeditationDay = med
             }
+        }
+    }
+
+    private func atenderPedidoDeSecao(_ rolagem: ScrollViewProxy) {
+        guard let secao = pedidoDeSecao.secao else { return }
+        pedidoDeSecao.secao = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            withAnimation { rolagem.scrollTo(secao.rawValue, anchor: .top) }
         }
     }
 
@@ -446,7 +575,10 @@ struct PraticasView: View {
     private func soundGrid(sounds: [SoundItem]) -> some View {
         VStack(spacing: 12) {
             ForEach(sounds) { item in
-                SoundCard(item: item, isPlaying: audio.currentTrackTitle == item.audioTitle)
+                SoundCard(item: item,
+                          isPlaying: audio.currentTrackTitle == item.audioTitle,
+                          emBreve: !item.existeNoApp,
+                          ehDeHoje: item.diaDaSemana == Calendar.current.component(.weekday, from: Date()))
                     .onTapGesture {
                         handleSoundTap(item)
                     }
@@ -457,35 +589,51 @@ struct PraticasView: View {
 
     // MARK: - Sound Tap Handler
     private func handleSoundTap(_ item: SoundItem) {
-        // Sons grátis: "Água Corrente" (1º son de sleep). Restante é Premium.
-        let isFreeSound = item.audioTitle == "Água Corrente"
-        if !access.isPremium && !isFreeSound {
+        // Sem áudio ainda: avisa e para aqui. Vem ANTES do Premium de propósito
+        // — mandar alguém ao paywall por um áudio que não foi gravado seria
+        // cobrar por promessa.
+        guard item.existeNoApp else {
+            somEmBreve = item
+            return
+        }
+        // [2026-11-27] Regra nova, dita pelo Felipe ao trocar as seções:
+        // "somente frequências; afirmações não são gratuitas". Frequências são
+        // livres; todo o resto é Premium. (Antes o único som livre era "Água
+        // Corrente", que saiu da tela.) Android: `AcessoAsPraticas.somEhPago`.
+        let ehPago = item.category != .frequencia
+        if !access.isPremium && ehPago {
             showPraticasPaywall = true
             return
         }
         if audio.currentTrackTitle == item.audioTitle && audio.isPlaying {
             audio.stop()
+        } else if item.usaFones {
+            // Binaural: o aviso vem antes; o "Continuar" é quem toca.
+            somPedindoFones = item
         } else {
-            // Garante que a meditação guiada para completamente antes de iniciar qualquer novo áudio
-            GuidedMeditationEngine.shared.stop()
-            switch item.audioType {
-            case .binaural(let freqHz):
-                AudioManager.shared.playBinaural(title: item.audioTitle, frequencyHz: freqHz, duration: 3600)
-            case .ambient(let ambientType):
-                let dur: Double = item.category == .sleep ? 28800 : 3600
-                AudioManager.shared.playAmbient(title: item.audioTitle, type: ambientType, duration: dur)
-            case .silent(let durationMinutes):
-                AudioManager.shared.playSilentMeditation(title: item.audioTitle, durationMinutes: durationMinutes)
-            case .stream(let url, let loops, let duration):
-                AudioManager.shared.playStream(title: item.audioTitle, url: url, duration: duration, loops: loops)
-            case .bundled(let filename, let loops, let duration):
-                let nameWithoutExt = filename.replacingOccurrences(of: ".mp3", with: "")
-                if let url = Bundle.main.url(forResource: nameWithoutExt, withExtension: "mp3") {
-                    AudioManager.shared.playStream(title: item.audioTitle, url: url.absoluteString, duration: duration, loops: loops)
-                } else {
-                    print("AUDIO: arquivo \(filename) nao bundlado")
-                }
-            }
+            tocar(item)
+        }
+    }
+
+    private func tocar(_ item: SoundItem) {
+        // Garante que a meditação guiada para completamente antes de iniciar qualquer novo áudio
+        GuidedMeditationEngine.shared.stop()
+        switch item.audioType {
+        case .binaural(let freqHz):
+            AudioManager.shared.playBinaural(title: item.audioTitle, frequencyHz: freqHz, duration: 3600)
+        case .ambient(let ambientType):
+            let dur: Double = item.category == .sleep ? 28800 : 3600
+            AudioManager.shared.playAmbient(title: item.audioTitle, type: ambientType, duration: dur)
+        case .silent(let durationMinutes):
+            AudioManager.shared.playSilentMeditation(title: item.audioTitle, durationMinutes: durationMinutes)
+        case .stream(let url, let loops, let duration):
+            AudioManager.shared.playStream(title: item.audioTitle, url: url, duration: duration, loops: loops)
+        case .bundled(let filename, let loops, let duration):
+            // [2026-11-27] Era um `replacingOccurrences(".mp3")` feito aqui, que
+            // não achava os .m4a novos. `playBundledSound` já separa nome e
+            // extensão de qualquer arquivo.
+            AudioManager.shared.playBundledSound(filename: filename, title: item.audioTitle,
+                                                 duration: duration, loops: loops)
         }
     }
 }
@@ -585,6 +733,11 @@ struct MeditationDayCard: View {
 struct SoundCard: View {
     let item: SoundItem
     let isPlaying: Bool
+    // [2026-11-27] Fase 2.
+    /// O áudio ainda não existe: relógio no lugar do play, e "Em breve".
+    var emBreve: Bool = false
+    /// Palavra de afirmação do dia: ganha contorno e a etiqueta "HOJE".
+    var ehDeHoje: Bool = false
 
     var cardColor: Color {
         switch item.audioType {
@@ -616,6 +769,13 @@ struct SoundCard: View {
             if url.contains("campfire") { return Color(red: 0.78, green: 0.42, blue: 0.22) }
             return Color(red: 0.50, green: 0.50, blue: 0.80)
         case .bundled(let filename, _, _):
+            // [2026-11-27] Faixas da Fase 2.
+            if filename.contains("freq_963") { return Color(red: 0.55, green: 0.38, blue: 0.78) }
+            if filename.contains("freq_528") { return Color(red: 0.85, green: 0.62, blue: 0.20) }
+            if filename.contains("freq_432") { return Color(red: 0.22, green: 0.60, blue: 0.50) }
+            if filename.contains("binaural") { return Color(red: 0.38, green: 0.42, blue: 0.78) }
+            if filename.contains("ruido_marrom") { return Color(red: 0.60, green: 0.42, blue: 0.30) }
+            if filename.contains("afirmacao") { return CalmTheme.primary }
             // Match por palavra-chave no filename do bundle
             if filename.contains("bach") { return Color(red: 0.38, green: 0.28, blue: 0.70) }
             if filename.contains("beethoven") { return Color(red: 0.38, green: 0.42, blue: 0.78) }
@@ -657,6 +817,11 @@ struct SoundCard: View {
             if url.contains("campfire") { return "flame.fill" }
             return "music.note"
         case .bundled(let filename, _, _):
+            // [2026-11-27] Faixas da Fase 2.
+            if filename.contains("freq_") { return "waveform.path" }
+            if filename.contains("binaural") { return "headphones" }
+            if filename.contains("ruido_marrom") { return "waveform" }
+            if filename.contains("afirmacao") { return "quote.bubble.fill" }
             if filename.contains("bach") { return "music.note" }
             if filename.contains("beethoven") { return "moon.stars.fill" }
             if filename.contains("mozart") { return "sparkles" }
@@ -682,10 +847,16 @@ struct SoundCard: View {
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
+                    if ehDeHoje {
+                        Text("HOJE")
+                            .font(.caption2.bold())
+                            .foregroundColor(cardColor)
+                    }
                     Text(item.title)
                         .font(.subheadline.bold())
                         .foregroundColor(CalmTheme.textPrimary)
-                    Text(item.subtitle)
+                    Text(emBreve ? "\(item.subtitle) · Em breve"
+                                 : (item.usaFones ? "\(item.subtitle) · use fones" : item.subtitle))
                         .font(.caption)
                         .foregroundColor(CalmTheme.textSecondary)
                         .lineLimit(1)
@@ -694,7 +865,17 @@ struct SoundCard: View {
                 Spacer()
 
                 // Play indicator or button
-                if isPlaying {
+                if emBreve {
+                    ZStack {
+                        Circle()
+                            .fill(cardColor.opacity(0.12))
+                            .frame(width: 38, height: 38)
+                        Image(systemName: "clock")
+                            .font(.caption.bold())
+                            .foregroundColor(cardColor)
+                    }
+                    .accessibilityLabel("\(item.title): em breve")
+                } else if isPlaying {
                     HStack(spacing: 2) {
                         ForEach(0..<3, id: \.self) { _ in
                             RoundedRectangle(cornerRadius: 1)
@@ -721,6 +902,10 @@ struct SoundCard: View {
         .cornerRadius(CalmTheme.rMedium)
         .shadow(color: CalmTheme.primary.opacity(0.06), radius: 8, x: 0, y: 4)
         .calmCard()
+        .overlay(
+            RoundedRectangle(cornerRadius: CalmTheme.rMedium)
+                .stroke(cardColor, lineWidth: ehDeHoje ? 2 : 0)
+        )
     }
 }
 

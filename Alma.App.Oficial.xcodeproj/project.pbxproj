@@ -22,6 +22,14 @@
 		4DEB49D825344E9DA8CA235B /* HealthKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A3E9BA091AE463CBF8FE8CD /* HealthKitManager.swift */; };
 		51AAFE1E9BDF372601C72D4C /* AppleAuthCodeKeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 956E41B5C6A3993C96A984E0 /* AppleAuthCodeKeychainStore.swift */; };
 		65AE642A66D2D2A1AC049C94 /* sleep_water.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 41FFC8A153FE4E23B4B7C375 /* sleep_water.mp3 */; };
+		E4254AD4E54522DFF1702E4A /* binaural_alfa_relaxamento.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 350C92C51CBD241EA38E59F3 /* binaural_alfa_relaxamento.m4a */; };
+		339750B2208127099DE72B35 /* binaural_beta_foco.m4a in Resources */ = {isa = PBXBuildFile; fileRef = F5027DCB7EF865FDBF74ECD7 /* binaural_beta_foco.m4a */; };
+		407C52C314D4D296A2A56252 /* binaural_delta_sono.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 9ACD71099A3E32FA7CD2FE2A /* binaural_delta_sono.m4a */; };
+		9A5851B28E9A60B554D9D586 /* binaural_teta_meditacao.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7ADBD4EDAA176CCB2A589783 /* binaural_teta_meditacao.m4a */; };
+		1A9E69CD0FC0C4C01E2B7402 /* freq_432_harmonia.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 68DEE9B36A098D62408362E3 /* freq_432_harmonia.m4a */; };
+		B7B8AE2B2A9C7E42C2508FCE /* freq_528_prosperidade.m4a in Resources */ = {isa = PBXBuildFile; fileRef = EF387CC45E3352E1247CBDA7 /* freq_528_prosperidade.m4a */; };
+		739A214CC40BD4A534F9E403 /* freq_963_pineal.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 313841A14E6B7C862433AA68 /* freq_963_pineal.m4a */; };
+		62135447803521215312E546 /* ruido_marrom.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 63C17AA1E066472B9998398E /* ruido_marrom.m4a */; };
 		69CE1AD710AD000000000000 /* RotaDaNotificacao.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92A8051AB10A3E1BE8945BFC /* RotaDaNotificacao.swift */; };
 		7650A7659DAE7293791FAC46 /* bach_goldberg.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = B0931D3CA21F8310F5571932 /* bach_goldberg.mp3 */; };
 		76891EB20C9D18D6E4692BAF /* LocalDataCleanupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A127C11F0D237183E338677 /* LocalDataCleanupService.swift */; };
@@ -381,6 +389,14 @@
 		357884C4D09FF75933EB433D /* OAuthRevocationService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OAuthRevocationService.swift; sourceTree = "<group>"; };
 		3AB66B126BEFE6197A6D1E77 /* Corpo/TextoDaPessoa.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Corpo/TextoDaPessoa.swift; sourceTree = "<group>"; };
 		41FFC8A153FE4E23B4B7C375 /* sleep_water.mp3 */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = audio.mp3; path = sleep_water.mp3; sourceTree = "<group>"; };
+		350C92C51CBD241EA38E59F3 /* binaural_alfa_relaxamento.m4a */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = binaural_alfa_relaxamento.m4a; sourceTree = "<group>"; };
+		F5027DCB7EF865FDBF74ECD7 /* binaural_beta_foco.m4a */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = binaural_beta_foco.m4a; sourceTree = "<group>"; };
+		9ACD71099A3E32FA7CD2FE2A /* binaural_delta_sono.m4a */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = binaural_delta_sono.m4a; sourceTree = "<group>"; };
+		7ADBD4EDAA176CCB2A589783 /* binaural_teta_meditacao.m4a */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = binaural_teta_meditacao.m4a; sourceTree = "<group>"; };
+		68DEE9B36A098D62408362E3 /* freq_432_harmonia.m4a */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = freq_432_harmonia.m4a; sourceTree = "<group>"; };
+		EF387CC45E3352E1247CBDA7 /* freq_528_prosperidade.m4a */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = freq_528_prosperidade.m4a; sourceTree = "<group>"; };
+		313841A14E6B7C862433AA68 /* freq_963_pineal.m4a */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = freq_963_pineal.m4a; sourceTree = "<group>"; };
+		63C17AA1E066472B9998398E /* ruido_marrom.m4a */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = file; path = ruido_marrom.m4a; sourceTree = "<group>"; };
 		477B7C6D4F645FF8265F0706 /* Corpo/AnaliseDeFotoService.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Corpo/AnaliseDeFotoService.swift; sourceTree = "<group>"; };
 		48E204658FDD2B56B2589026 /* pachelbel_canon.mp3 */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = audio.mp3; path = pachelbel_canon.mp3; sourceTree = "<group>"; };
 		4E8212392CD1E71B620535EF /* sleep_forest.mp3 */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = audio.mp3; path = sleep_forest.mp3; sourceTree = "<group>"; };
@@ -685,8 +701,24 @@
 				9ECED0AA2F588F21009412A7 /* Products */,
 				7E80B9A204E436E459FE32F0 /* ClassicalMusic */,
 				CD4C54928E382CD20E7F22DE /* SleepSounds */,
+				C68178B2BECB4F0082358175 /* Frequencias */,
 			);
 			sourceTree = "<group>";
+		};
+		C68178B2BECB4F0082358175 /* Frequencias */ = {
+			isa = PBXGroup;
+			children = (
+				350C92C51CBD241EA38E59F3 /* binaural_alfa_relaxamento.m4a */,
+				F5027DCB7EF865FDBF74ECD7 /* binaural_beta_foco.m4a */,
+				9ACD71099A3E32FA7CD2FE2A /* binaural_delta_sono.m4a */,
+				7ADBD4EDAA176CCB2A589783 /* binaural_teta_meditacao.m4a */,
+				68DEE9B36A098D62408362E3 /* freq_432_harmonia.m4a */,
+				EF387CC45E3352E1247CBDA7 /* freq_528_prosperidade.m4a */,
+				313841A14E6B7C862433AA68 /* freq_963_pineal.m4a */,
+				63C17AA1E066472B9998398E /* ruido_marrom.m4a */,
+			);
+			path = Frequencias;
+			sourceTree = SOURCE_ROOT;
 		};
 		9ECED0A12F588F1D009412A7 /* Shared */ = {
 			isa = PBXGroup;
@@ -1222,6 +1254,14 @@
 				3B3DBF0CFCB3CCAD55ED2BC3 /* sleep_forest.mp3 in Resources */,
 				F16C4AD6C69CBD015232BCED /* sleep_pink_noise.mp3 in Resources */,
 				65AE642A66D2D2A1AC049C94 /* sleep_water.mp3 in Resources */,
+				E4254AD4E54522DFF1702E4A /* binaural_alfa_relaxamento.m4a in Resources */,
+				339750B2208127099DE72B35 /* binaural_beta_foco.m4a in Resources */,
+				407C52C314D4D296A2A56252 /* binaural_delta_sono.m4a in Resources */,
+				9A5851B28E9A60B554D9D586 /* binaural_teta_meditacao.m4a in Resources */,
+				1A9E69CD0FC0C4C01E2B7402 /* freq_432_harmonia.m4a in Resources */,
+				B7B8AE2B2A9C7E42C2508FCE /* freq_528_prosperidade.m4a in Resources */,
+				739A214CC40BD4A534F9E403 /* freq_963_pineal.m4a in Resources */,
+				62135447803521215312E546 /* ruido_marrom.m4a in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

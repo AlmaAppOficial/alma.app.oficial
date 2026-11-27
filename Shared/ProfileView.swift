@@ -52,12 +52,9 @@ struct ProfileView: View {
                 // ── User info ────────────────────────
                 userSection
 
-                // ── Stats ────────────────────────────
-                HStack(spacing: 16) {
-                    ProfileStat(value: "\(totalMessages)", label: "Mensagens", icon: "bubble.left.fill", color: CalmTheme.primary)
-                    ProfileStat(value: "\(daysActive)", label: "Dias ativos", icon: "flame.fill", color: .orange)
-                }
-                .padding(.horizontal, 20)
+                // [2026-11-27] Fase 3: "Mensagens" e "Dias ativos" saíram
+                // daqui e foram para a aba Insights (`numerosDaJornada`), a
+                // pedido do Felipe. A conta é a mesma; só mudou de tela.
 
                 // ── Assinatura ───────────────────────
                 settingsSection(title: "Assinatura") {
@@ -88,6 +85,12 @@ struct ProfileView: View {
                     }
                     Divider().padding(.leading, 52)
                     darkModeRow
+                    Divider().padding(.leading, 52)
+                    // [2026-11-27] Fase 5: mostra de novo o tour de boas-vindas.
+                    settingsRow(icon: "sparkles", color: CalmTheme.primary,
+                                title: "Rever o tour", showChevron: false) {
+                        TourDeBoasVindas.shared.rever()
+                    }
                 }
 
                 // ── O que a Alma considera ───────────
@@ -613,17 +616,6 @@ struct ProfileView: View {
         Auth.auth().currentUser?.displayName ?? "Usuário"
     }
 
-    private var totalMessages: Int {
-        let d = UserDefaults.standard
-        return d.dictionaryRepresentation().keys
-            .filter { $0.hasPrefix("alma_msg_count_") }
-            .reduce(0) { $0 + d.integer(forKey: $1) }
-    }
-
-    private var daysActive: Int {
-        UserDefaults.standard.dictionaryRepresentation().keys
-            .filter { $0.hasPrefix("alma_msg_count_") }.count
-    }
 }
 
 // MARK: - ProfileStat
@@ -686,7 +678,7 @@ struct AboutView: View {
                         body: "A Alma usa inteligência artificial para ouvi-la sem julgamentos. As sessões de chat são processadas de forma segura.\n\nSeus dados de saúde são lidos diretamente do Apple Health e ficam no aparelho: o que pode acompanhar a conversa é um resumo curto do seu dia (por exemplo, \"6h30 de sono, 7.432 passos\") — e só das categorias que você autorizar em \"O que a Alma pode ver\". Nada é enviado com tudo desligado.\n\nAs meditações guiadas e os sons são criados para apoiar momentos de pausa e descanso.")
 
                     aboutCard(icon: "cpu", color: .orange, title: "Tecnologia",
-                        body: "Construída com SwiftUI para uma experiência nativa no iOS e Apple Watch. Integrada com HealthKit para dados de saúde em tempo real. A IA conversacional é alimentada por modelos de linguagem de última geração.\n\nTodos os dados sensíveis são criptografados e sua privacidade é nossa prioridade.")
+                        body: "Construída com SwiftUI para uma experiência nativa no iOS e no Smartwatch. Integrada com HealthKit para dados de saúde em tempo real. A IA conversacional é alimentada por modelos de linguagem de última geração.\n\nTodos os dados sensíveis são criptografados e sua privacidade é nossa prioridade.")
 
                     aboutCard(icon: "person.2.fill", color: .green, title: "Feito com ♡",
                         body: "A Alma é desenvolvida com dedicação, por uma equipe que acredita que a tecnologia pode fazer o bem. Cada funcionalidade é pensada para genuinamente melhorar o seu bem-estar.")
@@ -764,7 +756,11 @@ struct PrivacyView: View {
                     VStack(spacing: 4) {
                         Text("Política de Privacidade completa em")
                             .font(.caption).foregroundColor(CalmTheme.textSecondary)
-                        Text("almaapp.pt/privacidade")
+                        // [2026-11-27] Era o texto "almaapp.pt/privacidade", sem
+                        // link e num endereço diferente do que o resto do app
+                        // abre. Agora é o mesmo link da assinatura e do tour.
+                        Link("almaappoficial.com/privacy",
+                             destination: TourDeBoasVindas.urlDaPrivacidade)
                             .font(.caption.bold()).foregroundColor(CalmTheme.primary)
                     }
                     .padding(.bottom, 32)

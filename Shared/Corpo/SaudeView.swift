@@ -11,7 +11,6 @@ struct SaudeView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var health: HealthManager
     @State private var editing = false
-    @State private var goToScan = false
 
     @State private var showPaywall = false
 
@@ -36,9 +35,9 @@ struct SaudeView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     ScreenHeader(title: "Saúde", subtitle: "Sua avaliação corporal de hoje")
 
-                    // Scan corporal: Gemini Vision analisa as fotos + medidas.
-                    // Sem API key → MockAIPlanService (plano offline baseado em medidas).
-                    scanCard
+                    // [2026-11-27] Fase 4: "Scan corporal com IA" e "Ver meu
+                    // plano atual" saíram daqui e estão no topo do Treino
+                    // (`TreinoView.scanCard`), a pedido do Felipe.
 
                     if !health.isAuthorized {
                         connectHealthCard
@@ -90,7 +89,6 @@ struct SaudeView: View {
             }
             .sheet(isPresented: $editing) { EditAssessmentView() }
             .sheet(isPresented: $showPaywall) { PaywallDoCorpo() }
-            .navigationDestination(isPresented: $goToScan) { BodyScanView() }
 
             // Chama requestAuthorization em cada aparição:
             // se já autorizado, HealthKit chama completion sem diálogo e dispara refresh().
@@ -112,7 +110,7 @@ struct SaudeView: View {
                     Text("Conectar Apple Saúde")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(Theme.ink)
-                    Text("Mostre peso, batimentos, SpO₂ e sono reais do seu iPhone e Apple Watch.")
+                    Text("Mostre peso, batimentos, SpO₂ e sono reais do seu iPhone e Smartwatch.")
                         .font(.caption)
                         .foregroundStyle(Theme.inkSoft)
                 }
@@ -129,63 +127,6 @@ struct SaudeView: View {
     static var tituloDoScan: String {
         AIService.isRealAI ? "Scan corporal com IA"
                                       : "Estimativa corporal por medidas"
-    }
-
-    // Card de entrada do Scan corporal
-    private var scanCard: some View {
-        VStack(spacing: 12) {
-            Button {
-                if CorpoAcesso.podeUsarIA(model) { goToScan = true } else { showPaywall = true }
-            } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "sparkles")
-                        .font(.title2)
-                        .foregroundStyle(.white)
-                        .frame(width: 48, height: 48)
-                        .background(.white.opacity(0.2))
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    VStack(alignment: .leading, spacing: 2) {
-                        // [2026-08-04 — B8 REABERTO] O banner vendia "Scan
-                        // corporal com IA" numa build sem IA nenhuma. Era a
-                        // porta de entrada do fluxo: a promessa começava aqui.
-                        Text(Self.tituloDoScan)
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.white)
-                        Text(AIService.isRealAI
-                             ? "Gere seu plano de dieta e treino sob medida"
-                             : "Plano de dieta e treino a partir das suas medidas")
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.9))
-                    }
-                    Spacer()
-                    Image(systemName: model.hasPremiumAccess ? "chevron.right" : "lock.fill")
-                        .foregroundStyle(.white.opacity(0.9))
-                }
-                .padding(16)
-                .background(LinearGradient(colors: [Theme.primary, Theme.primaryDeep], startPoint: .leading, endPoint: .trailing))
-                .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
-            }
-            .buttonStyle(.plain)
-
-
-
-            if let saved = model.scanResult {
-                NavigationLink {
-                    ScanResultView(result: saved)
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "doc.text.fill").foregroundStyle(Theme.primary)
-                        Text("Ver meu plano atual")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.ink)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.inkSoft)
-                    }
-                    .cardStyle(padding: 14)
-                }
-                .buttonStyle(.plain)
-            }
-        }
     }
 
     // Card de IMC

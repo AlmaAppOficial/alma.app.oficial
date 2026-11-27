@@ -32,6 +32,44 @@ struct DietaView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     ScreenHeader(title: "Dieta", subtitle: "Seu plano alimentar de hoje")
 
+                    // [2026-11-27] Fase 4: estes dois botões ficavam no fim da
+                    // tela, depois de todas as refeições. Subiram para cá.
+                    // Escanear consome IA paga por foto — segue premium.
+                    // [2026-08-03 — B8] E só aparece se a IA existir no build:
+                    // sem chave, este botão só sabia devolver erro.
+                    if CorpoAcesso.scanDeAlimentoDisponivel {
+                    Button {
+                        if CorpoAcesso.podeUsarIA(model) { activeSheet = .foodScan }
+                        else { showPaywall = true }
+                    } label: {
+                        Label("Escanear com IA", systemImage: "sparkles")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(
+                                LinearGradient(
+                                    colors: [Theme.coral, Theme.coral.opacity(0.78)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                    }
+                    }   // fim do gate scanDeAlimentoDisponivel
+
+                    Button {
+                        activeSheet = .addFood(.cafe)
+                    } label: {
+                        Label("Adicionar alimento", systemImage: "plus")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(Theme.primary.opacity(0.12))
+                            .foregroundStyle(Theme.primary)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                    }
+
                     macrosCard
 
                     // [2026-08-26] O jejum entra AQUI, entre a meta do dia e as
@@ -71,41 +109,8 @@ struct DietaView: View {
                     // [F5] Suplementos — registro pessoal (100% local)
                     SupplementsSection()
 
-                    // Escanear consome IA paga por foto — segue premium.
-                    // [2026-08-03 — B8] E só aparece se a IA existir no build:
-                    // sem chave, este botão só sabia devolver erro.
-                    if CorpoAcesso.scanDeAlimentoDisponivel {
-                    Button {
-                        if CorpoAcesso.podeUsarIA(model) { activeSheet = .foodScan }
-                        else { showPaywall = true }
-                    } label: {
-                        Label("Escanear com IA", systemImage: "sparkles")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(
-                                LinearGradient(
-                                    colors: [Theme.coral, Theme.coral.opacity(0.78)],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .foregroundStyle(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
-                    }
-                    }   // fim do gate scanDeAlimentoDisponivel
-
-                    Button {
-                        activeSheet = .addFood(.cafe)
-                    } label: {
-                        Label("Adicionar alimento", systemImage: "plus")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Theme.primary.opacity(0.12))
-                            .foregroundStyle(Theme.primary)
-                            .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
-                    }
+                    // [2026-11-27] Fase 4: "Escanear com IA" e "Adicionar
+                    // alimento" subiram para o topo da tela.
                 }
                 .padding(20)
             }

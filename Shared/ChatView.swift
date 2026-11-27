@@ -151,6 +151,103 @@ final class VoiceInputController: ObservableObject {
     }
 }
 
+// MARK: - Caixa de ditado (Fase 4 da reforma, 27/11/2026)
+//
+// Pedido do Felipe: o ditado tem de ser VISÍVEL. A pessoa fala, vê o texto
+// sendo escrito, pode corrigir à mão e só então toca em "Adicionar".
+//
+// Só transcreve — é o mesmo `VoiceInputController` do chat (reconhecimento de
+// fala do sistema, pt-BR, no aparelho quando o iOS oferece). Nenhuma IA
+// interpreta o que foi dito. Usada na tela de adicionar alimento e na
+// descrição do "Escanear com IA".
+struct CaixaDeDitado: View {
+    let titulo: String
+    let textoInicial: String
+    /// [2026-11-27] "Adicionar" por padrão; "Analisar com IA" quando o texto
+    /// vai para a análise de alimentos.
+    var rotuloDoBotao: String = "Adicionar"
+    /// Aviso curto sob o campo — usado para dizer para onde o texto vai.
+    var nota: String? = nil
+    let aoAdicionar: (String) -> Void
+
+    @StateObject private var voz = VoiceInputController()
+    @State private var texto = ""
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(voz.isRecording ? "Ouvindo… fale agora" : "Confira o texto. Você pode editar antes de adicionar.")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+
+                TextEditor(text: $texto)
+                    .frame(minHeight: 120, maxHeight: 200)
+                    .padding(8)
+                    .background(Color(.secondarySystemBackground))
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    // Enquanto grava, quem escreve é a voz.
+                    .disabled(voz.isRecording)
+
+                if let nota {
+                    Text(nota).font(.caption2).foregroundColor(.secondary)
+                }
+
+                if voz.permissionDenied {
+                    Text("O Alma precisa do microfone e do reconhecimento de fala para ditar. Você pode liberar em Ajustes > Alma — ou digitar o texto aqui mesmo.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } else if let erro = voz.errorText {
+                    Text(erro).font(.caption).foregroundColor(.secondary)
+                }
+
+                Button {
+                    if !voz.isRecording { voz.transcript = texto }   // continua de onde parou
+                    voz.toggle()
+                } label: {
+                    Label(voz.isRecording ? "Parar" : "Falar de novo",
+                          systemImage: voz.isRecording ? "stop.circle.fill" : "mic.circle.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background((voz.isRecording ? Color.red : CalmTheme.primary).opacity(0.12))
+                        .foregroundColor(voz.isRecording ? .red : CalmTheme.primary)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+
+                Spacer()
+            }
+            .padding(20)
+            .navigationTitle(titulo)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(rotuloDoBotao) {
+                        aoAdicionar(texto.trimmingCharacters(in: .whitespacesAndNewlines))
+                        dismiss()
+                    }
+                    .disabled(voz.isRecording
+                              || texto.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .onAppear {
+            texto = textoInicial
+            voz.transcript = textoInicial
+            Task { await voz.start() }
+        }
+        // `transcript` só muda pela voz (digitar na caixa não mexe nele), então
+        // dá para espelhar sempre — inclusive o resultado final, que o
+        // reconhecedor entrega um instante DEPOIS de parar.
+        .onChange(of: voz.transcript) { novo in texto = novo }
+        .onDisappear { if voz.isRecording { voz.stop() } }
+    }
+}
+
 struct ChatView: View {
 
     @State private var messages: [ChatMessage] = []
@@ -396,7 +493,7 @@ struct ChatView: View {
                     .cornerRadius(24)
             }
 
-            Text("As meditações iniciais, os sons e o check-in de humor continuam livres para você.")
+            Text("As meditações iniciais e as frequências continuam livres para você.")
                 .font(.caption2)
                 .foregroundColor(CalmTheme.textSecondary)
                 .multilineTextAlignment(.center)

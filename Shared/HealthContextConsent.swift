@@ -28,9 +28,20 @@ enum HealthConsentCategory: String, CaseIterable, Identifiable {
     case fitnessAndDiet = "treino_dieta"
     /// Humor / check-in — vai como SINAL traduzido, nunca o registro em si.
     case mood = "humor"
-    /// Ciclo menstrual — FORA deste build. Gancho pronto para entrar depois,
-    /// com consentimento próprio e política de privacidade atualizada.
+    /// Ciclo menstrual e gestação.
+    ///
+    /// [2026-11-27] ENTROU, por decisão do Felipe ("inclua tudo"): ele quer
+    /// que a Alma saiba de tudo o que a pessoa registra, para comentar,
+    /// parabenizar e lembrar com leveza. Até esta data o gancho existia e era
+    /// `false` fixo.
+    ///
+    /// ⚠️ PENDÊNCIA DE PUBLICAÇÃO, herdada do comentário que estava aqui: a
+    /// política de privacidade precisa citar este uso ANTES de a versão ir à
+    /// loja. Código pronto não é autorização para publicar.
     case cycle = "ciclo"
+    /// [2026-11-27] Livre de vícios: tipo, tempo livre, recorde, recaídas e o
+    /// motivo que a pessoa escreveu. Mesma decisão do Felipe.
+    case addiction = "vicios"
 
     var id: String { rawValue }
 
@@ -41,6 +52,7 @@ enum HealthConsentCategory: String, CaseIterable, Identifiable {
         case .fitnessAndDiet:   return "Corpo: treino, comida e peso"
         case .mood:             return "Como você tem se sentido"
         case .cycle:            return "Ciclo menstrual"
+        case .addiction:        return "Livre de vícios"
         }
     }
 
@@ -56,7 +68,9 @@ enum HealthConsentCategory: String, CaseIterable, Identifiable {
         case .mood:
             return "A Alma percebe a tendência do seu humor — nunca o que você escreveu, só o padrão."
         case .cycle:
-            return "A Alma considera apenas a fase do seu ciclo — nunca datas nem registros."
+            return "A Alma considera o dia e a fase do seu ciclo, ou a gestação — nunca a lista de datas."
+        case .addiction:
+            return "A Alma sabe há quanto tempo você está livre, seu recorde, suas recaídas e o motivo que você escreveu."
         }
     }
 
@@ -67,8 +81,8 @@ enum HealthConsentCategory: String, CaseIterable, Identifiable {
         // [2026-08-02] fitnessAndDiet e mood liberados: o módulo Corpo está
         // dentro do app e o humor passa a viajar como sinal traduzido.
         case .movementAndSleep, .meditation, .fitnessAndDiet, .mood: return true
-        // Ciclo segue FORA por decisão de privacidade do projeto.
-        case .cycle: return false
+        // [2026-11-27] Ciclo e vícios liberados — ver os `case` acima.
+        case .cycle, .addiction: return true
         }
     }
 
@@ -106,8 +120,42 @@ enum HealthContextConsent {
         HealthConsentCategory.allCases.contains { isGranted($0) }
     }
 
+    // MARK: - Autorização geral (Fase 5 da reforma, 27/11/2026)
+    //
+    // Pedido do Felipe: UMA caixa, simples, pedindo autorização para a Alma
+    // olhar para o que a pessoa registra — sem lista de detalhes, com um
+    // "Saiba mais" que leva à política de privacidade.
+    //
+    // A caixa liga todas as categorias de uma vez. O controle fino continua
+    // existindo em Perfil > "O que a Alma pode ver": quem autorizou tudo pode
+    // desligar uma por uma, e a data de cada aceite fica guardada como antes.
+
+    private static let chaveDeDecisaoGeral = "alma_health_consent_decisao_geral"
+
+    /// A pessoa já respondeu à caixa (autorizando ou não)? Serve para não
+    /// perguntar duas vezes.
+    static var jaDecidiuSobreTudo: Bool {
+        store.bool(forKey: chaveDeDecisaoGeral)
+    }
+
+    /// Todas as categorias disponíveis estão ligadas.
+    static var tudoAutorizado: Bool {
+        HealthConsentCategory.allCases.filter(\.isAvailableNow).allSatisfy { isGranted($0) }
+    }
+
+    /// Resposta à caixa de autorização. "Agora não" NÃO desliga o que a pessoa
+    /// já tinha ligado no Perfil — recusar a caixa não é revogar.
+    static func registrarDecisaoGeral(autorizou: Bool) {
+        store.set(true, forKey: chaveDeDecisaoGeral)
+        guard autorizou else { return }
+        for category in HealthConsentCategory.allCases where category.isAvailableNow {
+            if !isGranted(category) { set(true, for: category) }
+        }
+    }
+
     /// Revoga tudo (usado no logout e na deleção de conta).
     static func revokeAll() {
+        store.removeObject(forKey: chaveDeDecisaoGeral)
         for category in HealthConsentCategory.allCases {
             store.removeObject(forKey: category.storageKey)
             store.removeObject(forKey: category.dateKey)

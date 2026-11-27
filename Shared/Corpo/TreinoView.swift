@@ -12,6 +12,7 @@ struct TreinoView: View {
     @State private var showBuilder = false
     @State private var showSession = false
     @State private var showPaywall = false
+    @State private var goToScan = false   // [2026-11-27] scan corporal veio da Saúde
 
     // Navegação programática — só chegam aqui usuários premium
     @State private var selectedWorkout: Workout? = nil
@@ -75,6 +76,65 @@ struct TreinoView: View {
                 exercises: cw.exercises)
     }
 
+    // Card de entrada do Scan corporal + "Ver meu plano atual".
+    // [2026-11-27] Fase 4: veio da tela Saúde, sem mudar o comportamento. O
+    // título continua em `SaudeView.tituloDoScan`, que o harness asserta.
+    private var scanCard: some View {
+        VStack(spacing: 12) {
+            Button {
+                if CorpoAcesso.podeUsarIA(model) { goToScan = true } else { showPaywall = true }
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "sparkles")
+                        .font(.title2)
+                        .foregroundStyle(.white)
+                        .frame(width: 48, height: 48)
+                        .background(.white.opacity(0.2))
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        // [2026-08-04 — B8 REABERTO] O banner vendia "Scan
+                        // corporal com IA" numa build sem IA nenhuma. Era a
+                        // porta de entrada do fluxo: a promessa começava aqui.
+                        Text(SaudeView.tituloDoScan)
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(.white)
+                        Text(AIService.isRealAI
+                             ? "Gere seu plano de dieta e treino sob medida"
+                             : "Plano de dieta e treino a partir das suas medidas")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.9))
+                    }
+                    Spacer()
+                    Image(systemName: model.hasPremiumAccess ? "chevron.right" : "lock.fill")
+                        .foregroundStyle(.white.opacity(0.9))
+                }
+                .padding(16)
+                .background(LinearGradient(colors: [Theme.primary, Theme.primaryDeep], startPoint: .leading, endPoint: .trailing))
+                .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+            }
+            .buttonStyle(.plain)
+
+
+
+            if let saved = model.scanResult {
+                NavigationLink {
+                    ScanResultView(result: saved)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "doc.text.fill").foregroundStyle(Theme.primary)
+                        Text("Ver meu plano atual")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.ink)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.inkSoft)
+                    }
+                    .cardStyle(padding: 14)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -83,6 +143,8 @@ struct TreinoView: View {
                     // simpática, mas "remédio" é palavra de alegação médica
                     // num app de saúde. Trocado por algo que não promete nada.
                     ScreenHeader(title: "Treino", subtitle: "Um dia de cada vez")
+
+                    scanCard
 
                     todayWorkoutCard
 
@@ -130,6 +192,7 @@ struct TreinoView: View {
                 }
             }
             .sheet(isPresented: $showBuilder) { TreinoBuilderView() }
+            .navigationDestination(isPresented: $goToScan) { BodyScanView() }
             .sheet(isPresented: $showPaywall) { PaywallDoCorpo() }
             .fullScreenCover(isPresented: $showSession) {
                 if let w = model.workouts.first {

@@ -64,14 +64,20 @@ struct InsightsView: View {
                         AlmaLogo(size: 44)
                     }
 
-                    moodCheckInCard
+                    // [2026-11-27] Fase 3: o card "Como você está?" saiu da
+                    // tela, a pedido do Felipe. Os humores já registrados
+                    // continuam guardados (`UserMemoryManager`), e o código do
+                    // card (`moodCheckInCard`) fica no arquivo, sem uso.
+                    // Consequência assumida: sem este card ninguém registra
+                    // humor novo, e a Alma deixa de receber esse sinal.
+                    numerosDaJornada
 
                     Button(action: { showPaywallSheet = true }) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Suas análises e tendências")
                                 .font(.headline)
                                 .foregroundColor(CalmTheme.textPrimary)
-                            Text("O check-in de humor é livre. As análises da semana, o histórico e as tendências fazem parte do Premium.")
+                            Text("O resumo de saúde, o nível de stress e as tendências fazem parte do Premium.")
                                 .font(.caption)
                                 .foregroundColor(CalmTheme.textSecondary)
                                 .multilineTextAlignment(.leading)
@@ -106,8 +112,10 @@ struct InsightsView: View {
                     AlmaLogo(size: 44)
                 }
 
-                // Mood check-in
-                moodCheckInCard
+                // [2026-11-27] Fase 3: "Como você está?" saiu (ver o ramo
+                // grátis, acima). No lugar entram os números que estavam no
+                // Perfil — Mensagens e Dias ativos.
+                numerosDaJornada
 
                 // Weekly wellness summary
                 wellnessSummaryCard
@@ -115,8 +123,18 @@ struct InsightsView: View {
                 // Stress trend
                 stressTrendCard
 
-                // Insights da Alma
+                // Insights da Alma — mantido por decisão do Felipe (27/11).
                 insightsDaAlmaCard
+
+                // [2026-11-27] Fase 3: Livre de vícios e Saúde feminina também
+                // moram aqui. Continuam na Início — são os mesmos destinos,
+                // com as mesmas regras de quem vê (`RegrasDeSaude`).
+                livreDeViciosCard
+                if RegrasDeSaude.mostrarSaudeFeminina(
+                    ehPremium: access.isPremium,
+                    sexoEfetivo: UserMemoryManager.sexoEfetivo(em: .standard)) {
+                    saudeFemininaCard
+                }
 
                 Spacer(minLength: 32)
             }
@@ -331,8 +349,117 @@ struct InsightsView: View {
         case .high:
             return "Nível de estresse elevado. Recomendamos uma sessão de relaxamento profundo. A Alma pode te guiar."
         case nil:
-            return "Sem dados de variabilidade cardíaca ainda. Conecte um relógio ou o app Saúde para a Alma acompanhar isso com você."
+            // [2026-11-27] Fase 3 — o erro que o Felipe viu com o Garmin no
+            // pulso. A frase única mandava "conectar um relógio" a quem já
+            // tinha um conectado. A causa: o nível de stress depende SÓ de
+            // variabilidade cardíaca (HRV), e há relógio que manda batimentos,
+            // passos e sono ao app Saúde mas não manda HRV (Garmin é um deles).
+            // O código tratava "sem HRV" e "sem relógio" como a mesma coisa.
+            // Agora são três situações, e só a primeira convida a conectar.
+            switch InsightsView.situacaoSemHRV(
+                saudeConectada: UserMemoryManager.shared.healthConnected,
+                temOutroDado: hk.heartRate > 0 || hk.averageHeartRate > 0
+                    || (hk.steps ?? 0) > 0 || hk.sleepHours > 0 || hk.yesterdaySleepHours > 0) {
+            case .saudeNaoConectada:
+                return "Conecte o app Saúde para a Alma acompanhar isso com você."
+            case .relogioSemHRV:
+                return "Seu relógio está conectado, mas não enviou variabilidade cardíaca nos últimos 7 dias. Alguns relógios não enviam esse dado ao app Saúde; sem ele, não há como calcular o nível de stress."
+            case .semDadosNoPeriodo:
+                return "Ainda não há dados de saúde neste período."
+            }
         }
+    }
+
+    /// Por que não há nível de stress. Função pura, espelhada no Android
+    /// (`SituacaoSemHrv` em `InsightsScreen.kt`).
+    enum SituacaoSemHRV { case saudeNaoConectada, relogioSemHRV, semDadosNoPeriodo }
+
+    static func situacaoSemHRV(saudeConectada: Bool, temOutroDado: Bool) -> SituacaoSemHRV {
+        if !saudeConectada { return .saudeNaoConectada }
+        return temOutroDado ? .relogioSemHRV : .semDadosNoPeriodo
+    }
+
+    // MARK: - Números da jornada (vieram do Perfil em 27/11/2026)
+
+    // Mesma conta que o Perfil fazia: uma chave `alma_msg_count_<dia>` por dia
+    // em que a pessoa conversou. Só mudou de tela.
+    private var totalMessages: Int {
+        let d = UserDefaults.standard
+        return d.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix("alma_msg_count_") }
+            .reduce(0) { $0 + d.integer(forKey: $1) }
+    }
+
+    private var daysActive: Int {
+        UserDefaults.standard.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix("alma_msg_count_") }.count
+    }
+
+    private var numerosDaJornada: some View {
+        HStack(spacing: 16) {
+            ProfileStat(value: "\(totalMessages)", label: "Mensagens", icon: "bubble.left.fill", color: CalmTheme.primary)
+            ProfileStat(value: "\(daysActive)", label: "Dias ativos", icon: "flame.fill", color: .orange)
+        }
+    }
+
+    // MARK: - Livre de vícios e Saúde feminina (também na Início)
+
+    @AppStorage("alma_addiction_type") private var vicioTipo: String = ""
+    @AppStorage("alma_addiction_startTimestamp") private var vicioInicio: Double = 0
+    @AppStorage("alma_addiction_isActive") private var vicioAtivo: Bool = false
+
+    private var livreDeViciosCard: some View {
+        NavigationLink(destination: AddictionFreeView()) {
+            cardDeAtalho(icone: "lungs.fill",
+                         cor: Color(red: 0.20, green: 0.70, blue: 0.50),
+                         rotulo: "Livre de Vícios") {
+                if vicioAtivo && vicioInicio > 0 {
+                    TimelineView(.periodic(from: .now, by: 60)) { contexto in
+                        Text(HistoricoDeVicio.fraseDoCard(
+                                inicio: vicioInicio,
+                                agora: contexto.date.timeIntervalSince1970,
+                                tipo: vicioTipo))
+                    }
+                } else {
+                    Text("Conte seus dias livres e celebre cada conquista")
+                }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var saudeFemininaCard: some View {
+        NavigationLink(destination: FeminineHealthView()) {
+            cardDeAtalho(icone: "heart.circle.fill",
+                         cor: Color(red: 0.90, green: 0.45, blue: 0.65),
+                         rotulo: "Saúde Feminina") {
+                Text("Acompanhe seu ciclo e seu bem-estar")
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func cardDeAtalho<Texto: View>(icone: String, cor: Color, rotulo: String,
+                                           @ViewBuilder texto: () -> Texto) -> some View {
+        HStack(spacing: 14) {
+            ZStack {
+                Circle().fill(cor.opacity(0.12)).frame(width: 48, height: 48)
+                Image(systemName: icone).font(.title3).foregroundColor(cor)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(rotulo).font(.caption.bold()).foregroundColor(cor)
+                texto()
+                    .font(.subheadline.bold())
+                    .foregroundColor(CalmTheme.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption.bold())
+                .foregroundColor(CalmTheme.textSecondary)
+        }
+        .calmCard()
     }
 
     // MARK: - Insights da Alma

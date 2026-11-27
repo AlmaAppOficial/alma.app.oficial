@@ -84,7 +84,7 @@ struct SettingsView: View {
                 // Saúde e dispositivos
                 Section("Saúde e dispositivos") {
                     HStack {
-                        Label("Apple Watch", systemImage: "applewatch")
+                        Label("Smartwatch", systemImage: "applewatch")
                         Spacer()
                         Text(health.rotuloDoRelogio).foregroundStyle(.secondary)
                     }

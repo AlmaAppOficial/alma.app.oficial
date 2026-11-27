@@ -384,10 +384,44 @@ enum AnaliseDeFotoService {
                               componentes: componentes)
     }
 
+    // MARK: Comida ditada (27/11/2026)
+
+    /// A pessoa FALOU o que comeu, sem foto. O servidor separa os alimentos e
+    /// estima cada um, no mesmo formato do prato por foto — por isso a tela de
+    /// conferência é a mesma.
+    ///
+    /// Pedido do Felipe depois de testar o microfone: ele disse "dois pães,
+    /// duas fatias de queijo, duas fatias de presunto e 50 g de maionese" e a
+    /// busca por nome não achou nada.
+    ///
+    /// Diferença para `analisarPrato`: aqui UM componente já vale (quem diz só
+    /// "uma banana" tem uma refeição de um item).
+    static func analisarDitado(texto: String, consentimento: Bool) async throws -> AnaliseDePrato {
+        guard consentimento else { throw ErroDaAnalise.semConsentimento }
+        guard let contexto = TextoDaPessoa.descricaoParaEnvio(texto) else {
+            throw ErroDaAnalise.fotoIlegivel("Não entendi o que foi dito. Tente de novo.")
+        }
+        let dados = try await chamar(tipo: "comida", fotos: [], medidas: nil,
+                                     contexto: contexto, modo: "ditado",
+                                     consentimento: consentimento)
+        let r = try decodificar(RespostaPrato.self, de: dados)
+        guard r.legivel,
+              let nome = r.nome, let kcal = r.kcalPor100,
+              let p = r.proteinaPor100, let c = r.carboPor100, let g = r.gorduraPor100 else {
+            throw ErroDaAnalise.fotoIlegivel(
+                r.motivo ?? "Não entendi o que foi dito. Tente de novo, falando os alimentos um a um.")
+        }
+        return AnaliseDePrato(nome: nome, porcaoG: r.porcaoG ?? 100,
+                              kcalPor100: kcal, proteinaPor100: p,
+                              carboPor100: c, gorduraPor100: g,
+                              componentes: (r.componentes?.isEmpty ?? true) ? nil : r.componentes)
+    }
+
     // MARK: Transporte
 
     private static func chamar(tipo: String, fotos: [String],
                                medidas: [String: Any]?, contexto: String? = nil,
+                               modo: String? = nil,
                                consentimento: Bool) async throws -> Data {
         guard let user = Auth.auth().currentUser else { throw ErroDaAnalise.semSessao }
         let token: String
@@ -408,6 +442,7 @@ enum AnaliseDeFotoService {
         // sempre. Ver `TextoDaPessoa.descricaoParaEnvio` sobre por que `nil` e
         // não string vazia.
         if let contexto { corpo["contexto"] = contexto }
+        if let modo { corpo["modo"] = modo }   // [2026-11-27] "ditado" = sem foto
         req.httpBody = try JSONSerialization.data(withJSONObject: corpo)
 
         let (data, resposta): (Data, URLResponse)

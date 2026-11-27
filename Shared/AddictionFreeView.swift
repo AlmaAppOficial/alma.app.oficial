@@ -12,6 +12,15 @@ struct AddictionFreeView: View {
     @AppStorage("alma_addiction_isActive") private var isActive: Bool = false
     @AppStorage("alma_addiction_cigarettesPerDay") private var cigarettesPerDay: Int = 10
     @AppStorage("alma_addiction_pricePerPack") private var pricePerPack: Double = 12.0
+    // [2026-11-27] Página mais rica: histórico de recaídas (de onde saem o
+    // recorde e os marcos) e o motivo pessoal. Mesmo lugar do resto do
+    // contador — UserDefaults, só neste aparelho; nada disto vai para a rede.
+    @AppStorage("alma_addiction_relapses") private var recaidasBrutas: String = ""
+    @AppStorage("alma_addiction_reason") private var motivo: String = ""
+    @State private var showMotivoEditor = false
+    @State private var motivoRascunho = ""
+    @State private var showRecomecoConfirm = false
+    @State private var showChatDaVontade = false
 
     @State private var showStartPicker = false
     @State private var showSetupSheet = false
@@ -33,12 +42,20 @@ struct AddictionFreeView: View {
                 // Header
                 headerSection
 
+                // [2026-11-27] Meu motivo para parar — no topo, antes do
+                // número: na hora da vontade, o que segura a pessoa é o porquê
+                // dela, não a contagem.
+                motivoSection
+
                 if isActive {
                     // Streak e contador
                     streakSection
+                    // [2026-11-27] Recorde pessoal + marcos (1, 7, 30, 90 dias)
+                    recordeEMarcosSection
                     savingsSection
                     healthBenefitsSection
                     cravingSection
+                    recomecoSection
                 } else {
                     // Setup inicial
                     setupSection
@@ -62,6 +79,11 @@ struct AddictionFreeView: View {
                 // não um alerta — tem de parecer porta aberta, nunca
                 // vigilância, cobrança ou julgamento. Nunca aparece sozinho:
                 // só quando ela toca.
+                // [2026-11-27] Histórico de recaídas — nos dois estados (em
+                // curso e parado): depois de recomeçar, é aqui que a pessoa vê
+                // o que já conseguiu.
+                historicoSection
+
                 AvisoDeApoio { showApoio = true }
 
                 Spacer(minLength: 32)
@@ -72,6 +94,8 @@ struct AddictionFreeView: View {
         .sheet(isPresented: $showApoio) {
             ApoioEmCriseView()
         }
+        // [2026-11-27] "Falar com a Alma agora" — atalho do momento de vontade.
+        .navigationDestination(isPresented: $showChatDaVontade) { ChatView() }
         .background(CalmTheme.backgroundGradient.ignoresSafeArea())
         .navigationTitle("Livre de Vícios")
         .navigationBarTitleDisplayMode(.inline)
@@ -324,6 +348,22 @@ struct AddictionFreeView: View {
                 .cornerRadius(CalmTheme.rSmall)
             }
 
+            // [2026-11-27] Atalho para a conversa no momento da vontade.
+            Button {
+                showChatDaVontade = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "bubble.left.and.bubble.right.fill")
+                    Text("Falar com a Alma agora")
+                }
+                .font(.subheadline.bold())
+                .frame(maxWidth: .infinity)
+                .padding(14)
+                .background(green.opacity(0.12))
+                .foregroundColor(green)
+                .cornerRadius(CalmTheme.rSmall)
+            }
+
             if lastCravingResisted {
                 HStack(spacing: 8) {
                     Image(systemName: "hand.thumbsup.fill").foregroundColor(green)
@@ -468,6 +508,141 @@ struct AddictionFreeView: View {
         }
     }
 
+    // MARK: - Motivo, recorde, marcos, histórico (2026-11-27)
+
+    private var recaidas: [HistoricoDeVicio.Recaida] {
+        HistoricoDeVicio.desserializar(recaidasBrutas)
+    }
+
+    private var motivoSection: some View {
+        Button {
+            motivoRascunho = motivo
+            showMotivoEditor = true
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Meu motivo para parar")
+                    .font(.caption.bold())
+                    .foregroundColor(green)
+                Text(motivo.isEmpty
+                     ? "Toque para escrever o seu motivo. Ele fica aqui para quando a vontade vier."
+                     : motivo)
+                    .font(.subheadline)
+                    .foregroundColor(motivo.isEmpty ? CalmTheme.textSecondary : CalmTheme.textPrimary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(green.opacity(0.10))
+            .cornerRadius(CalmTheme.rSmall)
+        }
+        .buttonStyle(.plain)
+        .alert("Meu motivo para parar", isPresented: $showMotivoEditor) {
+            TextField("Ex.: quero ter fôlego para brincar com meus filhos.", text: $motivoRascunho)
+            Button("Salvar") {
+                motivo = String(motivoRascunho.trimmingCharacters(in: .whitespacesAndNewlines)
+                                    .prefix(HistoricoDeVicio.motivoMax))
+            }
+            Button("Cancelar", role: .cancel) { }
+        }
+    }
+
+    private var recordeEMarcosSection: some View {
+        let agora = Date().timeIntervalSince1970
+        let recorde = HistoricoDeVicio.recordeSegundos(recaidas, inicioAtual: startTimestamp, ativo: isActive, agora: agora)
+        let ehRecorde = HistoricoDeVicio.emCursoEhRecorde(recaidas, inicioAtual: startTimestamp, ativo: isActive, agora: agora)
+        let dh = HistoricoDeVicio.diasEHoras(recorde)
+        let marcos = HistoricoDeVicio.marcos(recaidas, inicioAtual: startTimestamp, ativo: isActive, agora: agora)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(ehRecorde
+                 ? "Este é o seu maior tempo livre até hoje."
+                 : "Seu recorde: \(dh.dias) dias, \(dh.horas) horas")
+                .font(.subheadline.weight(.medium))
+                .foregroundColor(CalmTheme.textPrimary)
+            HStack(spacing: 8) {
+                ForEach(marcos, id: \.dias) { marco in
+                    VStack(spacing: 2) {
+                        Text("\(marco.dias)")
+                            .font(.headline.bold())
+                            .foregroundColor(marco.atingidoAgora ? .white : CalmTheme.textPrimary)
+                        Text(marco.atingidoAgora ? "alcançado"
+                             : (marco.atingidoAntes ? "já alcançou"
+                                : (marco.dias == 1 ? "dia" : "dias")))
+                            .font(.caption2)
+                            .foregroundColor(marco.atingidoAgora ? .white : CalmTheme.textSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .background(marco.atingidoAgora ? green : green.opacity(0.10))
+                    .cornerRadius(CalmTheme.rSmall)
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(CalmTheme.surface)
+        .cornerRadius(CalmTheme.rMedium)
+    }
+
+    /// [2026-11-27] O iOS não tinha "recomeçar": quem recaía só podia ajustar a
+    /// data, e o período anterior sumia. Agora o toque pede confirmação e
+    /// guarda o período encerrado no histórico — recomeçar não é esquecer.
+    private var recomecoSection: some View {
+        Button {
+            showRecomecoConfirm = true
+        } label: {
+            Text("Recomeçar acompanhamento")
+                .font(.subheadline)
+                .foregroundColor(CalmTheme.textSecondary)
+                .frame(maxWidth: .infinity)
+                .padding(12)
+                .overlay(RoundedRectangle(cornerRadius: CalmTheme.rSmall)
+                            .stroke(CalmTheme.textSecondary.opacity(0.3), lineWidth: 1))
+        }
+        .alert("Recomeçar o acompanhamento?", isPresented: $showRecomecoConfirm) {
+            Button("Recomeçar") {
+                let novas = HistoricoDeVicio.comNovaRecaida(recaidas, inicio: startTimestamp,
+                                                            agora: Date().timeIntervalSince1970)
+                recaidasBrutas = HistoricoDeVicio.serializar(novas)
+                startTimestamp = 0
+                isActive = false
+                lastCravingResisted = false
+                // Os avisos de marco agendados pertenciam ao período que acabou;
+                // sem cancelar, "1 SEMANA!" chegaria dias depois da recaída.
+                UNUserNotificationCenter.current().removePendingNotificationRequests(
+                    withIdentifiers: [1, 12, 24, 168, 720].map { "addiction_\($0)" })
+            }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text("O tempo que você ficou livre fica guardado no seu histórico. Recomeçar faz parte do caminho.")
+        }
+    }
+
+    @ViewBuilder
+    private var historicoSection: some View {
+        let lista = recaidas
+        if !lista.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Histórico")
+                    .font(.headline)
+                    .foregroundColor(CalmTheme.textPrimary)
+                ForEach(Array(lista.reversed().prefix(5).enumerated()), id: \.offset) { _, r in
+                    let dh = HistoricoDeVicio.diasEHoras(r.duracao)
+                    Text("Recomeço em \(HistoricoDeVicio.dataPorExtenso(r.fim)), depois de \(dh.dias) dias e \(dh.horas) horas livre")
+                        .font(.caption)
+                        .foregroundColor(CalmTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(CalmTheme.surface)
+            .cornerRadius(CalmTheme.rMedium)
+        }
+    }
+
     // MARK: - Helpers
     private struct ElapsedComponents {
         let days: Int; let hours: Int; let minutes: Int
@@ -515,7 +690,8 @@ struct AddictionFreeView: View {
     private func timeUnit(value: Int, label: String) -> some View {
         VStack(spacing: 4) {
             Text("\(value)")
-                .font(.system(size: 36, weight: .bold, design: .rounded))
+                // [2026-11-27] 36 → 46: "cronômetro grande".
+                .font(.system(size: 46, weight: .bold, design: .rounded))
                 .foregroundColor(green)
             Text(label)
                 .font(.caption)
@@ -573,5 +749,114 @@ struct AddictionSetupSheet: View {
                 }
             }
         }
+    }
+}
+
+// MARK: - Histórico do Livre de vícios (2026-11-27)
+//
+// Recaídas, recorde pessoal e marcos. Tudo PURO (sem relógio, sem disco) —
+// espelho do `HistoricoDeVicio.kt` do Android, mesmas regras e mesmo formato
+// de texto ("inicio:fim;inicio:fim"). Quem lê e grava é o `@AppStorage` da
+// `AddictionFreeView`; a Início usa só `fraseDoCard`.
+//
+// Tom: recaída aqui é REGISTRO, não placar de culpa. A tela mostra a data e
+// quanto tempo a pessoa ficou livre — o que ela conseguiu, não o que perdeu.
+enum HistoricoDeVicio {
+
+    struct Recaida: Equatable {
+        let inicio: Double
+        let fim: Double
+        var duracao: Double { max(fim - inicio, 0) }
+    }
+
+    struct Marco: Equatable {
+        let dias: Int
+        let atingidoAgora: Bool
+        let atingidoAntes: Bool
+    }
+
+    /// Os marcos pedidos pelo Assis: 1, 7, 30 e 90 dias.
+    static let marcosEmDias = [1, 7, 30, 90]
+    /// Teto do histórico guardado — o mais antigo sai.
+    static let maximoDeRecaidas = 50
+    /// Limite do motivo pessoal — cabe no card sem virar diário.
+    static let motivoMax = 280
+    private static let segundosPorDia: Double = 86_400
+
+    static func serializar(_ recaidas: [Recaida]) -> String {
+        recaidas.map { "\(Int($0.inicio)):\(Int($0.fim))" }.joined(separator: ";")
+    }
+
+    /// Entrada malformada é descartada item a item — nunca derruba a tela.
+    static func desserializar(_ texto: String) -> [Recaida] {
+        texto.split(separator: ";").compactMap { par in
+            let partes = par.split(separator: ":", omittingEmptySubsequences: false)
+            guard partes.count == 2,
+                  let inicio = Double(partes[0]), let fim = Double(partes[1]),
+                  inicio > 0, fim >= inicio else { return nil }
+            return Recaida(inicio: inicio, fim: fim)
+        }
+    }
+
+    /// Acrescenta a recaída que encerra o período corrente. Período não
+    /// iniciado (`inicio <= 0`) não gera registro.
+    static func comNovaRecaida(_ atuais: [Recaida], inicio: Double, agora: Double) -> [Recaida] {
+        guard inicio > 0, agora >= inicio else { return atuais }
+        return Array((atuais + [Recaida(inicio: inicio, fim: agora)]).suffix(maximoDeRecaidas))
+    }
+
+    /// O maior entre os períodos encerrados e o período em curso.
+    static func recordeSegundos(_ recaidas: [Recaida], inicioAtual: Double, ativo: Bool, agora: Double) -> Double {
+        let encerrado = recaidas.map(\.duracao).max() ?? 0
+        let emCurso = (ativo && inicioAtual > 0) ? max(agora - inicioAtual, 0) : 0
+        return max(encerrado, emCurso)
+    }
+
+    /// O período em curso É o recorde (empate conta).
+    static func emCursoEhRecorde(_ recaidas: [Recaida], inicioAtual: Double, ativo: Bool, agora: Double) -> Bool {
+        guard ativo, inicioAtual > 0 else { return false }
+        return max(agora - inicioAtual, 0) >= (recaidas.map(\.duracao).max() ?? 0)
+    }
+
+    static func marcos(_ recaidas: [Recaida], inicioAtual: Double, ativo: Bool, agora: Double) -> [Marco] {
+        let diasAgora = (ativo && inicioAtual > 0) ? Int(max(agora - inicioAtual, 0) / segundosPorDia) : 0
+        let diasAntes = Int((recaidas.map(\.duracao).max() ?? 0) / segundosPorDia)
+        return marcosEmDias.map { d in
+            let agoraOk = diasAgora >= d
+            return Marco(dias: d, atingidoAgora: agoraOk, atingidoAntes: !agoraOk && diasAntes >= d)
+        }
+    }
+
+    static func diasEHoras(_ segundos: Double) -> (dias: Int, horas: Int) {
+        let s = Int(max(segundos, 0))
+        return (s / 86_400, (s % 86_400) / 3_600)
+    }
+
+    /// "3 dias, 4 horas sem cigarro" — a frase do card da Início.
+    static func fraseDoCard(inicio: Double, agora: Double, tipo: String) -> String {
+        let dh = diasEHoras(agora - inicio)
+        let dias = dh.dias == 1 ? "1 dia" : "\(dh.dias) dias"
+        let horas = dh.horas == 1 ? "1 hora" : "\(dh.horas) horas"
+        return "\(dias), \(horas) sem \(nomeDoTipo(tipo))"
+    }
+
+    /// Mesmos ids e nomes da lista `addictionTypes` da tela, em minúsculas.
+    static func nomeDoTipo(_ id: String) -> String {
+        switch id {
+        case "cigarette":    return "cigarro"
+        case "alcohol":      return "álcool"
+        case "sugar":        return "açúcar"
+        case "social_media": return "redes sociais"
+        case "gambling":     return "jogos"
+        case "caffeine":     return "cafeína"
+        default:             return "vício"
+        }
+    }
+
+    static func dataPorExtenso(_ epoch: Double) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "pt_BR")
+        f.dateFormat = "d 'de' MMM 'de' yyyy"
+        return f.string(from: Date(timeIntervalSince1970: epoch))
     }
 }

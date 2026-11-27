@@ -70,7 +70,14 @@ struct FoodScanView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
 
+    /// [2026-11-27] Quando preenchido, a tela abre SEM foto: a pessoa ditou o
+    /// que comeu e a IA separa os alimentos. Todo o resto — componentes
+    /// editáveis, porção, refeição, registrar — é o mesmo do scan por foto.
+    var textoDitado: String? = nil
+    private var ehDitado: Bool { textoDitado != nil }
+
     @State private var photoItem: PhotosPickerItem?
+    @State private var mostrarDitado = false   // [2026-11-27] Fase 4
     @State private var photoData: Data?
     @State private var analyzing = false
     @State private var result: FoodScanResult?
@@ -120,9 +127,27 @@ struct FoodScanView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    intro
-                    photoSlot
-                    if photoData != nil && result == nil {
+                    if let dito = textoDitado {
+                        // [2026-11-27] Sem foto: mostra o que foi dito, para a
+                        // pessoa comparar com o que a IA entendeu.
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("Você disse")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(Theme.inkSoft)
+                            Text("“\(dito)”")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.ink)
+                            Text("A IA separa os alimentos e estima os macronutrientes. É uma estimativa — confira cada item antes de adicionar.")
+                                .font(.caption2)
+                                .foregroundStyle(Theme.inkSoft)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .cardStyle(padding: 14)
+                    } else {
+                        intro
+                        photoSlot
+                    }
+                    if !ehDitado && photoData != nil && result == nil {
                         // [2026-08-12] A descrição fica AQUI, na tela, e não
                         // dentro do diálogo de consentimento. Dois motivos, os
                         // dois definitivos:
@@ -151,7 +176,15 @@ struct FoodScanView: View {
                 .padding(20)
             }
             .background(Theme.background.ignoresSafeArea())
-            .navigationTitle("Scan de comida")
+            .navigationTitle(ehDitado ? "Alimento por voz" : "Scan de comida")
+            // [2026-11-27] Ditado: analisa ao abrir. O aceite do envio foi o
+            // toque em "Analisar com IA" na caixa de ditado, que diz para onde
+            // o texto vai.
+            .task {
+                if ehDitado && result == nil && !analyzing && errorMessage == nil {
+                    enviarParaAnalise()
+                }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -315,6 +348,17 @@ struct FoodScanView: View {
                 Text("Descrição (opcional)")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.inkSoft)
+                // [2026-11-27] Fase 4: mesmo ditado da tela de adicionar
+                // alimento. Só transcreve para este campo.
+                Button { mostrarDitado = true } label: {
+                    Label("Ditar", systemImage: "mic.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.primary)
+                }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $mostrarDitado) {
+                    CaixaDeDitado(titulo: "Ditar descrição", textoInicial: descricao) { descricao = $0 }
+                }
                 Spacer()
                 // O contador conta o texto JÁ LIMPO — o mesmo que vai viajar.
                 // Ver `TextoDaPessoa.restantes`.
@@ -727,14 +771,23 @@ struct FoodScanView: View {
 
     /// Envio de verdade, já com o consentimento daquele envio.
     private func enviarParaAnalise() {
-        guard let imageData = photoData else { return }
+        // [2026-11-27] Dois caminhos de entrada, um caminho de saída: foto
+        // (com descrição opcional) ou texto ditado, sem foto.
+        let imageData = photoData
+        guard ehDitado || imageData != nil else { return }
         analyzing = true
         errorMessage = nil
         Task {
             defer { analyzing = false }
             do {
-                let prato = try await AnaliseDeFotoService.analisarPrato(
-                    foto: imageData, descricao: descricao, consentimento: true)
+                let prato: AnaliseDePrato
+                if let dito = textoDitado {
+                    prato = try await AnaliseDeFotoService.analisarDitado(
+                        texto: dito, consentimento: true)
+                } else {
+                    prato = try await AnaliseDeFotoService.analisarPrato(
+                        foto: imageData ?? Data(), descricao: descricao, consentimento: true)
+                }
                 // A porção vem da IA e agora é NÚMERO, não frase. `max(1,…)`
                 // porque porção zero registraria uma refeição de 0 kcal com
                 // cara de refeição registrada.
@@ -749,7 +802,8 @@ struct FoodScanView: View {
                 result = FoodScanResult(
                     name: prato.nome,
                     brand: nil,
-                    description: "Porção estimada na foto: \(porcao) g",
+                    description: ehDitado ? "Porção estimada pelo que você disse: \(porcao) g"
+                                          : "Porção estimada na foto: \(porcao) g",
                     kcalPer100: Int(prato.kcalPor100.rounded()),
                     proteinPer100: Int(prato.proteinaPor100.rounded()),
                     carbsPer100: Int(prato.carboPor100.rounded()),

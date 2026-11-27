@@ -13,10 +13,15 @@ struct RecommendedSound: Identifiable, Hashable {
     let bundleFilename: String
     let category: SoundCategory
     let durationSeconds: Int
+    /// [2026-11-27] Onda binaural: cada ouvido recebe um tom diferente. A
+    /// Início avisa "Use fones de ouvido" antes de tocar.
+    var usaFones: Bool = false
 
     enum SoundCategory: String {
         case music
         case sleep
+        /// [2026-11-27] Fase 2: tons, binaurais e ruído marrom. Tocam em loop.
+        case frequencia
     }
 }
 
@@ -26,67 +31,35 @@ struct RecommendedSound: Identifiable, Hashable {
 
 enum SmartPlaylistEngine {
 
-    static let library: [RecommendedSound] = [
-        // Musica classica (ja bundlada em ClassicalMusic/)
-        RecommendedSound(id: "bach_goldberg",
-                         title: "Bach",
-                         subtitle: "Variações Goldberg",
-                         iconName: "music.note",
-                         bundleFilename: "bach_goldberg.mp3",
-                         category: .music,
-                         durationSeconds: 1535),
-        RecommendedSound(id: "beethoven_pastoral",
-                         title: "Beethoven",
-                         subtitle: "Sinfonia Pastoral",
-                         iconName: "music.note",
-                         bundleFilename: "beethoven_pastoral.mp3",
-                         category: .music,
-                         durationSeconds: 1212),
-        RecommendedSound(id: "mozart_k467",
-                         title: "Mozart",
-                         subtitle: "Concerto Piano nº 21",
-                         iconName: "music.note",
-                         bundleFilename: "mozart_k467.mp3",
-                         category: .music,
-                         durationSeconds: 1196),
-        RecommendedSound(id: "pachelbel_canon",
-                         title: "Pachelbel",
-                         subtitle: "Canon em Ré",
-                         iconName: "music.note",
-                         bundleFilename: "pachelbel_canon.mp3",
-                         category: .music,
-                         durationSeconds: 1800),
+    // [2026-11-27] Fase 2 da reforma. A biblioteca era música clássica + sons
+    // pra dormir; as duas seções saíram da tela e deram lugar às frequências.
+    // Os mp3 antigos continuam no bundle (ClassicalMusic/, SleepSounds/) — o
+    // que saiu foi a interface. Os arquivos novos estão em Frequencias/, e o
+    // script que os gerou é Frequencias/gerar.sh.
+    //
+    // A linha discreta (subtitle) é só o que está tocando. O efeito está no
+    // título, como o Felipe pediu; promessa nenhuma na linha de baixo.
+    private static func frequencia(_ id: String, _ titulo: String, _ linha: String,
+                                   icone: String, usaFones: Bool = false) -> RecommendedSound {
+        RecommendedSound(id: id, title: titulo, subtitle: linha, iconName: icone,
+                         bundleFilename: "\(id).m4a", category: .frequencia,
+                         durationSeconds: 300, usaFones: usaFones)
+    }
 
-        // Sons pra dormir (ja bundlados em SleepSounds/)
-        RecommendedSound(id: "sleep_water",
-                         title: "Água Corrente",
-                         subtitle: "Riacho calmo",
-                         iconName: "drop.fill",
-                         bundleFilename: "sleep_water.mp3",
-                         category: .sleep,
-                         durationSeconds: 300),
-        RecommendedSound(id: "sleep_forest",
-                         title: "Floresta Noturna",
-                         subtitle: "Vento e grilos",
-                         iconName: "tree",
-                         bundleFilename: "sleep_forest.mp3",
-                         category: .sleep,
-                         durationSeconds: 300),
-        RecommendedSound(id: "sleep_fireplace",
-                         title: "Lareira",
-                         subtitle: "Fogo crepitando",
-                         iconName: "flame",
-                         bundleFilename: "sleep_fireplace.mp3",
-                         category: .sleep,
-                         durationSeconds: 300),
-        RecommendedSound(id: "sleep_pink_noise",
-                         title: "Ruído Rosa",
-                         subtitle: "Sono profundo",
-                         iconName: "waveform",
-                         bundleFilename: "sleep_pink_noise.mp3",
-                         category: .sleep,
-                         durationSeconds: 300)
+    static let library: [RecommendedSound] = [
+        frequencia("freq_963_pineal",       "Ativação da glândula pineal", "Tom contínuo · 963 Hz", icone: "sparkles"),
+        frequencia("freq_528_prosperidade", "Atração de prosperidade",     "Tom contínuo · 528 Hz", icone: "sun.max.fill"),
+        frequencia("freq_432_harmonia",     "Frequência da harmonia",      "Tom contínuo · 432 Hz", icone: "waveform.path"),
+        frequencia("binaural_beta_foco",        "Ondas binaurais: foco",               "Binaural · beta 18 Hz", icone: "headphones", usaFones: true),
+        frequencia("binaural_alfa_relaxamento", "Ondas binaurais: relaxamento",        "Binaural · alfa 10 Hz", icone: "headphones", usaFones: true),
+        frequencia("binaural_teta_meditacao",   "Ondas binaurais: meditação profunda", "Binaural · teta 6 Hz",  icone: "headphones", usaFones: true),
+        frequencia("binaural_delta_sono",       "Ondas binaurais: sono profundo",      "Binaural · delta 2 Hz", icone: "headphones", usaFones: true),
+        frequencia("ruido_marrom", "Ruído marrom", "Ruído contínuo · graves", icone: "waveform"),
     ]
+
+    private static func faixa(_ id: String) -> [RecommendedSound] {
+        library.filter { $0.id == id }
+    }
 
     /// Gera ate 4 sons recomendados baseado em sinais bio.
     /// Aceita Double opcionais pra ficar compativel com HealthKitManager (que
@@ -96,32 +69,24 @@ enum SmartPlaylistEngine {
                          heartRate: Double? = nil) -> [RecommendedSound] {
         var recommended: [RecommendedSound] = []
 
-        // Estresse alto → musica contemplativa
+        // Estresse alto → relaxamento e harmonia
         if let stress = stressLevel, stress > 0.6 {
-            recommended.append(contentsOf: library.filter {
-                $0.id == "bach_goldberg" || $0.id == "pachelbel_canon"
-            })
+            recommended += faixa("binaural_alfa_relaxamento") + faixa("freq_432_harmonia")
         }
 
-        // FC alta → Mozart (estudos sugerem efeito relaxante)
+        // FC alta → ruído marrom (som contínuo e grave)
         if let hr = heartRate, hr > 80 {
-            recommended.append(contentsOf: library.filter { $0.id == "mozart_k467" })
+            recommended += faixa("ruido_marrom")
         }
 
-        // Sono ruim → sleep sounds
+        // Sono ruim → binaural de sono
         if let sleep = sleepHours, sleep > 0, sleep < 6 {
-            recommended.append(contentsOf: library.filter { $0.category == .sleep }.prefix(2))
+            recommended += faixa("binaural_delta_sono")
         }
 
-        // Fallback: mix variado (2 musicas + 2 sleep)
-        if recommended.isEmpty {
-            recommended = [
-                library[0],   // Bach
-                library[2],   // Mozart
-                library[4],   // Agua
-                library[5]    // Floresta
-            ]
-        }
+        // Completa (ou, sem dado nenhum, preenche) com um mix fixo.
+        recommended += faixa("freq_432_harmonia") + faixa("freq_528_prosperidade")
+            + faixa("binaural_alfa_relaxamento") + faixa("ruido_marrom")
 
         // Dedup mantendo ordem + limitar 4
         var seen = Set<String>()

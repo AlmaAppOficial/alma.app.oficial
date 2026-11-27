@@ -12,7 +12,13 @@ struct HomeView: View {
     // `.task`, que é onde ele sempre foi decidido.
     @State private var showMoodChat = false
     @State private var showInsightShare = false
-    @State private var navigateToPraticas = false
+    /// [2026-11-27] Atalho "Minhas meditações" — a função ainda não existe.
+    @State private var showMinhasMeditacoesEmBreve = false
+    /// [2026-11-27] Livre de vícios — as MESMAS chaves do `AddictionFreeView`,
+    /// lidas aqui só para o card mostrar o cronômetro. Local, não sai do aparelho.
+    @AppStorage("alma_addiction_type") private var vicioTipo: String = "cigarette"
+    @AppStorage("alma_addiction_startTimestamp") private var vicioInicio: Double = 0
+    @AppStorage("alma_addiction_isActive") private var vicioAtivo: Bool = false
     @State private var showHomePaywall = false
     @State private var showChat = false
     /// [Fusão 2026-08-02] Módulo "Corpo" — tela interna, nunca URL externa.
@@ -87,20 +93,22 @@ struct HomeView: View {
                    AudioDoDiaRegras.elegivelHoje(publicarEmDia: audio.publicarEmDia,
                                                  hojeLocalISO: audioDoDia.hojeLocalISO) {
                     AudioDoDiaBox(audio: audio)
+                        .quadroDoTour(.audioDoDia)   // [2026-11-27] alvo da caixa 2 do tour
                 }
 
-                // ── HERO: Quick Start "Meditar Agora" Button (1 tap) ─────
-                quickStartButton
+                // [2026-11-27] Pedido do Assis:
+                //  • "Meditar Agora" e "Corrente de Paz" saíram da Início. Só a
+                //    interface: o `StreakManager` continua contando a
+                //    sequência e nada foi apagado.
+                //  • "Fale com sua Alma" subiu para logo abaixo do Áudio do dia.
+                //  • Abaixo dele, a fila de atalhos de meditação.
 
-                // ── Streak Display (Corrente de Paz) ──────────────────
-                streakSection
-
-                // [Build 77 — 12/05/2026] moodCheckInButton removido (era botao redundante
-                // que tambem ia pra ChatView; mood check-in real esta em InsightsView).
-                // Hero "Fale com sua Alma" segue como unico acesso ao chat na home.
-
-                // ── Fale com sua Alma (Premium) ──────────────────
+                // ── Fale com sua Alma ──────────────────
                 heroButton
+                    .quadroDoTour(.faleComAlma)   // [2026-11-27] alvo da caixa 3 do tour
+
+                // ── Atalhos de meditação ───────────────
+                atalhosDeMeditacao
 
                 // ── Sound Suggestions (acesso mínimo gratuito) ──
                 soundSection
@@ -154,6 +162,15 @@ struct HomeView: View {
         }
         .background(CalmTheme.backgroundGradient.ignoresSafeArea())
         .navigationBarHidden(true)
+        // [2026-11-27] Fase 5 — botões da caixa final do tour.
+        .onReceive(TourDeBoasVindas.shared.$destinoFinal) { destino in
+            guard let destino else { return }
+            TourDeBoasVindas.shared.destinoFinal = nil
+            switch destino {
+            case .conversar: showChat = true
+            case .corpo:     showCorpoModule = true
+            }
+        }
         .task {
             // [Áudio do dia 2026-08-31] Liga o listener do ponteiro (idempotente).
             audioDoDia.iniciar()
@@ -389,17 +406,27 @@ struct HomeView: View {
                 // [2026-08-02] Logo real do Corpo (extraída do ícone do app
                 // Corpo & Alma) em vez de símbolo genérico. Simétrico ao botão
                 // da Alma dentro do Corpo.
-                VStack(spacing: 2) {
+                // [2026-11-27] Deixou de ser um ícone de 28pt com legenda de
+                // 9pt. O Assis: "os botões lá em cima estão muito escondidos e
+                // pequenos". Agora é uma pílula de 44pt com fundo e contorno —
+                // lê-se como botão. Mesmo lugar, mesma logo, mesmo destino.
+                HStack(spacing: 8) {
                     Image("CorpoLogo")
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 28, height: 28)
-                        .clipShape(RoundedRectangle(cornerRadius: 7))
+                        .frame(width: 30, height: 30)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                     Text("Corpo")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundColor(CalmTheme.textSecondary)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundColor(CalmTheme.textPrimary)
                 }
-                .frame(width: 40, height: 44)
+                .padding(.leading, 7)
+                .padding(.trailing, 14)
+                .frame(height: 44)
+                .background(CalmTheme.surface)
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(CalmTheme.textSecondary.opacity(0.25), lineWidth: 1))
+                .quadroDoTour(.corpo)   // [2026-11-27] alvo da caixa 6 do tour
             }
             .accessibilityLabel("Abrir Corpo — treino e alimentação")
             .padding(.trailing, 8)
@@ -407,77 +434,60 @@ struct HomeView: View {
         }
     }
 
-    // MARK: - Streak Display (Corrente de Paz)
-    private var streakSection: some View {
-        HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Corrente de Paz")
-                    .font(.caption.bold())
-                    .foregroundColor(CalmTheme.textSecondary)
+    // [2026-11-27] `streakSection` (Corrente de Paz) e `quickStartButton`
+    // (Meditar Agora) removidos a pedido do Assis. O `StreakManager` segue
+    // vivo e contando — só os dois cards deixaram de ser desenhados.
 
-                HStack(spacing: 6) {
-                    Image(systemName: "flame.fill")
-                        .font(.title3)
-                        .foregroundColor(.orange)
-
-                    Text("\(streakManager.currentStreak) dias")
-                        .font(.headline.bold())
-                        .foregroundColor(CalmTheme.textPrimary)
-                }
+    // MARK: - Atalhos de meditação
+    /// Fila de atalhos logo abaixo do "Fale com sua Alma". [2026-11-27]
+    ///
+    ///  • **Meditação** → as 30 meditações com a voz do Assis.
+    ///  • **Meditação guiada** → os guias escritos.
+    ///  • **Minhas meditações** → as que a pessoa criar. A função de criar
+    ///    ainda não existe em nenhuma das plataformas, então o atalho diz isso
+    ///    ("Em breve") em vez de abrir uma tela vazia. O toque responde.
+    private var atalhosDeMeditacao: some View {
+        HStack(spacing: 8) {
+            atalho(emoji: "🧘", titulo: "Meditação", legenda: "30 dias") {
+                PedidoDeSecaoDasPraticas.shared.secao = .meditacoes
             }
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("Total meditado")
-                    .font(.caption)
-                    .foregroundColor(CalmTheme.textSecondary)
-
-                Text("\(UserMemoryManager.shared.meditationMinutes) min")
-                    .font(.subheadline.bold())
-                    .foregroundColor(CalmTheme.primary)
+            atalho(emoji: "📖", titulo: "Meditação guiada", legenda: "Para ler") {
+                PedidoDeSecaoDasPraticas.shared.secao = .guias
+            }
+            atalho(emoji: "✨", titulo: "Minhas meditações", legenda: "Em breve") {
+                showMinhasMeditacoesEmBreve = true
             }
         }
-        .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .alert("Minhas meditações", isPresented: $showMinhasMeditacoesEmBreve) {
+            Button("Entendi", role: .cancel) { }
+        } message: {
+            Text("Em breve você vai poder criar as suas próprias meditações. Elas vão ficar guardadas aqui.")
+        }
     }
 
-    // MARK: - Quick Start Button
-    private var quickStartButton: some View {
-        ZStack {
-            Button(action: { navigateToPraticas = true }) {
-                HStack(spacing: 16) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Meditar Agora")
-                            .font(.title3.bold())
-                            .foregroundColor(.white)
-                        Text("Comece uma sessão guiada de meditação")
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.85))
-                            .lineLimit(2)
-                    }
-                    Spacer()
-                    Image(systemName: "play.circle.fill")
-                        .font(.system(size: 40))
-                        .foregroundColor(.white.opacity(0.9))
-                }
-                .padding(20)
-                .background(
-                    LinearGradient(
-                        colors: [CalmTheme.accent, CalmTheme.accent.opacity(0.8)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .cornerRadius(CalmTheme.rLarge)
-                .shadow(color: CalmTheme.accent.opacity(0.3), radius: 12, x: 0, y: 6)
+    private func atalho(emoji: String, titulo: String, legenda: String,
+                        acao: @escaping () -> Void) -> some View {
+        Button(action: acao) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(emoji).font(.title2)
+                Text(titulo)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundColor(CalmTheme.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(legenda)
+                    .font(.caption2)
+                    .foregroundColor(CalmTheme.textSecondary)
+                    .lineLimit(1)
             }
-            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+            .padding(12)
+            .background(CalmTheme.surface)
+            .cornerRadius(CalmTheme.rMedium)
+            .shadow(color: CalmTheme.primary.opacity(0.08), radius: 6, x: 0, y: 3)
         }
-        .navigationDestination(isPresented: $navigateToPraticas) {
-            PraticasView()
-        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Encaminhamento por notificação
@@ -572,7 +582,17 @@ struct HomeView: View {
                     .padding(.vertical, 8)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                    // [2026-11-27] `alignment: .top`: o padrão do HStack é o
+                    // centro, e como os títulos têm 1 ou 2 linhas, cada caixa
+                    // ficava numa altura (visto pelo Felipe no aparelho). Com
+                    // o topo alinhado e o título reservando sempre 2 linhas,
+                    // caixas e botões de play ficam na mesma linha.
+                    HStack(alignment: .top, spacing: 12) {
+                        // [2026-11-27] Fase 2: a palavra de afirmação de hoje
+                        // abre o carrossel. Ela leva às Práticas em vez de
+                        // tocar daqui: é lá que estão o "Em breve" (enquanto o
+                        // áudio não existe) e o Premium — um lugar só.
+                        AfirmacaoDeHojeTile()
                         ForEach(tracks) { track in
                             SoundTile(track: track)
                         }
@@ -660,13 +680,32 @@ struct HomeView: View {
                             .font(.caption.bold())
                             .foregroundColor(Color(red: 0.20, green: 0.70, blue: 0.50))
                     }
-                    Text("Cigarro, álcool\ne outros vícios")
-                        .font(.subheadline.bold())
-                        .foregroundColor(CalmTheme.textPrimary)
-                    Text("Conte seus dias livres\ne celebre cada conquista")
-                        .font(.caption)
-                        .foregroundColor(CalmTheme.textSecondary)
-                        .lineLimit(2)
+                    // [2026-11-27] Com contador ativo, o card mostra o
+                    // cronômetro ("3 dias, 4 horas sem cigarro") em vez do
+                    // convite. `TimelineView` reavalia uma vez por minuto.
+                    if vicioAtivo && vicioInicio > 0 {
+                        TimelineView(.periodic(from: .now, by: 60)) { contexto in
+                            Text(HistoricoDeVicio.fraseDoCard(
+                                    inicio: vicioInicio,
+                                    agora: contexto.date.timeIntervalSince1970,
+                                    tipo: vicioTipo))
+                                .font(.subheadline.bold())
+                                .foregroundColor(CalmTheme.textPrimary)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Text("Toque para ver sua jornada")
+                            .font(.caption)
+                            .foregroundColor(CalmTheme.textSecondary)
+                    } else {
+                        Text("Cigarro, álcool\ne outros vícios")
+                            .font(.subheadline.bold())
+                            .foregroundColor(CalmTheme.textPrimary)
+                        Text("Conte seus dias livres\ne celebre cada conquista")
+                            .font(.caption)
+                            .foregroundColor(CalmTheme.textSecondary)
+                            .lineLimit(2)
+                    }
                 }
                 Spacer()
                 ZStack {
@@ -793,9 +832,56 @@ struct HomeView: View {
 // [Build 77 — 12/05/2026] Migrado de BinauralTrack (frequencias <20 Hz inaudiveis)
 // pra RecommendedSound (MP3 real do bundle). Layout visual preservado:
 // gradient + play/pause overlay + titulo + subtitulo (antes era "X Hz").
+/// [2026-11-27] Fase 2 — a afirmação do dia no carrossel da Início.
+struct AfirmacaoDeHojeTile: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var tileWidth:  CGFloat { sizeClass == .regular ? 160 : 120 }
+    private var tileHeight: CGFloat { sizeClass == .regular ? 90  : 70  }
+
+    /// Mesmos temas de `PraticasView.afirmacoes`, na ordem do `Calendar`
+    /// (índice 0 = domingo).
+    private var tema: String {
+        let temas = ["Propósito", "Coragem", "Merecimento", "Calma",
+                     "Gratidão", "Prosperidade", "Amor-próprio"]
+        return temas[Calendar.current.component(.weekday, from: Date()) - 1]
+    }
+
+    var body: some View {
+        Button {
+            PedidoDeSecaoDasPraticas.shared.secao = .afirmacoes
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(LinearGradient(colors: [CalmTheme.accent, CalmTheme.primary],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .frame(width: tileWidth, height: tileHeight)
+                    .overlay {
+                        Image(systemName: "quote.bubble.fill")
+                            .font(.title2)
+                            .foregroundColor(.white)
+                    }
+                Text(tema)
+                    .font(.caption.bold())
+                    .foregroundColor(CalmTheme.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .frame(width: tileWidth, height: 32, alignment: .topLeading)
+                Text("Afirmação de hoje")
+                    .font(.system(size: 10))
+                    .foregroundColor(CalmTheme.textSecondary)
+                    .lineLimit(1)
+            }
+            .frame(width: tileWidth)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 struct SoundTile: View {
     let track: RecommendedSound
     @State private var isPlaying = false
+    // [2026-11-27] Binaural: avisa dos fones antes de tocar.
+    @State private var pedindoFones = false
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var tileWidth:  CGFloat { sizeClass == .regular ? 160 : 120 }
@@ -806,14 +892,10 @@ struct SoundTile: View {
             if isPlaying {
                 AudioManager.shared.stop()
                 isPlaying = false
+            } else if track.usaFones {
+                pedindoFones = true
             } else {
-                AudioManager.shared.playBundledSound(
-                    filename: track.bundleFilename,
-                    title: track.title,
-                    duration: Double(track.durationSeconds),
-                    loops: track.category == .sleep
-                )
-                isPlaying = true
+                tocar()
             }
         }) {
             VStack(alignment: .leading, spacing: 8) {
@@ -838,7 +920,8 @@ struct SoundTile: View {
                     .font(.caption.bold())
                     .foregroundColor(CalmTheme.textPrimary)
                     .lineLimit(2)
-                    .frame(width: tileWidth, alignment: .leading)
+                    .multilineTextAlignment(.leading)
+                    .frame(width: tileWidth, height: 32, alignment: .topLeading)
 
                 Text(track.subtitle)
                     .font(.system(size: 10))
@@ -848,6 +931,23 @@ struct SoundTile: View {
             .frame(width: tileWidth)
         }
         .buttonStyle(.plain)
+        .alert("Use fones de ouvido", isPresented: $pedindoFones) {
+            Button("Continuar") { tocar() }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text("Nas ondas binaurais cada ouvido recebe um tom diferente. Sem fones, o efeito não acontece.")
+        }
+    }
+
+    private func tocar() {
+        AudioManager.shared.playBundledSound(
+            filename: track.bundleFilename,
+            title: track.title,
+            duration: Double(track.durationSeconds),
+            // [2026-11-27] As frequências também tocam em loop.
+            loops: track.category == .sleep || track.category == .frequencia
+        )
+        isPlaying = true
     }
 }
 

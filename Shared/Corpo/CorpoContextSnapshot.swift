@@ -23,6 +23,8 @@ struct CorpoContextSnapshot {
     let linhaPeso: String?
     let linhaSuplementos: String?
     let linhaPerfil: String?
+    /// [2026-11-27] Resumo dos últimos 7 dias — ver `semana(_:)`.
+    var linhaSemana: String? = nil
 
     /// [2026-08-03 — B4] O default `AppModel()` continua, mas agora é seguro: o
     /// init parou de carimbar `lastWaterDate` sem zerar o valor no disco, que
@@ -37,7 +39,8 @@ struct CorpoContextSnapshot {
             linhaTreino: treino(model),
             linhaPeso: peso(model),
             linhaSuplementos: suplementos(model),
-            linhaPerfil: perfil(model)
+            linhaPerfil: perfil(model),
+            linhaSemana: semana(model)
         )
     }
 
@@ -63,6 +66,27 @@ struct CorpoContextSnapshot {
             meta: m.kcalGoal,
             proteina: m.proteinConsumed
         )
+    }
+
+    /// [2026-11-27] A semana. O Felipe perguntou à Alma "o que fiz de exercício
+    /// e comi essa semana?" e ela respondeu, com razão, que só enxergava o dia
+    /// de hoje. Agora vai um resumo dos últimos 7 dias.
+    ///
+    /// O que o iOS GUARDA por dia é só o total de calorias (`kcalByDay`) e em
+    /// que dias houve treino (`workoutDays`). Não guarda quais alimentos nem
+    /// qual treino foi feito em cada dia passado — então a linha não inventa
+    /// isso. A Alma passa a saber "quanto e quando", não "o quê".
+    @MainActor
+    private static func semana(_ m: AppModel) -> String? {
+        let cal = Calendar.current
+        let hoje = Date()
+        let dias = (0..<7).compactMap { cal.date(byAdding: .day, value: -$0, to: hoje) }
+        let kcal = dias.compactMap { m.kcalByDay[CorpoInsightsEngine.chaveDia($0)] }.filter { $0 > 0 }
+        let treinos = dias.filter { m.workoutDays.contains(CorpoInsightsEngine.chaveDia($0)) }
+        return HealthContextBuilder.linhaDaSemana(
+            kcalDosDiasRegistrados: kcal,
+            diasDeTreino: treinos.map { cal.component(.weekday, from: $0) },
+            diaDaSemanaHoje: cal.component(.weekday, from: hoje))
     }
 
     @MainActor

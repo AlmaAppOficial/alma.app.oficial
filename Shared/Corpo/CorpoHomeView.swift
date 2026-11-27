@@ -143,7 +143,10 @@ struct CorpoHomeView: View {
     private var watchCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("Apple Watch", systemImage: "applewatch")
+                // [2026-11-27] Fase 4: o texto visível diz "Smartwatch" — o
+                // app lê o app Saúde, que recebe de qualquer relógio. O ícone e
+                // os nomes técnicos ficam como estão.
+                Label("Smartwatch", systemImage: "applewatch")
                     .font(.headline)
                     .foregroundStyle(Theme.ink)
                 Spacer()
