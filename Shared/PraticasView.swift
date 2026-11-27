@@ -364,23 +364,28 @@ struct PraticasView: View {
         frequencia("ruido_marrom", "Ruído marrom", "Ruído contínuo · graves"),
     ]
 
-    private static func afirmacao(_ dia: Int, _ arquivo: String, _ tema: String, _ nomeDoDia: String) -> SoundItem {
+    private static func afirmacao(_ dia: Int, _ arquivo: String, _ tema: String, _ nomeDoDia: String,
+                                  _ duracao: Double) -> SoundItem {
         SoundItem(title: tema, subtitle: nomeDoDia, category: .afirmacao,
                   audioTitle: "Afirmação · \(tema)",
-                  audioType: .bundled(filename: "afirmacao_\(arquivo).m4a", loops: false, duration: 60),
+                  audioType: .bundled(filename: "afirmacao_\(arquivo).m4a", loops: false, duration: duracao),
                   diaDaSemana: dia)
     }
 
-    // Uma por dia da semana, 30 s a 1 min. Os áudios ainda NÃO existem: quando
-    // o arquivo entrar no bundle com este nome, o card passa a tocar sozinho.
+    // Uma por dia da semana, na voz do Felipe. Os arquivos estão em `Afirmacoes/`.
+    // [2026-11-27] O último número é a duração do arquivo, arredondada para cima.
+    // Sem `loops`, o `AudioManager` só para quando o tempo passa de `duration`:
+    // com os 60 fixos de antes, o card ficava "tocando" silêncio depois do fim.
+    // Trocou um arquivo? Troque o número. Prosperidade passou para a segunda e
+    // Coragem para a sexta, a pedido do Felipe (o tile da Início repete os temas).
     var afirmacoes: [SoundItem] = [
-        afirmacao(2, "segunda", "Coragem",      "Segunda-feira"),
-        afirmacao(3, "terca",   "Merecimento",  "Terça-feira"),
-        afirmacao(4, "quarta",  "Calma",        "Quarta-feira"),
-        afirmacao(5, "quinta",  "Gratidão",     "Quinta-feira"),
-        afirmacao(6, "sexta",   "Prosperidade", "Sexta-feira"),
-        afirmacao(7, "sabado",  "Amor-próprio", "Sábado"),
-        afirmacao(1, "domingo", "Propósito",    "Domingo"),
+        afirmacao(2, "segunda", "Prosperidade", "Segunda-feira", 39),
+        afirmacao(3, "terca",   "Merecimento",  "Terça-feira",   38),
+        afirmacao(4, "quarta",  "Calma",        "Quarta-feira",  36),
+        afirmacao(5, "quinta",  "Gratidão",     "Quinta-feira",  38),
+        afirmacao(6, "sexta",   "Coragem",      "Sexta-feira",   34),
+        afirmacao(7, "sabado",  "Amor-próprio", "Sábado",        38),
+        afirmacao(1, "domingo", "Propósito",    "Domingo",       39),
     ]
 
     var body: some View {

@@ -12,8 +12,10 @@ struct HomeView: View {
     // `.task`, que é onde ele sempre foi decidido.
     @State private var showMoodChat = false
     @State private var showInsightShare = false
-    /// [2026-11-27] Atalho "Minhas meditações" — a função ainda não existe.
-    @State private var showMinhasMeditacoesEmBreve = false
+    /// [2026-11-27] Atalho "Minhas meditações": o histórico do que a pessoa
+    /// já concluiu, com data. (De manhã era um aviso "Em breve"; o Assis
+    /// definiu à tarde que é o histórico.)
+    @State private var mostrarMinhasMeditacoes = false
     /// [2026-11-27] Livre de vícios — as MESMAS chaves do `AddictionFreeView`,
     /// lidas aqui só para o card mostrar o cronômetro. Local, não sai do aparelho.
     @AppStorage("alma_addiction_type") private var vicioTipo: String = "cigarette"
@@ -443,9 +445,8 @@ struct HomeView: View {
     ///
     ///  • **Meditação** → as 30 meditações com a voz do Assis.
     ///  • **Meditação guiada** → os guias escritos.
-    ///  • **Minhas meditações** → as que a pessoa criar. A função de criar
-    ///    ainda não existe em nenhuma das plataformas, então o atalho diz isso
-    ///    ("Em breve") em vez de abrir uma tela vazia. O toque responde.
+    ///  • **Minhas meditações** → o histórico: as meditações que a pessoa já
+    ///    concluiu, com a data. Decisão do Assis em 27/11.
     private var atalhosDeMeditacao: some View {
         HStack(spacing: 8) {
             atalho(emoji: "🧘", titulo: "Meditação", legenda: "30 dias") {
@@ -454,15 +455,11 @@ struct HomeView: View {
             atalho(emoji: "📖", titulo: "Meditação guiada", legenda: "Para ler") {
                 PedidoDeSecaoDasPraticas.shared.secao = .guias
             }
-            atalho(emoji: "✨", titulo: "Minhas meditações", legenda: "Em breve") {
-                showMinhasMeditacoesEmBreve = true
+            atalho(emoji: "✨", titulo: "Minhas meditações", legenda: "Histórico") {
+                mostrarMinhasMeditacoes = true
             }
         }
-        .alert("Minhas meditações", isPresented: $showMinhasMeditacoesEmBreve) {
-            Button("Entendi", role: .cancel) { }
-        } message: {
-            Text("Em breve você vai poder criar as suas próprias meditações. Elas vão ficar guardadas aqui.")
-        }
+        .sheet(isPresented: $mostrarMinhasMeditacoes) { MinhasMeditacoesView() }
     }
 
     private func atalho(emoji: String, titulo: String, legenda: String,
@@ -841,8 +838,8 @@ struct AfirmacaoDeHojeTile: View {
     /// Mesmos temas de `PraticasView.afirmacoes`, na ordem do `Calendar`
     /// (índice 0 = domingo).
     private var tema: String {
-        let temas = ["Propósito", "Coragem", "Merecimento", "Calma",
-                     "Gratidão", "Prosperidade", "Amor-próprio"]
+        let temas = ["Propósito", "Prosperidade", "Merecimento", "Calma",
+                     "Gratidão", "Coragem", "Amor-próprio"]
         return temas[Calendar.current.component(.weekday, from: Date()) - 1]
     }
 
@@ -1154,5 +1151,108 @@ struct AudioDoDiaBox: View {
                            duration: audio.duracaoSeg,
                            loops: false)
         }
+    }
+}
+
+// MARK: - Minhas meditações (histórico) — 27/11/2026
+//
+// O que a pessoa já concluiu, com data. Tudo local, como o resto da prática.
+//
+// DUAS FONTES, e a diferença aparece na tela:
+//  • `alma_meditation_log` (novo): cada conclusão, com título e duração. Só
+//    existe a partir desta versão.
+//  • `alma_meditation_history` (antigo, do `StreakManager`): só datas. O app
+//    nunca guardou QUAL meditação foi feita, então essas entram como
+//    "Meditação", sem título inventado.
+enum HistoricoDeMeditacoes {
+    struct Registro: Codable, Identifiable, Equatable {
+        let data: Date
+        let titulo: String?
+        let minutos: Int?
+        var id: Double { data.timeIntervalSince1970 }
+    }
+
+    static let chave = "alma_meditation_log"
+    static let chaveAntiga = "alma_meditation_history"
+    static let maximo = 500
+
+    /// Chamado na conclusão real de uma meditação (`GuidedMeditationEngine`).
+    static func registrar(titulo: String, minutos: Int, em data: Date = Date(),
+                          store: UserDefaults = .standard) {
+        var lista = lerNovos(store)
+        lista.append(Registro(data: data, titulo: titulo, minutos: minutos))
+        if lista.count > maximo { lista.removeFirst(lista.count - maximo) }
+        if let dados = try? JSONEncoder().encode(lista) { store.set(dados, forKey: chave) }
+    }
+
+    private static func lerNovos(_ store: UserDefaults) -> [Registro] {
+        guard let dados = store.data(forKey: chave),
+              let lista = try? JSONDecoder().decode([Registro].self, from: dados) else { return [] }
+        return lista
+    }
+
+    /// Mais recentes primeiro. Uma data antiga só entra se não houver registro
+    /// novo no MESMO dia — senão a mesma meditação apareceria duas vezes.
+    static func todos(store: UserDefaults = .standard, calendario: Calendar = .current) -> [Registro] {
+        let novos = lerNovos(store)
+        let formatador = ISO8601DateFormatter()
+        let antigos = (store.stringArray(forKey: chaveAntiga) ?? [])
+            .compactMap { formatador.date(from: $0) }
+            .filter { data in !novos.contains { calendario.isDate($0.data, inSameDayAs: data) } }
+            .map { Registro(data: $0, titulo: nil, minutos: nil) }
+        return (novos + antigos).sorted { $0.data > $1.data }
+    }
+}
+
+struct MinhasMeditacoesView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var registros: [HistoricoDeMeditacoes.Registro] = []
+
+    private static let formatoDaData: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "pt_BR")
+        f.dateFormat = "d 'de' MMMM 'de' yyyy, HH:mm"
+        return f
+    }()
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if registros.isEmpty {
+                    VStack(spacing: 10) {
+                        Text("🌱").font(.largeTitle)
+                        Text("Você ainda não concluiu nenhuma meditação.")
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                        Text("Quando concluir, ela aparece aqui com a data.")
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(32)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    List(registros) { r in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(r.titulo ?? "Meditação")
+                                .font(.subheadline.weight(.semibold))
+                            Text(r.minutos.map { "\(Self.formatoDaData.string(from: r.data)) · \($0) min" }
+                                 ?? Self.formatoDaData.string(from: r.data))
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+            }
+            .navigationTitle("Minhas meditações")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fechar") { dismiss() }
+                }
+            }
+        }
+        .onAppear { registros = HistoricoDeMeditacoes.todos() }
     }
 }

@@ -219,6 +219,11 @@ class GuidedMeditationEngine: NSObject, ObservableObject, AVSpeechSynthesizerDel
                             meditationTitle: script.title,
                             durationMinutes: script.durationMinutes
                         )
+                        // [2026-11-27] "Minhas meditações": guarda QUAL
+                        // meditação foi concluída. Toda conclusão entra, sem
+                        // o gate de "1x/dia" do streak.
+                        HistoricoDeMeditacoes.registrar(
+                            titulo: script.title, minutos: script.durationMinutes)
                         // UserMemoryManager modifica @Published → precisa de MainActor
                         await MainActor.run {
                             UserMemoryManager.shared.recordMeditationSession(
