@@ -1,0 +1,23 @@
+{
+  "_leia_antes": [
+    "Notas de versao da 2.9 (build 109). Dois idiomas, como a ficha da 2.8.",
+    "REGRA QUE GOVERNA ESTE TEXTO (a mesma da 2.7): so o que existe no app e nada",
+    "que soe como promessa de resultado. O revisor testa o que a nota diz.",
+    "",
+    "DE FORA DE PROPOSITO:",
+    "- Os nomes de efeito das frequencias (glandula pineal, prosperidade). Estao no",
+    "  app por decisao do Assis; na nota da loja viram alegacao que a Apple questiona.",
+    "- O ditado de alimento com IA. Depende de servidor publicado em 27/11 e nao foi",
+    "  confirmado de ponta a ponta no aparelho.",
+    "- A ferramenta de admin do Audio do dia: nao e para o publico.",
+    "",
+    "NAO CONFERIDO EM APARELHO POR QUEM ESCREVEU: nenhuma tela. O Assis testou no",
+    "iPhone 14 Pro as fases 1 e 2 (\"ficou muito bom\") e viu as caixas do tour."
+  ],
+
+  "pt-BR": "Uma Alma mais próxima, e uma casa mais organizada.\n\n• Tour de boas-vindas: a Alma mostra o app em poucos passos. Dá para rever quando quiser, no Perfil.\n• Início reorganizado: a conversa com a Alma logo abaixo do áudio do dia, com atalhos para as meditações, os guias e o seu histórico.\n• Frequências: tons contínuos, ondas binaurais e ruído marrom, em loop. As binaurais pedem fones de ouvido.\n• Palavras de afirmação: uma para cada dia da semana.\n• Livre de vícios: seu motivo para parar, seu recorde, marcos e histórico.\n• Insights: seus números num lugar só, e mensagens mais claras quando o relógio não envia algum dado.\n• Corpo: escanear e adicionar alimento no topo da Dieta, e ditado por voz para buscar um alimento.\n• Você escolhe o que a Alma pode ver do que registra, e pode mudar isso quando quiser.",
+
+  "en-US": "A closer Alma, and a tidier home.\n\n• Welcome tour: Alma walks you through the app in a few steps. You can replay it anytime from Profile.\n• Reorganized Home: your conversation with Alma sits right below the daily audio, with shortcuts to meditations, guides and your history.\n• Frequencies: continuous tones, binaural beats and brown noise, on loop. Binaural tracks ask for headphones.\n• Words of affirmation: one for each day of the week.\n• Addiction-free: your reason to quit, your record, milestones and history.\n• Insights: your numbers in one place, and clearer messages when your watch does not send a given metric.\n• Body: scan and add food at the top of Diet, and voice dictation to search for a food.\n• You choose what Alma can see from what you log, and you can change it anytime.",
+
+  "_nota_ao_revisor": "Esta versao reorganiza a Inicio, as Praticas e os Insights e acrescenta um tour de boas-vindas (aparece uma vez; para rever: Perfil > Rever o tour). O tour pede uma autorizacao opcional para a Alma considerar, nas conversas, um resumo do que a pessoa registra; a pessoa pode recusar e pode mudar depois em Perfil > O que a Alma pode ver. O microfone e usado so para ditado (reconhecimento de fala do sistema) quando a pessoa toca em Microfone. Frequencias e ondas binaurais sao audios para relaxamento e foco; o app nao faz alegacao medica. ATENCAO: a conta de demonstracao contact@almaappoficial.com e assinante, entao o paywall nao aparece por ela; para ver o paywall, criar conta nova em 'Criar conta gratis'."
+}
