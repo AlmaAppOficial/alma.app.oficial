@@ -2,6 +2,7 @@ import SwiftUI
 import FirebaseAuth
 import FirebaseFirestore
 import UserNotifications
+import AVFoundation
 
 // MARK: - ProfileView
 struct ProfileView: View {
@@ -38,6 +39,9 @@ struct ProfileView: View {
     /// [Build 85 / 2.0] Espelho em memória do consentimento por categoria,
     /// para o Toggle atualizar na hora (a fonte da verdade é o UserDefaults).
     @State private var healthConsent: [String: Bool] = [:]
+    // [2026-11-27] Áudio do dia pelo telefone (só administradores).
+    @State private var ehAdministrador = false
+    @State private var mostrarAdminDoAudio = false
 
     @EnvironmentObject var access: AccessManager
     @EnvironmentObject var store: StoreKitManager
@@ -91,6 +95,17 @@ struct ProfileView: View {
                                 title: "Rever o tour", showChevron: false) {
                         TourDeBoasVindas.shared.rever()
                     }
+                    // [2026-11-27] Ferramenta do Assis: gravar e agendar o
+                    // Áudio do dia pelo telefone. Só aparece para conta
+                    // administradora — e o servidor recusa qualquer outra,
+                    // então esconder a linha é cortesia, não segurança.
+                    if ehAdministrador {
+                        Divider().padding(.leading, 52)
+                        settingsRow(icon: "mic.fill", color: .orange,
+                                    title: "Áudio do dia (admin)", showChevron: true) {
+                            mostrarAdminDoAudio = true
+                        }
+                    }
                 }
 
                 // ── O que a Alma considera ───────────
@@ -140,6 +155,8 @@ struct ProfileView: View {
         .background(CalmTheme.backgroundGradient.ignoresSafeArea())
         .navigationBarHidden(true)
         .task { await checkNotificationStatus() }
+        .task { ehAdministrador = await AudioDoDiaAdminAPI.contaEhAdministradora() }
+        .sheet(isPresented: $mostrarAdminDoAudio) { AudioDoDiaAdminView() }
         // Relê o SERVIDOR a cada abertura da tela (e a cada "Tentar de novo").
         // `id:` faz o SwiftUI recriar a task quando `tentativaDePrefs` muda.
         .task(id: tentativaDePrefs) { await carregarPrefsDoServidor() }
@@ -860,5 +877,422 @@ enum AppInfo {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
         return "\(v) (\(b))"
+    }
+}
+
+
+// MARK: - Áudio do dia pelo telefone (admin) — 27/11/2026
+//
+// Pedido do Assis: gravar o Áudio do dia no próprio telefone, agendar se
+// quiser e ver o que já está na fila. Só para administradores.
+//
+// Não há servidor novo aqui. Esta tela fala com a função `audioDoDiaAdmin`,
+// que já está em produção e é a mesma que a página web de admin usa:
+//   GET  /estado       — o áudio que está no ar
+//   GET  /fila         — os agendados
+//   POST /enfileirar   — agenda um áudio para um dia
+//   POST /publicar     — troca o que está no ar agora
+// Quem decide se a conta pode é o SERVIDOR (`users/{uid}.isAdmin`). O app só
+// esconde a porta de quem não é.
+//
+// Mora neste arquivo porque arquivo Swift novo exige entrada manual no
+// project.pbxproj.
+
+enum AudioDoDiaAdminAPI {
+    static let base = URL(string:
+        "https://southamerica-east1-alma-app-7dae6.cloudfunctions.net/audioDoDiaAdmin")!
+
+    struct ItemDaFila: Identifiable, Equatable {
+        let dia: String
+        let titulo: String
+        let estado: String
+        let duracaoSeg: Double?
+        var id: String { dia }
+    }
+
+    struct Erro: LocalizedError {
+        let status: Int
+        let mensagem: String
+        var errorDescription: String? { mensagem }
+        /// 409 = já existe áudio naquele dia; dá para reenviar substituindo.
+        var ehConflito: Bool { status == 409 }
+    }
+
+    static func contaEhAdministradora() async -> Bool {
+        guard let uid = Auth.auth().currentUser?.uid else { return false }
+        let snap = try? await Firestore.firestore().collection("users").document(uid).getDocument()
+        return (snap?.data()?["isAdmin"] as? Bool) == true
+    }
+
+    private static func pedido(_ rota: String, metodo: String) async throws -> URLRequest {
+        guard let user = Auth.auth().currentUser else {
+            throw Erro(status: 401, mensagem: "Entre na sua conta para continuar.")
+        }
+        let token = try await user.getIDToken()
+        var req = URLRequest(url: base.appendingPathComponent(rota))
+        req.httpMethod = metodo
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        req.timeoutInterval = 120
+        return req
+    }
+
+    private static func executar(_ req: URLRequest) async throws -> [String: Any] {
+        let (dados, resposta) = try await URLSession.shared.data(for: req)
+        let status = (resposta as? HTTPURLResponse)?.statusCode ?? 0
+        let json = (try? JSONSerialization.jsonObject(with: dados)) as? [String: Any] ?? [:]
+        guard (200..<300).contains(status) else {
+            throw Erro(status: status,
+                       mensagem: (json["erro"] as? String) ?? "O servidor respondeu \(status).")
+        }
+        return json
+    }
+
+    /// Título e dia do áudio que está no ar (`nil` se não houver).
+    static func noAr() async throws -> (titulo: String, dia: String?)? {
+        let json = try await executar(try await pedido("estado", metodo: "GET"))
+        guard let atual = json["atual"] as? [String: Any] else { return nil }
+        return ((atual["titulo"] as? String) ?? "(sem título)", atual["publicarEmDia"] as? String)
+    }
+
+    static func fila() async throws -> [ItemDaFila] {
+        let json = try await executar(try await pedido("fila", metodo: "GET"))
+        let itens = json["fila"] as? [[String: Any]] ?? []
+        return itens.compactMap { x in
+            guard let dia = x["dia"] as? String else { return nil }
+            return ItemDaFila(dia: dia,
+                              titulo: (x["titulo"] as? String) ?? "(sem título)",
+                              estado: (x["estado"] as? String) ?? "",
+                              duracaoSeg: (x["duracaoSeg"] as? NSNumber)?.doubleValue)
+        }
+    }
+
+    /// Envia a gravação. `agora == true` troca o que está no ar; senão agenda
+    /// para `dia`. `substituir` só vale para a fila.
+    static func enviar(arquivo: URL, titulo: String, dia: String, duracaoSeg: Double,
+                       agora: Bool, substituir: Bool) async throws {
+        var req = try await pedido(agora ? "publicar" : "enfileirar", metodo: "POST")
+        let bytes = try Data(contentsOf: arquivo)
+        req.setValue("audio/mp4", forHTTPHeaderField: "Content-Type")
+        req.setValue("audio/mp4", forHTTPHeaderField: "x-alma-content-type")
+        req.setValue(titulo.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "",
+                     forHTTPHeaderField: "x-alma-titulo")
+        req.setValue(dia, forHTTPHeaderField: "x-alma-publicar-em-dia")
+        req.setValue(String(Int(duracaoSeg.rounded())), forHTTPHeaderField: "x-alma-duracao-seg")
+        if substituir && !agora { req.setValue("1", forHTTPHeaderField: "x-alma-substituir") }
+        req.httpBody = bytes
+        _ = try await executar(req)
+    }
+
+    /// Primeiro dia livre depois do último agendado; sem fila, amanhã.
+    static func primeiroDiaLivre(fila: [ItemDaFila], hoje: Date = Date()) -> Date {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = .current
+        let amanha = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: hoje)) ?? hoje
+        let f = DateFormatter()
+        f.calendar = cal
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = cal.timeZone
+        f.dateFormat = "yyyy-MM-dd"
+        guard let ultimo = fila.map(\.dia).max().flatMap({ f.date(from: $0) }),
+              let depois = cal.date(byAdding: .day, value: 1, to: ultimo) else { return amanha }
+        return max(depois, amanha)
+    }
+}
+
+/// Grava em m4a (AAC), o formato que o servidor aceita, e deixa ouvir antes.
+@MainActor
+final class GravadorDoAudioDoDia: NSObject, ObservableObject, AVAudioPlayerDelegate {
+    @Published var gravando = false
+    @Published var tocando = false
+    @Published var duracao: Double = 0
+    @Published var arquivo: URL?
+    @Published var erro: String?
+
+    private var gravador: AVAudioRecorder?
+    private var tocador: AVAudioPlayer?
+    private var relogio: Timer?
+
+    func comecar() async {
+        erro = nil
+        let permitido: Bool
+        if #available(iOS 17.0, *) {
+            permitido = await AVAudioApplication.requestRecordPermission()
+        } else {
+            permitido = await withCheckedContinuation { c in
+                AVAudioSession.sharedInstance().requestRecordPermission { c.resume(returning: $0) }
+            }
+        }
+        guard permitido else {
+            erro = "O Alma precisa do microfone para gravar. Libere em Ajustes > Alma."
+            return
+        }
+        // Nada tocando por baixo: o microfone gravaria o próprio app.
+        AudioManager.shared.stop()
+        pararPrevia()
+        do {
+            let sessao = AVAudioSession.sharedInstance()
+            try sessao.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+            try sessao.setActive(true)
+            let destino = FileManager.default.temporaryDirectory
+                .appendingPathComponent("audio_do_dia_\(Int(Date().timeIntervalSince1970)).m4a")
+            let g = try AVAudioRecorder(url: destino, settings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: 44_100,
+                AVNumberOfChannelsKey: 1,
+                AVEncoderBitRateKey: 96_000,
+                AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
+            ])
+            guard g.record() else { throw NSError(domain: "gravador", code: 1) }
+            gravador = g
+            arquivo = nil
+            duracao = 0
+            gravando = true
+            relogio = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+                Task { @MainActor in self?.duracao = self?.gravador?.currentTime ?? 0 }
+            }
+        } catch {
+            erro = "Não consegui começar a gravar. Tente de novo."
+            devolverSessao()
+        }
+    }
+
+    func parar() {
+        guard let g = gravador else { return }
+        duracao = g.currentTime
+        g.stop()
+        arquivo = g.url
+        gravador = nil
+        gravando = false
+        relogio?.invalidate()
+        devolverSessao()
+    }
+
+    func alternarPrevia() {
+        if tocando { pararPrevia(); return }
+        guard let arquivo else { return }
+        do {
+            let t = try AVAudioPlayer(contentsOf: arquivo)
+            t.delegate = self
+            t.play()
+            tocador = t
+            tocando = true
+        } catch {
+            erro = "Não consegui tocar a prévia."
+        }
+    }
+
+    func pararPrevia() {
+        tocador?.stop()
+        tocador = nil
+        tocando = false
+    }
+
+    func descartar() {
+        pararPrevia()
+        if let arquivo { try? FileManager.default.removeItem(at: arquivo) }
+        arquivo = nil
+        duracao = 0
+    }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        Task { @MainActor in self.tocando = false }
+    }
+
+    /// Mesma lição do ditado (build 89): quem gravou devolve a sessão de áudio
+    /// à reprodução, senão o app fica mudo até ser reaberto.
+    private func devolverSessao() {
+        AudioManager.shared.restaurarSessaoDeReproducao()
+    }
+}
+
+struct AudioDoDiaAdminView: View {
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var gravador = GravadorDoAudioDoDia()
+
+    @State private var fila: [AudioDoDiaAdminAPI.ItemDaFila] = []
+    @State private var noAr: (titulo: String, dia: String?)?
+    @State private var carregando = true
+    @State private var erroDeCarga: String?
+
+    @State private var titulo = ""
+    @State private var publicarAgora = false
+    @State private var dia = Date()
+    @State private var enviando = false
+    @State private var confirmando = false
+    @State private var conflito: String?
+    @State private var aviso: String?
+
+    private var diaISO: String {
+        publicarAgora ? AudioDoDiaRegras.dataLocalISO() : AudioDoDiaRegras.dataLocalISO(dia)
+    }
+
+    private var podeEnviar: Bool {
+        gravador.arquivo != nil && !gravador.gravando && !enviando
+            && !titulo.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("No ar") {
+                    if let noAr {
+                        linha(dia: noAr.dia ?? "—", titulo: noAr.titulo, extra: nil)
+                    } else {
+                        Text(carregando ? "Carregando…" : "Nenhum áudio no ar.")
+                            .foregroundColor(.secondary)
+                    }
+                }
+
+                Section("Fila (\(fila.count))") {
+                    if let erroDeCarga {
+                        Text(erroDeCarga).foregroundColor(.red).font(.footnote)
+                    } else if fila.isEmpty {
+                        Text(carregando ? "Carregando…" : "Nenhum áudio agendado.")
+                            .foregroundColor(.secondary)
+                    }
+                    ForEach(fila) { item in
+                        linha(dia: item.dia, titulo: item.titulo,
+                              extra: item.estado == "na_fila" ? nil : item.estado)
+                    }
+                }
+
+                Section("Gravar") {
+                    HStack {
+                        Text(Self.relogio(gravador.duracao))
+                            .font(.title2.monospacedDigit())
+                        Spacer()
+                        if gravador.gravando {
+                            Button("Parar") { gravador.parar() }
+                                .buttonStyle(.borderedProminent).tint(.red)
+                        } else {
+                            Button(gravador.arquivo == nil ? "Gravar" : "Regravar") {
+                                Task { await gravador.comecar() }
+                            }
+                            .buttonStyle(.borderedProminent)
+                        }
+                    }
+                    if gravador.arquivo != nil && !gravador.gravando {
+                        Button(gravador.tocando ? "Parar prévia" : "Ouvir a gravação") {
+                            gravador.alternarPrevia()
+                        }
+                        Button("Descartar", role: .destructive) { gravador.descartar() }
+                    }
+                    if let erro = gravador.erro {
+                        Text(erro).foregroundColor(.red).font(.footnote)
+                    }
+                }
+
+                if gravador.arquivo != nil && !gravador.gravando {
+                    Section("Enviar") {
+                        TextField("Título do áudio", text: $titulo)
+                        Toggle("Publicar agora (troca o que está no ar)", isOn: $publicarAgora)
+                        if !publicarAgora {
+                            DatePicker("Agendar para", selection: $dia, in: Date()...,
+                                       displayedComponents: .date)
+                                .environment(\.locale, Locale(identifier: "pt_BR"))
+                        }
+                        Button(enviando ? "Enviando…" : (publicarAgora ? "Publicar agora" : "Agendar")) {
+                            confirmando = true
+                        }
+                        .disabled(!podeEnviar)
+                    }
+                }
+
+                if let aviso {
+                    Section { Text(aviso).font(.footnote) }
+                }
+            }
+            .navigationTitle("Áudio do dia")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Fechar") { dismiss() }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button { Task { await carregar() } } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                }
+            }
+            .task { await carregar() }
+            .onDisappear {
+                if gravador.gravando { gravador.parar() }
+                gravador.pararPrevia()
+            }
+            // Publicar chega a todos os usuários. A confirmação mostra
+            // exatamente o que vai acontecer antes de qualquer envio.
+            .confirmationDialog(
+                publicarAgora ? "Publicar agora para todos?" : "Agendar para \(diaISO)?",
+                isPresented: $confirmando, titleVisibility: .visible) {
+                Button(publicarAgora ? "Publicar agora" : "Agendar") {
+                    Task { await enviar(substituir: false) }
+                }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text(publicarAgora
+                     ? "“\(titulo)” entra no ar agora, no lugar do áudio atual, para todos os usuários."
+                     : "“\(titulo)” entra na fila do dia \(diaISO).")
+            }
+            .alert("Já existe áudio nesse dia",
+                   isPresented: Binding(get: { conflito != nil },
+                                        set: { if !$0 { conflito = nil } })) {
+                Button("Substituir", role: .destructive) {
+                    Task { await enviar(substituir: true) }
+                }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text(conflito ?? "")
+            }
+        }
+    }
+
+    private func linha(dia: String, titulo: String, extra: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(titulo).font(.subheadline.weight(.semibold))
+            Text(extra.map { "\(dia) · \($0)" } ?? dia)
+                .font(.caption).foregroundColor(.secondary)
+        }
+    }
+
+    private static func relogio(_ segundos: Double) -> String {
+        let s = Int(segundos.rounded(.down))
+        return String(format: "%02d:%02d", s / 60, s % 60)
+    }
+
+    private func carregar() async {
+        carregando = true
+        erroDeCarga = nil
+        do {
+            async let a = AudioDoDiaAdminAPI.noAr()
+            async let f = AudioDoDiaAdminAPI.fila()
+            noAr = try await a
+            fila = try await f
+            dia = AudioDoDiaAdminAPI.primeiroDiaLivre(fila: fila)
+        } catch {
+            erroDeCarga = error.localizedDescription
+        }
+        carregando = false
+    }
+
+    private func enviar(substituir: Bool) async {
+        guard let arquivo = gravador.arquivo else { return }
+        enviando = true
+        aviso = nil
+        defer { enviando = false }
+        let limpo = titulo.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try await AudioDoDiaAdminAPI.enviar(arquivo: arquivo, titulo: limpo, dia: diaISO,
+                                                duracaoSeg: gravador.duracao,
+                                                agora: publicarAgora, substituir: substituir)
+            aviso = publicarAgora ? "Publicado: “\(limpo)” está no ar."
+                                  : "Agendado: “\(limpo)” para \(diaISO)."
+            gravador.descartar()
+            titulo = ""
+            await carregar()
+        } catch let e as AudioDoDiaAdminAPI.Erro where e.ehConflito && !publicarAgora && !substituir {
+            conflito = e.mensagem
+        } catch {
+            aviso = "Não foi enviado: \(error.localizedDescription)"
+        }
     }
 }
