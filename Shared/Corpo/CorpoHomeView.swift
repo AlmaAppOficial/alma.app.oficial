@@ -69,7 +69,10 @@ struct CorpoHomeView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showSettings = true } label: {
                         Image(systemName: "person.crop.circle")
+                            .font(.system(size: 20, weight: .regular))
+                            .foregroundStyle(Theme.ink)
                     }
+                    .accessibilityLabel("Perfil e ajustes")
                 }
             }
             .sheet(isPresented: $showPaywall) { PaywallDoCorpo() }

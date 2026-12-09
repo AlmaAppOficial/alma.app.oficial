@@ -157,7 +157,7 @@ struct CorpoModuleView: View {
                         .navigationTitle("Corpo")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
+                            ToolbarItem(placement: .topBarLeading) {
                                 BotaoVoltarParaAlma { dismiss() }
                             }
                         }
