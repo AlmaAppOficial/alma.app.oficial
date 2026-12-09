@@ -96,16 +96,20 @@ extension View {
 // com a mesma tinta e um contorno claro. É o mesmo padrão do `VidroDoTour`
 // (MainTabView.swift), que já estava em produção.
 //
-// POR QUE A TINTA DO MODO CLARO É MAIS FORTE: no modo claro o fundo vai do
-// lilás claro (topo) ao violeta escuro (base), e as cores de texto do app são
-// fixas (escuras). Um vidro muito transparente na parte de baixo da tela
-// deixaria texto escuro sobre fundo escuro. Para afinar, mude só `vidroTinta`.
+// MODO CLARO IGUAL AO MOCKUP V2 (aprovado em 09/12/2026): o fundo vai do lilás
+// claro (topo) ao violeta escuro (base). Por isso o vidro "se adapta":
+//   • cartão na parte de cima da tela → vidro branco a 50%, borda branca e
+//     sombra violeta suave, texto escuro;
+//   • cartão na parte de baixo → o cartão passa a usar as cores do modo escuro
+//     (vidro violeta, texto claro), como no mockup.
+// A troca usa a posição do cartão na tela, com folga (58% / 66% da altura)
+// para não piscar no limite. Para afinar, mude `vidroTinta` ou os limites.
 extension CalmTheme {
     /// Tinta do vidro dos cartões da Alma.
     static let vidroTinta = Color(UIColor { t in t.userInterfaceStyle == .dark
         ? UIColor(red: 0.102, green: 0.063, blue: 0.251, alpha: 0.32)   // #1a1040 a 32%
-        : UIColor(white: 1.0, alpha: 0.72) })
-    /// Contorno do vidro no caminho sem Liquid Glass (iOS 16–25).
+        : UIColor(white: 1.0, alpha: 0.50) })
+    /// Contorno do vidro (no claro também aparece no iOS 26+).
     static let vidroContorno = Color(UIColor { t in t.userInterfaceStyle == .dark
         ? UIColor(white: 1.0, alpha: 0.20)
         : UIColor(white: 1.0, alpha: 0.85) })
@@ -117,8 +121,35 @@ struct VidroModifier: ViewModifier {
     var tinta: Color
     var contorno: Color
 
+    @Environment(\.colorScheme) private var esquema
+    /// No modo claro: o cartão está na parte escura (de baixo) do degradê.
+    @State private var naParteEscura = false
+
     func body(content: Content) -> some View {
         let forma = RoundedRectangle(cornerRadius: raio, style: .continuous)
+        let claro = esquema == .light
+        let vidroClaro = claro && !naParteEscura
+        return vidro(content, forma: forma)
+            .overlay(forma.stroke(contorno, lineWidth: 1).opacity(vidroClaro ? 1 : 0))
+            .shadow(color: Color(red: 0.16, green: 0.08, blue: 0.39).opacity(vidroClaro ? 0.12 : 0),
+                    radius: 13, x: 0, y: 10)
+            // Na parte escura do fundo claro, o cartão usa as cores do modo escuro.
+            .environment(\.colorScheme, claro && naParteEscura ? .dark : esquema)
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .global).midY
+            } action: { meio in
+                guard claro else { if naParteEscura { naParteEscura = false }; return }
+                let altura = max(UIScreen.main.bounds.height, 1)
+                let fracao = meio / altura
+                let novo = fracao > 0.66 ? true : (fracao < 0.58 ? false : naParteEscura)
+                if novo != naParteEscura {
+                    withAnimation(.easeInOut(duration: 0.25)) { naParteEscura = novo }
+                }
+            }
+    }
+
+    @ViewBuilder
+    private func vidro(_ content: Content, forma: RoundedRectangle) -> some View {
         if #available(iOS 26.0, macOS 26.0, *) {
             content
                 .clipShape(forma)

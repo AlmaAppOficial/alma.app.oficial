@@ -48,7 +48,7 @@ enum Theme {
     // MARK: - Vidro (ver `VidroModifier` em Shared/Theme.swift)
     static let vidroTinta   = Color(UIColor { t in t.userInterfaceStyle == .dark
         ? UIColor(red: 0.063, green: 0.149, blue: 0.122, alpha: 0.34)   // #10261F a 34%
-        : UIColor(white: 1.0, alpha: 0.72) })
+        : UIColor(white: 1.0, alpha: 0.50) })   // [09/12] igual ao mockup V2 (ver VidroModifier)
     static let vidroContorno = Color(UIColor { t in t.userInterfaceStyle == .dark
         ? UIColor(white: 1.0, alpha: 0.20)
         : UIColor(white: 1.0, alpha: 0.85) })
