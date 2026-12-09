@@ -3,14 +3,19 @@
 //
 // Regra central (HIG "Designing for watchOS"): o fundo do relógio é PRETO PURO
 // (OLED + Always-On). A marca não vem do fundo, vem da COR DE ACENTO e da forma:
-// violeta = Alma, oliva = Corpo.
+// violeta = Alma, verde = Corpo.
 //
 // As escolhas de cor abaixo vêm da medição de contraste WCAG contra #000000
 // feita no diagnóstico de 04/08/2026 (DIAGNOSTICO_APPLE_WATCH_20260804.md):
 //   • #7c3aed (primary do Alma)  = 3,69:1 → SÓ anel/superfície, nunca texto pequeno
 //   • #9F7AEA (primaryLight)     = 6,45:1 → o violeta de texto no pulso
-//   • #6F7D3F (primary do Corpo) = 4,68:1 → anel/ícone; texto usa a variante clara
-//   • #525C2B (primaryDeep)      = 2,92:1 → PROIBIDO no relógio
+//   • #128C7A (primary do Corpo) = 5,06:1 → anel/ícone; texto usa a variante clara
+//   • #0F766E (primary no claro) = 3,84:1 → PROIBIDO em texto no relógio
+//
+// [09/12/2026] Paleta nova, igual à do iPhone: saem o laranja, o oliva, o coral,
+// o azul e o dourado. O Corpo passa a ser uma escala de verde. Contrastes novos
+// calculados pela mesma fórmula WCAG contra #000000. As cores de humor e a de
+// erro continuam próprias, porque ali a cor carrega significado.
 
 import SwiftUI
 
@@ -26,23 +31,31 @@ enum WatchTheme {
     static let almaBright = Color(hexW: "E9D5FF")
     /// Texto secundário (7,72:1).
     static let almaSoft = Color(hexW: "A78BFA")
-    /// Laranja de destaque — número do streak (11,03:1).
-    static let accent = Color(hexW: "F6AD55")
+    /// Lilás de destaque — número do streak (14,00:1).
+    static let accent = Color(hexW: "D8CCFF")
 
-    // MARK: - Corpo (oliva e métricas)
+    // MARK: - Corpo (escala de verde)
 
-    /// Oliva da marca — anéis e ícones (4,68:1).
-    static let corpoOliva = Color(hexW: "6F7D3F")
-    /// Oliva clareado para texto no pulso.
-    static let corpoOlivaClaro = Color(hexW: "A9BC6B")
-    /// Dieta / nutrição (7,96:1).
-    static let coral = Color(hexW: "E08A5C")
-    /// Atividade / sono (6,32:1).
-    static let azure = Color(hexW: "5C93B8")
-    /// Insights (9,34:1).
-    static let gold = Color(hexW: "D9A441")
-    /// Ponte Corpo → Alma (5,92:1).
-    static let violet = Color(hexW: "8B7BD8")
+    /// Verde da marca — anéis, ícones e superfícies (5,06:1).
+    static let corpoVerde = Color(hexW: "128C7A")
+    /// Verde claro — o verde de texto do pulso (14,07:1).
+    static let corpoVerdeClaro = Color(hexW: "8FE3D0")
+    /// Verde suave — energia, kcal e dieta (10,09:1).
+    static let corpoVerdeSuave = Color(hexW: "6CC3B2")
+    /// Verde médio — água, tempo, em pé e jejum correndo (7,77:1).
+    static let corpoVerdeMedio = Color(hexW: "45AE9A")
+
+    // MARK: - Cores com significado (não fazem parte da marca)
+
+    /// Erro — algo falhou (7,96:1).
+    static let erro = Color(hexW: "E08A5C")
+    /// Humor — espelho das cores do humor no iPhone.
+    static let humorOtimo = Color(hexW: "D9A441")
+    static let humorBem = Color(hexW: "A9BC6B")
+    static let humorNormal = Color(hexW: "5C93B8")
+    static let humorCansado = Color(hexW: "8B7BD8")
+    static let humorAnsioso = Color(hexW: "E08A5C")
+    static let humorTriste = Color(hexW: "5C93B8")
 
     // MARK: - Neutros
 
@@ -60,7 +73,7 @@ enum WatchTheme {
     }
 
     static var heroCorpo: LinearGradient {
-        LinearGradient(colors: [Color(hexW: "12150F"), corpoOliva.opacity(0.5)],
+        LinearGradient(colors: [Color(hexW: "08130F"), corpoVerde.opacity(0.5)],
                        startPoint: .topLeading, endPoint: .bottomTrailing)
     }
 }

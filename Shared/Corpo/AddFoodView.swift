@@ -125,12 +125,11 @@ struct AddFoodView: View {
                             Text("Buscando produto…").font(.caption).foregroundStyle(Theme.inkSoft)
                         }
                         .padding(24)
-                        .background(Theme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                        .vidroCorpo(raio: Theme.radiusSmall)
                     }
                 }
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationTitle(showCustomForm ? "Alimento personalizado" : (selected == nil ? "Adicionar alimento" : "Quantidade"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -229,7 +228,7 @@ struct AddFoodView: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
             }
-            .foregroundStyle(Theme.primary)
+            .foregroundStyle(Theme.primaryInk)
             .frame(maxWidth: .infinity, minHeight: 64)
             .padding(.vertical, 6)
             .background(Theme.primary.opacity(0.10))
@@ -264,8 +263,7 @@ struct AddFoodView: View {
                     TextField("Buscar alimento…", text: $search)
                 }
                 .padding(12)
-                .background(Theme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                .vidroCorpo(raio: Theme.radiusSmall)
 
                 // Seletor de refeição — visível para trocar rapidamente
                 Picker("Refeição", selection: $mealType) {
@@ -278,11 +276,11 @@ struct AddFoodView: View {
                     HStack(spacing: 12) {
                         Image(systemName: "plus.square.fill")
                             .font(.title2)
-                            .foregroundStyle(Theme.primary)
+                            .foregroundStyle(Theme.primaryInk)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Adicionar alimento personalizado")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(Theme.primary)
+                                .foregroundStyle(Theme.primaryInk)
                             Text("Informe kcal, proteína, carbo e gordura")
                                 .font(.caption)
                                 .foregroundStyle(Theme.inkSoft)
@@ -329,11 +327,10 @@ struct AddFoodView: View {
                                     .foregroundStyle(Theme.inkSoft)
                             }
                             Spacer()
-                            Image(systemName: "plus.circle.fill").foregroundStyle(Theme.primary)
+                            Image(systemName: "plus.circle.fill").foregroundStyle(Theme.primaryInk)
                         }
                         .padding(12)
-                        .background(Theme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                        .vidroCorpo(raio: Theme.radiusSmall)
                     }
                     .buttonStyle(.plain)
                 }
@@ -369,7 +366,7 @@ struct AddFoodView: View {
                     if let brand = food.brand, !brand.isEmpty {
                         Text(brand)
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(Theme.primary)
+                            .foregroundStyle(Theme.primaryInk)
                     }
                 }
                 .padding(.top, 8)
@@ -391,7 +388,7 @@ struct AddFoodView: View {
                     HStack {
                         Text("Quantidade").font(.headline).foregroundStyle(Theme.ink)
                         Spacer()
-                        Text(quantoTexto).font(.headline.bold()).foregroundStyle(Theme.primary)
+                        Text(quantoTexto).font(.headline.bold()).foregroundStyle(Theme.primaryInk)
                     }
                     Slider(value: $grams, in: 10...500, step: 10).tint(Theme.primary)
                 }
@@ -539,8 +536,7 @@ struct CustomFoodForm: View {
                     Text("Nome do alimento").font(.caption.weight(.semibold)).foregroundStyle(Theme.inkSoft)
                     TextField("Ex.: Pão caseiro, Marmita…", text: $name)
                         .padding(12)
-                        .background(Theme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                        .vidroCorpo(raio: Theme.radiusSmall)
                 }
 
                 // [F3] Marca (opcional) + código escaneado
@@ -548,8 +544,7 @@ struct CustomFoodForm: View {
                     Text("Marca / fabricante (opcional)").font(.caption.weight(.semibold)).foregroundStyle(Theme.inkSoft)
                     TextField("Ex.: Nestlé, Piracanjuba…", text: $brand)
                         .padding(12)
-                        .background(Theme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                        .vidroCorpo(raio: Theme.radiusSmall)
                     if let code = barcode {
                         Label("Código \(code) — este produto ficará salvo para a próxima leitura",
                               systemImage: "barcode")
@@ -619,7 +614,7 @@ struct CustomFoodForm: View {
                 if showError {
                     Text("Preencha todos os campos antes de adicionar.")
                         .font(.caption)
-                        .foregroundStyle(Theme.coral)
+                        .foregroundStyle(Theme.alerta)
                 }
 
                 Button {

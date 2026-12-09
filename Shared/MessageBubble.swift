@@ -88,7 +88,8 @@ struct MessageBubble: View {
         if message.isUser {
             CalmTheme.heroGradient
         } else {
-            CalmTheme.primary.opacity(0.08)
+            // [2026-12-09] Balão da Alma em vidro: material translúcido com a tinta dos cartões.
+            CalmTheme.vidroTinta.background(.ultraThinMaterial)
         }
     }
 

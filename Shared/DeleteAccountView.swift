@@ -108,8 +108,7 @@ struct DeleteAccountView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     private let deletionItems = [

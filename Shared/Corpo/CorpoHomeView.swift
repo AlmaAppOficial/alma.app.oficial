@@ -55,7 +55,7 @@ struct CorpoHomeView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .almaBackButton()
             .toolbar {
@@ -197,7 +197,7 @@ struct CorpoHomeView: View {
 
     private func watchStat(_ value: String, _ label: String, _ icon: String) -> some View {
         VStack(spacing: 4) {
-            Image(systemName: icon).font(.caption).foregroundStyle(Theme.primary)
+            Image(systemName: icon).font(.caption).foregroundStyle(Theme.primaryInk)
             Text(value).font(.headline.bold()).foregroundStyle(Theme.ink)
             Text(label).font(.caption2).foregroundStyle(Theme.inkSoft)
         }
@@ -244,43 +244,44 @@ struct CorpoHomeView: View {
                 // de progresso "contra" um número inventado.
                 ProgressRing(
                     progress: model.kcalGoal.map { Double(model.kcalConsumed) / Double($0) } ?? 0,
-                    tint: Theme.coral,
+                    tint: .white,
                     lineWidth: 12
                 )
                 .frame(width: 110, height: 110)
                 VStack(spacing: 0) {
                     Text("\(model.kcalConsumed)")
                         .font(.title.bold())
-                        .foregroundStyle(Theme.ink)
+                        .foregroundStyle(.white)
                     if let meta = model.kcalGoal {
                         Text("/ \(meta) kcal")
                             .font(.caption)
-                            .foregroundStyle(Theme.inkSoft)
+                            .foregroundStyle(.white.opacity(0.85))
                     } else {
                         Text("kcal hoje")
                             .font(.caption)
-                            .foregroundStyle(Theme.inkSoft)
+                            .foregroundStyle(.white.opacity(0.85))
                     }
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text("Energia de hoje")
                     .font(.headline)
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(.white)
                 if let meta = model.kcalGoal {
                     Text("Faltam \(max(meta - model.kcalConsumed, 0)) kcal para sua meta diária.")
                         .font(.subheadline)
-                        .foregroundStyle(Theme.inkSoft)
+                        .foregroundStyle(.white.opacity(0.85))
                 } else {
                     Text("Complete suas medidas para eu calcular sua meta.")
                         .font(.subheadline)
-                        .foregroundStyle(Theme.inkSoft)
+                        .foregroundStyle(.white.opacity(0.85))
                 }
-                Pill(text: "\(model.proteinConsumed) g de proteína", tint: Theme.primary)
+                Pill(text: "\(model.proteinConsumed) g de proteína", tint: .white)
             }
             Spacer(minLength: 0)
         }
-        .cardStyle()
+        // [2026-12-09] Cartão de destaque: espelha o "Fale com sua Alma" da home do Alma.
+        .heroCorpoStyle()
     }
 
     // Hidratação com ação

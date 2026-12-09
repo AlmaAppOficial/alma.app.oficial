@@ -91,8 +91,7 @@ struct CreateFeedPostView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled(true)
                 .padding(12)
-                .background(CalmTheme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: CalmTheme.rSmall))
+                .vidroAlma(raio: CalmTheme.rSmall)
                 .disabled(phase == .editing || phase == .publishing)
                 .onChange(of: url) { newValue in
                     // If the admin edits the URL after fetch, reset to initial
@@ -151,8 +150,7 @@ struct CreateFeedPostView: View {
             TextField("Título da publicação", text: $title, axis: .vertical)
                 .lineLimit(1...3)
                 .padding(12)
-                .background(CalmTheme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: CalmTheme.rSmall))
+                .vidroAlma(raio: CalmTheme.rSmall)
 
             Text("Descrição")
                 .font(.system(size: 13, weight: .semibold))
@@ -162,8 +160,7 @@ struct CreateFeedPostView: View {
             TextField("Descrição (entre \(descMin) e \(descMax) caracteres)", text: $description, axis: .vertical)
                 .lineLimit(3...8)
                 .padding(12)
-                .background(CalmTheme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: CalmTheme.rSmall))
+                .vidroAlma(raio: CalmTheme.rSmall)
 
             descriptionCounter
         }

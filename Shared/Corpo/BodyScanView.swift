@@ -74,7 +74,7 @@ struct BodyScanView: View {
             }
             .padding(20)
         }
-        .background(Theme.background.ignoresSafeArea())
+        .background(Theme.backgroundGradient.ignoresSafeArea())
         .navigationTitle("Scan corporal")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showResult) {
@@ -162,7 +162,7 @@ struct BodyScanView: View {
         VStack(alignment: .leading, spacing: 8) {
             Image(systemName: "figure.arms.open")
                 .font(.system(size: 40))
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(Theme.primaryInk)
             // [2026-08-04 — B8 REABERTO na varredura visual] Esta tela dizia
             // "Análise corporal com IA" e "A IA estima seu perfil" no topo, e
             // no rodapé "A análise por IA não está disponível nesta versão".
@@ -215,7 +215,7 @@ struct BodyScanView: View {
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
                 } else {
                     VStack(spacing: 8) {
-                        Image(systemName: "camera.fill").font(.title2).foregroundStyle(Theme.primary)
+                        Image(systemName: "camera.fill").font(.title2).foregroundStyle(Theme.primaryInk)
                         Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                         Text("toque para adicionar").font(.caption2).foregroundStyle(Theme.inkSoft)
                     }
@@ -232,7 +232,7 @@ struct BodyScanView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                         .background(Theme.surface)
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -323,7 +323,7 @@ struct BodyScanView: View {
                     Label("Falta informar: \(model.missingProfileFields.joined(separator: ", ")).",
                           systemImage: "exclamationmark.circle")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.coral)
+                        .foregroundStyle(Theme.alerta)
 
                     Text("Sem isso não dá para calcular sua meta — e um número inventado é pior que nenhum.")
                         .font(.caption)
@@ -335,7 +335,7 @@ struct BodyScanView: View {
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryInk)
                 }
                 .frame(maxWidth: .infinity, alignment: .center)
             }
@@ -344,7 +344,7 @@ struct BodyScanView: View {
                 Label("Falta: \(missingPhotos.joined(separator: " e "))",
                       systemImage: "exclamationmark.circle")
                     .font(.caption)
-                    .foregroundStyle(Theme.coral)
+                    .foregroundStyle(Theme.alerta)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
             if !AIService.isRealAI {

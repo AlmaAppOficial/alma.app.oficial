@@ -52,7 +52,7 @@ struct ExerciseListV2View: View {
             }
             .padding(20)
         }
-        .background(Theme.background.ignoresSafeArea())
+        .background(Theme.backgroundGradient.ignoresSafeArea())
         .navigationTitle(group.namePTBR)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),
@@ -206,7 +206,7 @@ struct ExerciseDetailV2View: View {
                     legend(color: Color(red: 0.86, green: 0.28, blue: 0.25),
                            text: exercise.primaryMuscles.map(\.namePTBR).joined(separator: ", "))
                     if !exercise.secondaryMuscles.isEmpty {
-                        legend(color: Color(red: 0.95, green: 0.62, blue: 0.30),
+                        legend(color: Theme.gold,
                                text: exercise.secondaryMuscles.map(\.namePTBR).joined(separator: ", "))
                     }
                     Spacer(minLength: 0)
@@ -260,7 +260,7 @@ struct ExerciseDetailV2View: View {
             .padding(20)
             .frame(maxWidth: .infinity)
         }
-        .background(Theme.background.ignoresSafeArea())
+        .background(Theme.backgroundGradient.ignoresSafeArea())
         .navigationTitle(exercise.namePTBR)
         .navigationBarTitleDisplayMode(.inline)
     }

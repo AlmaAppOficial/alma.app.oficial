@@ -175,7 +175,7 @@ struct FoodScanView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationTitle(ehDitado ? "Alimento por voz" : "Scan de comida")
             // [2026-11-27] Ditado: analisa ao abrir. O aceite do envio foi o
             // toque em "Analisar com IA" na caixa de ditado, que diz para onde
@@ -317,7 +317,7 @@ struct FoodScanView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
                         .background(Theme.surface)
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
                 }
                 .buttonStyle(.plain)
@@ -353,7 +353,7 @@ struct FoodScanView: View {
                 Button { mostrarDitado = true } label: {
                     Label("Ditar", systemImage: "mic.fill")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                 }
                 .buttonStyle(.plain)
                 .sheet(isPresented: $mostrarDitado) {
@@ -365,16 +365,14 @@ struct FoodScanView: View {
                 Text("\(TextoDaPessoa.restantes(descricao))")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(TextoDaPessoa.restantes(descricao) <= 20
-                                     ? Theme.coral : Theme.inkSoft)
+                                     ? Theme.alerta : Theme.inkSoft)
             }
 
             TextField(Self.exemploDeDescricao, text: $descricao, axis: .vertical)
                 .lineLimit(2...4)
                 .font(.subheadline)
                 .padding(12)
-                .background(Theme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall,
-                                            style: .continuous))
+                .vidroCorpo(raio: Theme.radiusSmall)
 
             Text(Self.ajudaDaDescricao)
                 .font(.caption2)
@@ -415,14 +413,14 @@ struct FoodScanView: View {
     private func errorBanner(_ msg: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(Theme.coral)
+                .foregroundStyle(Theme.alerta)
             Text(msg)
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.coral.opacity(0.1))
+        .background(Theme.alerta.opacity(0.1))
         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
     }
 
@@ -462,7 +460,7 @@ struct FoodScanView: View {
                 if let brand = r.brand, !brand.isEmpty {
                     Text(brand)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                 }
                 Text(r.description)
                     .font(.caption)
@@ -563,7 +561,7 @@ struct FoodScanView: View {
                 Spacer()
                 Text("\(gramas) g")
                     .font(.headline.bold())
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryInk)
             }
 
             HStack(spacing: 12) {
@@ -602,7 +600,7 @@ struct FoodScanView: View {
                     Label("A IA estimou \(r.porcaoG) g · voltar à estimativa",
                           systemImage: "arrow.uturn.backward")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                 }
                 .buttonStyle(.plain)
             } else {
@@ -642,7 +640,7 @@ struct FoodScanView: View {
                         Spacer()
                         Text(textoDaQuantidade(c.quantidade, c.unidade))
                             .font(.subheadline.bold().monospacedDigit())
-                            .foregroundStyle(Theme.primary)
+                            .foregroundStyle(Theme.primaryInk)
                     }
                     HStack(spacing: 12) {
                         ajusteBotao("minus", habilitado: c.quantidade > 0) {
@@ -682,7 +680,7 @@ struct FoodScanView: View {
                 Button { componentes = componentesDaIA } label: {
                     Label("Voltar ao que a IA estimou", systemImage: "arrow.uturn.backward")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                 }
                 .buttonStyle(.plain)
             }

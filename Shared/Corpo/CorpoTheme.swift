@@ -10,21 +10,48 @@ import SwiftUI
 import UIKit
 
 enum Theme {
+    // [2026-12-09] O Corpo passa a ser verde, com o mesmo efeito de degradê do
+    // Alma. Saíram o oliva, o coral, o azul, o dourado e o violeta: todas as
+    // cores de domínio agora são tons da mesma família (mudam na luminosidade).
+
     // MARK: - Cores base (adaptáveis a claro/escuro)
-    static let background   = Color(light: "F4F6F4", dark: "12150F")  // fundo
-    static let surface      = Color(light: "FFFFFF", dark: "1D211A")  // cards
-    static let surfaceAlt   = Color(light: "EBEFEC", dark: "262B22")  // realces
+    static let background   = Color(light: "F1F8F5", dark: "08130F")  // topo do degradê
+    static let backgroundBase = Color.corpoHex("0C362D")              // base do degradê (verde profundo)
+    /// Fundo das telas do Corpo — espelha `CalmTheme.backgroundGradient`.
+    static let backgroundGradient = LinearGradient(
+        colors: [background, backgroundBase],
+        startPoint: .top, endPoint: .bottom
+    )
+    static let surface      = Color(light: "FFFFFF", dark: "10261F")  // blocos opacos
+    static let surfaceAlt   = Color(light: "E6F1EE", dark: "17332B")  // realces
 
-    static let ink          = Color(light: "1C2A27", dark: "ECF0E8")  // texto principal
-    static let inkSoft      = Color(light: "7C8B85", dark: "9DA89A")  // texto secundário
+    static let ink          = Color(light: "12302A", dark: "ECF5F2")  // texto principal
+    static let inkSoft      = Color(light: "55706A", dark: "9DB5AE")  // texto secundário
 
-    // MARK: - Cores de marca / domínios
-    static let primary      = Color.corpoHex("6F7D3F")   // Saúde — verde oliva (marca)
-    static let primaryDeep  = Color.corpoHex("525C2B")   // oliva escuro (gradientes)
-    static let coral        = Color.corpoHex("E08A5C")   // Dieta — nutrição (terroso)
-    static let azure        = Color.corpoHex("5C93B8")   // Atividade / sono
-    static let gold         = Color.corpoHex("D9A441")   // Insights
-    static let violet       = Color.corpoHex("8B7BD8")   // Mente / equilíbrio (ponte Alma)
+    // MARK: - Cores de marca / domínios (uma família só: verde)
+    static let primary      = Color(light: "0F766E", dark: "128C7A")  // marca do Corpo (botões, anéis)
+    static let primaryInk   = Color(light: "0F766E", dark: "8FE3D0")  // texto e ícones de destaque
+    static let primaryDeep  = Color.corpoHex("0B5A4D")   // verde escuro (gradientes)
+    static let coral        = Color.corpoHex("1F8A7A")   // Dieta
+    static let violet       = Color.corpoHex("2E9C8A")   // Mente / equilíbrio
+    static let azure        = Color.corpoHex("45AE9A")   // Atividade / sono
+    static let gold         = Color.corpoHex("6CC3B2")   // Insights
+    /// Alerta: erro, aviso e ação que apaga. Não é cor de marca — a cor aqui avisa.
+    static let alerta       = Color(light: "C0392B", dark: "FF8A7A")
+
+    /// Cartão de destaque do Corpo — espelha `CalmTheme.heroGradient`. Texto branco por cima.
+    static let heroGradient = LinearGradient(
+        colors: [Color.corpoHex("052E26"), primary, coral],
+        startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+
+    // MARK: - Vidro (ver `VidroModifier` em Shared/Theme.swift)
+    static let vidroTinta   = Color(UIColor { t in t.userInterfaceStyle == .dark
+        ? UIColor(red: 0.063, green: 0.149, blue: 0.122, alpha: 0.34)   // #10261F a 34%
+        : UIColor(white: 1.0, alpha: 0.72) })
+    static let vidroContorno = Color(UIColor { t in t.userInterfaceStyle == .dark
+        ? UIColor(white: 1.0, alpha: 0.20)
+        : UIColor(white: 1.0, alpha: 0.85) })
 
     // MARK: - Espaçamento
     static let radius: CGFloat = 22
@@ -62,11 +89,27 @@ extension Color {
 
 extension View {
     /// Aparência padrão de "card" do app.
+    /// [2026-12-09] Agora é vidro: o degradê verde aparece através do cartão.
     func cardStyle(padding: CGFloat = 18) -> some View {
         self
             .padding(padding)
-            .background(Theme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
-            .shadow(color: Theme.ink.opacity(0.06), radius: 14, x: 0, y: 6)
+            .vidroCorpo(raio: Theme.radius)
+            .shadow(color: Color.black.opacity(0.10), radius: 14, x: 0, y: 6)
+    }
+
+    /// Bloco de vidro do Corpo sem padding. Substitui o par
+    /// `.background(Theme.surface)` + `.clipShape(RoundedRectangle(...))`.
+    func vidroCorpo(raio: CGFloat = Theme.radiusSmall) -> some View {
+        modifier(VidroModifier(raio: raio, tinta: Theme.vidroTinta, contorno: Theme.vidroContorno))
+    }
+
+    /// Cartão de destaque do Corpo: degradê verde, texto branco por cima.
+    func heroCorpoStyle(padding: CGFloat = 20) -> some View {
+        let forma = RoundedRectangle(cornerRadius: Theme.radius, style: .continuous)
+        return self
+            .padding(padding)
+            .background(Theme.heroGradient, in: forma)
+            .overlay(forma.stroke(Color.white.opacity(0.28), lineWidth: 1))
+            .shadow(color: Theme.primaryDeep.opacity(0.35), radius: 12, x: 0, y: 6)
     }
 }

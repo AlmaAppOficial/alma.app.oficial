@@ -188,30 +188,30 @@ struct GuiaLeituraView: View {
                           corpo: guia.paraQueServe)
 
                     bloco(icone: "figure.seated.side",
-                          cor: .teal,
+                          cor: CalmTheme.primaryLight,
                           titulo: "Antes de começar",
                           corpo: guia.preparo)
 
                     blocoPassos
 
                     bloco(icone: "lightbulb",
-                          cor: .orange,
+                          cor: CalmTheme.primaryLight,
                           titulo: "Por que funciona",
                           corpo: guia.porQueFunciona)
 
                     bloco(icone: "eye",
-                          cor: .indigo,
+                          cor: CalmTheme.primaryLight,
                           titulo: "O que costuma acontecer",
                           corpo: guia.oQueCostumaAcontecer)
 
                     bloco(icone: "wrench.adjustable",
-                          cor: .brown,
+                          cor: CalmTheme.primaryLight,
                           titulo: "Quando não funciona",
                           corpo: guia.quandoNaoFunciona)
 
                     if let v = guia.variacoes {
                         bloco(icone: "arrow.triangle.branch",
-                              cor: .pink,
+                              cor: CalmTheme.primaryLight,
                               titulo: "Variações",
                               corpo: v)
                     }
@@ -290,8 +290,7 @@ struct GuiaLeituraView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     private func bloco(icone: String, cor: Color, titulo: String, corpo: String) -> some View {
@@ -315,7 +314,6 @@ struct GuiaLeituraView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 }

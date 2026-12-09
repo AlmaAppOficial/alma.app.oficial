@@ -16,7 +16,7 @@ struct WaterView: View {
     var body: some View {
         VStack(spacing: 10) {
             ZStack {
-                AnelProgresso(progresso: progresso, cor: WatchTheme.azure, espessura: 7)
+                AnelProgresso(progresso: progresso, cor: WatchTheme.corpoVerdeMedio, espessura: 7)
                     .frame(width: 84, height: 84)
                 VStack(spacing: 0) {
                     Text(FormatoWatch.litros(sync.estado.aguaMl))
@@ -53,7 +53,7 @@ struct WaterView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .background(WatchTheme.azure.opacity(0.28),
+            .background(WatchTheme.corpoVerdeMedio.opacity(0.28),
                         in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .foregroundStyle(WatchTheme.textPrimary)
         }

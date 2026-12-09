@@ -69,7 +69,7 @@ struct GestaoDoPlanoView: View {
             HStack(spacing: 10) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.title2)
-                    .foregroundColor(.yellow)
+                    .foregroundColor(CalmTheme.accent)
                 Text("Alma Premium ativo")
                     .font(.title2.bold())
                     .foregroundColor(CalmTheme.textPrimary)
@@ -94,8 +94,7 @@ struct GestaoDoPlanoView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(CalmTheme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .vidroAlma(raio: 16)
     }
 
     // MARK: - Ações
@@ -111,8 +110,7 @@ struct GestaoDoPlanoView: View {
                         .font(.body.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
-                        .background(CalmTheme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .vidroAlma(raio: 16)
                 }
                 .buttonStyle(.plain)
 
@@ -139,8 +137,7 @@ struct GestaoDoPlanoView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
-                .background(CalmTheme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .vidroAlma(raio: 16)
             }
             .buttonStyle(.plain)
             .disabled(restaurando)

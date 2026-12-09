@@ -145,8 +145,7 @@ struct AddictionFreeView: View {
             Spacer()
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     // MARK: - Streak Section
@@ -168,13 +167,13 @@ struct AddictionFreeView: View {
             if let milestone = currentMilestone {
                 HStack(spacing: 8) {
                     Image(systemName: "trophy.fill")
-                        .foregroundColor(.yellow)
+                        .foregroundColor(CalmTheme.accent)
                     Text(milestone)
                         .font(.caption.bold())
                         .foregroundColor(CalmTheme.textPrimary)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(Color.yellow.opacity(0.12))
+                .background(CalmTheme.accent.opacity(0.12))
                 .cornerRadius(20)
             }
 
@@ -198,8 +197,7 @@ struct AddictionFreeView: View {
             }
         }
         .padding(20)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
         .shadow(color: green.opacity(0.1), radius: 10, x: 0, y: 5)
     }
 
@@ -224,8 +222,7 @@ struct AddictionFreeView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(14)
-                .background(CalmTheme.surface)
-                .cornerRadius(CalmTheme.rSmall)
+                .vidroAlma(raio: CalmTheme.rSmall)
 
                 VStack(spacing: 4) {
                     Text("\(cigarettesAvoided)")
@@ -237,8 +234,7 @@ struct AddictionFreeView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(14)
-                .background(CalmTheme.surface)
-                .cornerRadius(CalmTheme.rSmall)
+                .vidroAlma(raio: CalmTheme.rSmall)
             }
         )
     }
@@ -303,8 +299,7 @@ struct AddictionFreeView: View {
             }
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     // MARK: - Craving Help
@@ -374,8 +369,7 @@ struct AddictionFreeView: View {
             }
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
         // [2026-08-26] Este diálogo é o momento de maior risco da tela inteira
         // — é a fissura, é quando a pessoa está prestes a recair — e era o
         // único ponto do fluxo de crise sem a porta de apoio. Pior: já existia
@@ -432,8 +426,7 @@ struct AddictionFreeView: View {
             }
         }
         .padding(20)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     // MARK: - Addiction Types
@@ -465,8 +458,7 @@ struct AddictionFreeView: View {
             }
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     // MARK: - Notifications
@@ -582,8 +574,7 @@ struct AddictionFreeView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     /// [2026-11-27] O iOS não tinha "recomeçar": quem recaía só podia ajustar a
@@ -638,8 +629,7 @@ struct AddictionFreeView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(CalmTheme.surface)
-            .cornerRadius(CalmTheme.rMedium)
+            .vidroAlma(raio: CalmTheme.rMedium)
         }
     }
 

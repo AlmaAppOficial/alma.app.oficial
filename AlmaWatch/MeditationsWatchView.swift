@@ -89,9 +89,9 @@ struct MeditationsWatchView: View {
     private func corLegenda(_ med: MeditacaoDoCatalogo) -> Color {
         if let s = statusPorDia[med.dia] {
             switch s {
-            case .tocando: return WatchTheme.corpoOlivaClaro
-            case .precisaPremium, .enviadoParaFila: return WatchTheme.gold
-            case .falhou: return WatchTheme.coral
+            case .tocando: return WatchTheme.almaBright
+            case .precisaPremium, .enviadoParaFila: return WatchTheme.almaSoft
+            case .falhou: return WatchTheme.erro
             }
         }
         return WatchTheme.textSecondary

@@ -73,7 +73,7 @@ struct WorkoutDetailView: View {
             }
             .padding(20)
         }
-        .background(Theme.background.ignoresSafeArea())
+        .background(Theme.backgroundGradient.ignoresSafeArea())
         .navigationTitle(workout.name)
         .navigationBarTitleDisplayMode(.inline)
     }

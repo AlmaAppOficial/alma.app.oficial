@@ -66,7 +66,7 @@ struct DietaView: View {
                             .frame(maxWidth: .infinity)
                             .padding()
                             .background(Theme.primary.opacity(0.12))
-                            .foregroundStyle(Theme.primary)
+                            .foregroundStyle(Theme.primaryInk)
                             .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
                     }
 
@@ -114,7 +114,7 @@ struct DietaView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .almaBackButton()
             .toolbar {
@@ -169,7 +169,7 @@ struct DietaView: View {
                               : (model.customKcalGoal == nil ? "Meta sugerida · editar" : "Meta personalizada · editar"),
                               systemImage: "slider.horizontal.3")
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Theme.primary)
+                            .foregroundStyle(Theme.primaryInk)
                     }
                     .buttonStyle(.plain)
                 }
@@ -254,7 +254,7 @@ struct MealGroupCard: View {
                 Button(action: onAdd) {
                     Image(systemName: "plus.circle.fill")
                         .font(.title2)
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                 }
                 .buttonStyle(.plain)
             }
@@ -282,7 +282,7 @@ struct MealGroupCard: View {
                                     if item.editavel {
                                         Image(systemName: "slider.horizontal.3")
                                             .font(.caption2)
-                                            .foregroundStyle(Theme.primary.opacity(0.7))
+                                            .foregroundStyle(Theme.primaryInk.opacity(0.7))
                                     }
                                 }
                                 Text("\(item.kcal) kcal · P\(item.protein) C\(item.carbs) G\(item.fat)")
@@ -318,7 +318,7 @@ struct MealGroupCard: View {
                         Button { onDelete(item) } label: {
                             Image(systemName: "minus.circle")
                                 .font(.title3)
-                                .foregroundStyle(Theme.coral.opacity(0.7))
+                                .foregroundStyle(Theme.alerta.opacity(0.7))
                         }
                         .buttonStyle(.plain)
                     }
@@ -332,8 +332,7 @@ struct MealGroupCard: View {
                 }
             }
         }
-        .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .vidroCorpo(raio: 16)
     }
 }
 

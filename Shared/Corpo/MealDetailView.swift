@@ -175,7 +175,7 @@ struct MealDetailView: View {
                             .frame(maxWidth: .infinity)
                             .padding()
                             .background(Theme.primary.opacity(0.12))
-                            .foregroundStyle(Theme.primary)
+                            .foregroundStyle(Theme.primaryInk)
                             .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
                     }
                     Button(role: .destructive) {
@@ -186,15 +186,15 @@ struct MealDetailView: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding()
-                            .background(Theme.coral.opacity(0.12))
-                            .foregroundStyle(Theme.coral)
+                            .background(Theme.alerta.opacity(0.12))
+                            .foregroundStyle(Theme.alerta)
                             .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
                     }
                 }
             }
             .padding(20)
         }
-        .background(Theme.background.ignoresSafeArea())
+        .background(Theme.backgroundGradient.ignoresSafeArea())
         .navigationTitle("Refeição")
         .navigationBarTitleDisplayMode(.inline)
         // A cópia local nasce aqui, do dado gravado.
@@ -219,7 +219,7 @@ struct MealDetailView: View {
                         Spacer()
                         Text(textoDaQuantidade(c.quantidade, c.unidade))
                             .font(.subheadline.bold().monospacedDigit())
-                            .foregroundStyle(Theme.primary)
+                            .foregroundStyle(Theme.primaryInk)
                     }
                     HStack(spacing: 12) {
                         Button {
@@ -247,7 +247,7 @@ struct MealDetailView: View {
                         } label: {
                             Image(systemName: "plus.circle.fill")
                                 .font(.title2)
-                                .foregroundStyle(Theme.primary)
+                                .foregroundStyle(Theme.primaryInk)
                         }
                         .buttonStyle(.plain)
                     }
@@ -268,8 +268,7 @@ struct MealDetailView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+        .vidroCorpo(raio: Theme.radius)
     }
 
     private func macroBox(_ label: String, _ value: Int, _ tint: Color) -> some View {

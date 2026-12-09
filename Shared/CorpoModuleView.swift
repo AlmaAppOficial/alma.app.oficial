@@ -202,8 +202,7 @@ struct CorpoModuleView: View {
                     featureRow("chart.line.uptrend.xyaxis", "Evolução", "Peso, medidas e progresso")
                 }
                 .padding(16)
-                .background(CalmTheme.surface)
-                .cornerRadius(CalmTheme.rMedium)
+                .vidroAlma(raio: CalmTheme.rMedium)
                 .padding(.horizontal, 20)
 
                 // Quem veio do Corpo & Alma precisa saber que o acesso está garantido.

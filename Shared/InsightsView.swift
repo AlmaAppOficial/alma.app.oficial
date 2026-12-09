@@ -84,10 +84,7 @@ struct InsightsView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                .fill(CalmTheme.surface)
-                        )
+                        .vidroAlma(raio: 18)
                     }
                     .buttonStyle(.plain)
                 }
@@ -261,9 +258,9 @@ struct InsightsView: View {
             // Empty state: 4 progress rings when no data
             if !UserMemoryManager.shared.healthConnected {
                 HStack(spacing: 16) {
-                    EmptyRing(label: "Sono", unit: "h", target: "8h", color: .indigo)
-                    EmptyRing(label: "Passos", unit: "k", target: "10k", color: .green)
-                    EmptyRing(label: "VFC", unit: "ms", target: "50ms", color: .purple)
+                    EmptyRing(label: "Sono", unit: "h", target: "8h", color: CalmTheme.primary)
+                    EmptyRing(label: "Passos", unit: "k", target: "10k", color: CalmTheme.primaryLight)
+                    EmptyRing(label: "VFC", unit: "ms", target: "50ms", color: CalmTheme.accent)
                     EmptyRing(label: "BPM", unit: "", target: "60-90", color: .red)
                 }
                 .frame(maxWidth: .infinity)
@@ -281,7 +278,7 @@ struct InsightsView: View {
                 // medições. A Home, ao lado, já usava "—".
                 VStack(spacing: 10) {
                     InsightWellnessRow(label: "Sono (ontem)", value: sleepHrs > 0 ? String(format: "%.1fh", sleepHrs) : "—",
-                                progress: min(sleepHrs / 8.0, 1.0), color: .indigo)
+                                progress: min(sleepHrs / 8.0, 1.0), color: CalmTheme.primary)
                     // [2026-08-13] Era `"\(hk.stepsFormatted) passos"`, sem
                     // portão nenhum: as três linhas vizinhas já diziam "—" na
                     // ausência de dado e só esta exibia "0 passos" como se
@@ -289,9 +286,9 @@ struct InsightsView: View {
                     // honestas — o que torna o zero ainda mais convincente.
                     InsightWellnessRow(label: "Atividade",
                                 value: hk.stepsFormatted.map { "\($0) passos" } ?? "—",
-                                progress: min(Double(hk.steps ?? 0) / 10000.0, 1.0), color: .green)
+                                progress: min(Double(hk.steps ?? 0) / 10000.0, 1.0), color: CalmTheme.primaryLight)
                     InsightWellnessRow(label: "HRV (variabilidade)", value: hrvVal > 0 ? "\(Int(hrvVal)) ms" : "—",
-                                progress: min(hrvVal / 80.0, 1.0), color: .purple)
+                                progress: min(hrvVal / 80.0, 1.0), color: CalmTheme.accent)
                     InsightWellnessRow(label: "Freq. média", value: hrAvg > 0 ? "\(Int(hrAvg)) bpm" : "—",
                                 progress: hrAvg > 0 ? min(80.0 / max(hrAvg, 50.0), 1.0) : 0, color: .red)
                 }
@@ -398,7 +395,7 @@ struct InsightsView: View {
     private var numerosDaJornada: some View {
         HStack(spacing: 16) {
             ProfileStat(value: "\(totalMessages)", label: "Mensagens", icon: "bubble.left.fill", color: CalmTheme.primary)
-            ProfileStat(value: "\(daysActive)", label: "Dias ativos", icon: "flame.fill", color: .orange)
+            ProfileStat(value: "\(daysActive)", label: "Dias ativos", icon: "flame.fill", color: CalmTheme.accent)
         }
     }
 

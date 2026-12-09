@@ -43,8 +43,9 @@
 // UIKit e o resto do módulo para dentro do `.appex`. São dois hex; a duplicação
 // custa menos que o acoplamento. Se a marca mudar, muda nos dois lugares — e
 // está escrito aqui para quem mudar saber que existe o segundo lugar.
-//   Theme.violet  = 8B7BD8  (jejum correndo)
-//   Theme.primary = 6F7D3F  (meta atingida)
+//   [09/12/2026] paleta nova, só verde:
+//   45AE9A  (jejum correndo)
+//   8FE3D0  (meta atingida)
 
 import ActivityKit
 import WidgetKit
@@ -55,7 +56,7 @@ struct JejumAoVivoWidget: Widget {
         ActivityConfiguration(for: AtributosDoJejumAoVivo.self) { contexto in
             TelaBloqueadaDoJejum(atributos: contexto.attributes, estado: contexto.state)
                 .activityBackgroundTint(CoresDoJejumAoVivo.fundo)
-                .activitySystemActionForegroundColor(CoresDoJejumAoVivo.violeta)
+                .activitySystemActionForegroundColor(CoresDoJejumAoVivo.correndo)
 
         } dynamicIsland: { contexto in
             let cor = CoresDoJejumAoVivo.acento(atingiuAMeta: contexto.state.atingiuAMeta,
@@ -252,12 +253,12 @@ private struct LinhaDeEstadoDoJejum: View {
 // MARK: - Cores
 
 private enum CoresDoJejumAoVivo {
-    static let violeta = Color(red: 0x8B / 255, green: 0x7B / 255, blue: 0xD8 / 255)
-    static let oliva   = Color(red: 0x6F / 255, green: 0x7D / 255, blue: 0x3F / 255)
-    static let fundo   = Color(red: 0x1D / 255, green: 0x21 / 255, blue: 0x1A / 255).opacity(0.9)
+    static let correndo = Color(red: 0x45 / 255, green: 0xAE / 255, blue: 0x9A / 255)
+    static let meta     = Color(red: 0x8F / 255, green: 0xE3 / 255, blue: 0xD0 / 255)
+    static let fundo    = Color(red: 0x08 / 255, green: 0x13 / 255, blue: 0x0F / 255).opacity(0.9)
 
     static func acento(atingiuAMeta: Bool, pausado: Bool) -> Color {
         if pausado { return .white.opacity(0.6) }
-        return atingiuAMeta ? oliva : violeta
+        return atingiuAMeta ? meta : correndo
     }
 }

@@ -32,7 +32,7 @@ struct ScanResultView: View {
             }
             .padding(20)
         }
-        .background(Theme.background.ignoresSafeArea())
+        .background(Theme.backgroundGradient.ignoresSafeArea())
         .navigationTitle("Seu plano")
         .navigationBarTitleDisplayMode(.inline)
         // [2026-09-06] Era `model.planAppliedAt != nil` — a flag que continuava
@@ -126,7 +126,7 @@ struct ScanResultView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(analysis.observations, id: \.self) { obs in
                         HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "checkmark.circle.fill").font(.caption).foregroundStyle(Theme.primary)
+                            Image(systemName: "checkmark.circle.fill").font(.caption).foregroundStyle(Theme.primaryInk)
                             Text(obs).font(.caption).foregroundStyle(Theme.inkSoft)
                         }
                     }
@@ -189,7 +189,7 @@ struct ScanResultView: View {
                     Text(meal.title).font(.caption).foregroundStyle(Theme.inkSoft)
                     ForEach(meal.items, id: \.self) { item in
                         HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "circle.fill").font(.system(size: 5)).foregroundStyle(Theme.primary).padding(.top, 6)
+                            Image(systemName: "circle.fill").font(.system(size: 5)).foregroundStyle(Theme.primaryInk).padding(.top, 6)
                             Text(item).font(.caption).foregroundStyle(Theme.ink)
                         }
                     }

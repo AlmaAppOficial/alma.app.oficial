@@ -24,7 +24,7 @@ struct SupplementsSection: View {
                 Button { showForm = true } label: {
                     Image(systemName: "plus.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                 }
             }
 
@@ -90,8 +90,7 @@ struct SupplementsSection: View {
             }
         }
         .padding(12)
-        .background(Theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+        .vidroCorpo(raio: Theme.radiusSmall)
     }
 }
 
@@ -128,8 +127,7 @@ struct SupplementForm: View {
                             TextField("EAN do rótulo", text: $barcode)
                                 .keyboardType(.numberPad)
                                 .padding(10)
-                                .background(Theme.surface)
-                                .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                                .vidroCorpo(raio: Theme.radiusSmall)
                             Button {
                                 lookupBarcode()
                             } label: {
@@ -170,7 +168,7 @@ struct SupplementForm: View {
                     if showError {
                         Text("Informe pelo menos o nome do suplemento.")
                             .font(.caption)
-                            .foregroundStyle(Theme.coral)
+                            .foregroundStyle(Theme.alerta)
                     }
 
                     Button { save() } label: {
@@ -201,7 +199,7 @@ struct SupplementForm: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationTitle(existing == nil ? "Novo suplemento" : "Editar suplemento")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -227,8 +225,7 @@ struct SupplementForm: View {
             TextField(placeholder, text: text)
                 .keyboardType(numeric ? .numberPad : .default)
                 .padding(10)
-                .background(Theme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                .vidroCorpo(raio: Theme.radiusSmall)
         }
     }
 

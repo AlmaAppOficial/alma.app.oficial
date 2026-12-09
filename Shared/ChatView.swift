@@ -774,8 +774,7 @@ struct ChatView: View {
                     .tint(CalmTheme.primary)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(CalmTheme.surface)
-                    .cornerRadius(24)
+                    .vidroAlma(raio: 24)
                     .overlay(
                         RoundedRectangle(cornerRadius: 24)
                             .stroke(

@@ -41,8 +41,7 @@ struct CorpoAlmaBannerView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
         .overlay(
             RoundedRectangle(cornerRadius: CalmTheme.rMedium)
                 .strokeBorder(

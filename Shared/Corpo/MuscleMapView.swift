@@ -231,7 +231,7 @@ struct BodyMapCanvas: View {
     private func fillColor(for group: MuscleGroup) -> Color {
         if group == selected { return Theme.primary }
         if highlightedPrimary.contains(group) { return Color(red: 0.86, green: 0.28, blue: 0.25) }
-        if highlightedSecondary.contains(group) { return Color(red: 0.95, green: 0.62, blue: 0.30) }
+        if highlightedSecondary.contains(group) { return Theme.gold }   // [2026-12-09] músculo secundário: verde claro (era laranja)
         // tom "músculo em repouso" — legível nos temas claro e escuro
         return Color(red: 0.78, green: 0.62, blue: 0.58).opacity(0.55)
     }
@@ -304,7 +304,7 @@ struct MuscleMapView: View {
             }
             .padding(20)
         }
-        .background(Theme.background.ignoresSafeArea())
+        .background(Theme.backgroundGradient.ignoresSafeArea())
         .navigationTitle("Mapa muscular")
         .navigationBarTitleDisplayMode(.inline)
         // [Fusão] variante iOS 16 de navigationDestination(item:)

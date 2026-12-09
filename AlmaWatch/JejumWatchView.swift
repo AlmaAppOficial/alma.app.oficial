@@ -41,7 +41,7 @@ struct JejumWatchView: View {
         VStack(spacing: 8) {
             Image(systemName: "timer")
                 .font(.system(size: 28))
-                .foregroundStyle(WatchTheme.violet)
+                .foregroundStyle(WatchTheme.corpoVerdeMedio)
                 .padding(.top, 8)
             Text("Nenhum jejum em curso")
                 .font(.system(.body, design: .rounded).weight(.semibold))
@@ -75,7 +75,7 @@ private struct JejumEmCursoWatch: View {
             let atingiu = jejum.atingiuAMeta(agora: agora)
             let cor: Color = jejum.estaPausado
                 ? WatchTheme.textSecondary
-                : (atingiu ? WatchTheme.corpoOlivaClaro : WatchTheme.violet)
+                : (atingiu ? WatchTheme.corpoVerdeClaro : WatchTheme.corpoVerdeMedio)
 
             VStack(spacing: 8) {
                 cartaoDoCronometro(cor: cor, atingiu: atingiu)

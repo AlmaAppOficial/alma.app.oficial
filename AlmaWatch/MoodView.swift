@@ -12,12 +12,12 @@ struct MoodView: View {
     /// Espelho literal do enum Mood do iPhone (rawValue + icone).
     /// Se o iPhone ganhar um humor novo, acrescentar aqui também.
     private static let humores: [(nome: String, icone: String, cor: Color)] = [
-        ("Ótimo", "sun.max.fill", WatchTheme.gold),
-        ("Bem", "leaf.fill", WatchTheme.corpoOlivaClaro),
-        ("Normal", "cloud.fill", WatchTheme.azure),
-        ("Cansado", "moon.zzz.fill", WatchTheme.violet),
-        ("Ansioso", "bolt.heart.fill", WatchTheme.coral),
-        ("Triste", "drop.fill", WatchTheme.azure),
+        ("Ótimo", "sun.max.fill", WatchTheme.humorOtimo),
+        ("Bem", "leaf.fill", WatchTheme.humorBem),
+        ("Normal", "cloud.fill", WatchTheme.humorNormal),
+        ("Cansado", "moon.zzz.fill", WatchTheme.humorCansado),
+        ("Ansioso", "bolt.heart.fill", WatchTheme.humorAnsioso),
+        ("Triste", "drop.fill", WatchTheme.humorTriste),
     ]
 
     var body: some View {
@@ -69,7 +69,7 @@ struct MoodView: View {
         return VStack(spacing: 8) {
             Image(systemName: item?.icone ?? "checkmark.circle.fill")
                 .font(.system(size: 34))
-                .foregroundStyle(item?.cor ?? WatchTheme.corpoOlivaClaro)
+                .foregroundStyle(item?.cor ?? WatchTheme.corpoVerdeClaro)
             Text(humor)
                 .font(.system(.title3, design: .rounded).weight(.semibold))
                 .foregroundStyle(WatchTheme.textPrimary)

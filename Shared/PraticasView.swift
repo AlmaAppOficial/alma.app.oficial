@@ -117,7 +117,7 @@ struct RoutePickerView: UIViewRepresentable {
         let routePicker = AVRoutePickerView()
         // Roxo Alma para ser visível em fundo escuro
         routePicker.tintColor = UIColor(red: 0.624, green: 0.478, blue: 0.918, alpha: 1)
-        routePicker.activeTintColor = UIColor(red: 0.965, green: 0.678, blue: 0.333, alpha: 1)
+        routePicker.activeTintColor = UIColor(red: 0.847, green: 0.800, blue: 1.000, alpha: 1)  // [2026-12-09] lilás #D8CCFF (era laranja)
         routePicker.backgroundColor = UIColor.clear
         return routePicker
     }
@@ -416,7 +416,7 @@ struct PraticasView: View {
                 GuiasSectionView()
 
                 // [2026-11-27] Frequências — no lugar de "Música Clássica".
-                sectionHeader(icon: "waveform", color: .orange, title: "Frequências")
+                sectionHeader(icon: "waveform", color: CalmTheme.primaryLight, title: "Frequências")
                     .id(PedidoDeSecaoDasPraticas.Secao.frequencias.rawValue)
                 Text("Tons contínuos, ondas binaurais e ruído marrom, em loop")
                     .font(.caption)
@@ -426,7 +426,7 @@ struct PraticasView: View {
                 soundGrid(sounds: frequencias)
 
                 // [2026-11-27] Palavras de afirmação — no lugar de "Sons pra Dormir".
-                sectionHeader(icon: "quote.bubble.fill", color: .indigo, title: "Palavras de afirmação")
+                sectionHeader(icon: "quote.bubble.fill", color: CalmTheme.primaryLight, title: "Palavras de afirmação")
                     .id(PedidoDeSecaoDasPraticas.Secao.afirmacoes.rawValue)
                 Text("Uma para cada dia da semana. A de hoje vem em destaque.")
                     .font(.caption)
@@ -903,8 +903,7 @@ struct SoundCard: View {
             }
             .padding(14)
         }
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
         .shadow(color: CalmTheme.primary.opacity(0.06), radius: 8, x: 0, y: 4)
         .calmCard()
         .overlay(

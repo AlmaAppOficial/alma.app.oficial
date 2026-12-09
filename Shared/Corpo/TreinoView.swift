@@ -121,7 +121,7 @@ struct TreinoView: View {
                     ScanResultView(result: saved)
                 } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: "doc.text.fill").foregroundStyle(Theme.primary)
+                        Image(systemName: "doc.text.fill").foregroundStyle(Theme.primaryInk)
                         Text("Ver meu plano atual")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Theme.ink)
@@ -175,7 +175,7 @@ struct TreinoView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .almaBackButton()
             .toolbar {
@@ -277,7 +277,7 @@ struct TreinoView: View {
             HStack(spacing: 14) {
                 Image(systemName: "slider.horizontal.2.square")
                     .font(.title2)
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryInk)
                     .frame(width: 48, height: 48)
                     .background(Theme.primary.opacity(0.14))
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -304,7 +304,7 @@ struct TreinoView: View {
         HStack(spacing: 14) {
             Image(systemName: "figure.strengthtraining.traditional")
                 .font(.title3)
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(Theme.primaryInk)
                 .frame(width: 46, height: 46)
                 .background(Theme.primary.opacity(0.14))
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -320,7 +320,7 @@ struct TreinoView: View {
             Button {
                 model.removeCustomWorkout(cw)
             } label: {
-                Image(systemName: "trash").font(.caption).foregroundStyle(Theme.coral)
+                Image(systemName: "trash").font(.caption).foregroundStyle(Theme.alerta)
             }
             .buttonStyle(.plain)
             Image(systemName: "chevron.right")

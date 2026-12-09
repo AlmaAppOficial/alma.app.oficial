@@ -72,7 +72,7 @@ struct TreinoAoVivoWidget: Widget {
         ActivityConfiguration(for: AtributosDoTreinoAoVivo.self) { contexto in
             TelaBloqueadaDoTreino(atributos: contexto.attributes, estado: contexto.state)
                 .activityBackgroundTint(CoresDoTreinoAoVivo.fundo)
-                .activitySystemActionForegroundColor(CoresDoTreinoAoVivo.oliva)
+                .activitySystemActionForegroundColor(CoresDoTreinoAoVivo.verdeClaro)
 
         } dynamicIsland: { contexto in
             DynamicIsland {
@@ -84,7 +84,7 @@ struct TreinoAoVivoWidget: Widget {
                             .lineLimit(1)
                         Text(contexto.state.nomeDoExercicio)
                             .font(.headline)
-                            .foregroundStyle(CoresDoTreinoAoVivo.oliva)
+                            .foregroundStyle(CoresDoTreinoAoVivo.verdeClaro)
                             .lineLimit(1)
                     }
                 }
@@ -99,14 +99,14 @@ struct TreinoAoVivoWidget: Widget {
                 }
             } compactLeading: {
                 Image(systemName: contexto.state.estaDescansando ? "timer" : "figure.strengthtraining.traditional")
-                    .foregroundStyle(CoresDoTreinoAoVivo.oliva)
+                    .foregroundStyle(CoresDoTreinoAoVivo.verdeClaro)
                     .accessibilityLabel(contexto.state.estaDescansando ? "Descanso" : "Treino em curso")
             } compactTrailing: {
                 CronometroDoDescanso(estado: contexto.state, fonte: .caption2)
                     .frame(maxWidth: 44)
             } minimal: {
                 Image(systemName: "figure.strengthtraining.traditional")
-                    .foregroundStyle(CoresDoTreinoAoVivo.oliva)
+                    .foregroundStyle(CoresDoTreinoAoVivo.verdeClaro)
                     .accessibilityLabel("Treino")
             }
         }
@@ -128,7 +128,7 @@ private struct TelaBloqueadaDoTreino: View {
             HStack(spacing: 12) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 34))
-                    .foregroundStyle(CoresDoTreinoAoVivo.oliva)
+                    .foregroundStyle(CoresDoTreinoAoVivo.verdeClaro)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Treino concluído")
                         .font(.headline)
@@ -159,7 +159,7 @@ private struct TelaBloqueadaDoTreino: View {
             HStack(spacing: 6) {
                 Image(systemName: estado.estaDescansando ? "timer" : "figure.strengthtraining.traditional")
                     .font(.footnote)
-                    .foregroundStyle(CoresDoTreinoAoVivo.oliva)
+                    .foregroundStyle(CoresDoTreinoAoVivo.verdeClaro)
                 Text(atributos.nomeDoTreino)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white.opacity(0.85))
@@ -212,7 +212,7 @@ private struct CronometroDoDescanso: View {
         if let fim = estado.descansoTerminaEm, let inicio = estado.descansoComecouEm {
             Text(timerInterval: inicio...fim, countsDown: true)
                 .font(fonte.monospacedDigit())
-                .foregroundStyle(CoresDoTreinoAoVivo.oliva)
+                .foregroundStyle(CoresDoTreinoAoVivo.verdeClaro)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
                 .frame(minWidth: 44)
@@ -231,11 +231,11 @@ private struct LinhaDeProgressoDoTreino: View {
             ProgressView(timerInterval: inicio...fim, countsDown: true)
                 .labelsHidden()
                 .progressViewStyle(.linear)
-                .tint(CoresDoTreinoAoVivo.oliva)
+                .tint(CoresDoTreinoAoVivo.verdeClaro)
         } else {
             ProgressView(value: Double(estado.indice), total: Double(max(1, estado.total)))
                 .progressViewStyle(.linear)
-                .tint(CoresDoTreinoAoVivo.oliva)
+                .tint(CoresDoTreinoAoVivo.verdeClaro)
         }
     }
 }
@@ -279,7 +279,7 @@ private struct BotoesDoTreino: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
-                    .tint(CoresDoTreinoAoVivo.oliva)
+                    .tint(CoresDoTreinoAoVivo.verdeClaro)
                 } else {
                     // Age DIRETO, sem confirmação: é frequente e reversível.
                     Button(intent: ConcluirSerieIntent(sessaoId: estado.sessaoId,
@@ -289,7 +289,7 @@ private struct BotoesDoTreino: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .tint(CoresDoTreinoAoVivo.oliva)
+                    .tint(CoresDoTreinoAoVivo.verdeBotao)
                 }
 
                 BotaoDeEncerrar(estado: estado)
@@ -328,7 +328,7 @@ private struct BotaoDeEncerrar: View {
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .tint(CoresDoTreinoAoVivo.coral)
+            .tint(CoresDoTreinoAoVivo.encerrar)
         } else {
             Button(intent: PedirEncerrarIntent(sessaoId: estado.sessaoId,
                                                relogio: estado.relogio)) {
@@ -337,7 +337,7 @@ private struct BotaoDeEncerrar: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
-            .tint(CoresDoTreinoAoVivo.coral)
+            .tint(CoresDoTreinoAoVivo.encerrar)
         }
     }
 }
@@ -347,10 +347,13 @@ private struct BotaoDeEncerrar: View {
 // Repetidas aqui pelo mesmo motivo do jejum: `CorpoTheme` mora no alvo do app,
 // e trazê-lo arrastaria SwiftUI de tela e o módulo inteiro para dentro do
 // `.appex`. Se a marca mudar, muda nos dois lugares.
-//   Theme.primary = 6F7D3F   ·   Theme.coral = D97757
+//   [09/12/2026] paleta nova, só verde. Texto e ícone usam o verde claro.
+//   O botão cheio usa o verde escuro, para o rótulo branco ter contraste.
+//   "Encerrar" usa o vermelho do sistema: a cor ali avisa, não enfeita.
 
 private enum CoresDoTreinoAoVivo {
-    static let oliva = Color(red: 0x6F / 255, green: 0x7D / 255, blue: 0x3F / 255)
-    static let coral = Color(red: 0xD9 / 255, green: 0x77 / 255, blue: 0x57 / 255)
-    static let fundo = Color(red: 0x1D / 255, green: 0x21 / 255, blue: 0x1A / 255).opacity(0.9)
+    static let verdeClaro = Color(red: 0x8F / 255, green: 0xE3 / 255, blue: 0xD0 / 255) // 8FE3D0
+    static let verdeBotao = Color(red: 0x0F / 255, green: 0x76 / 255, blue: 0x6E / 255) // 0F766E
+    static let encerrar = Color.red
+    static let fundo = Color(red: 0x08 / 255, green: 0x13 / 255, blue: 0x0F / 255).opacity(0.9)
 }

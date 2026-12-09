@@ -37,11 +37,11 @@ struct MiniAneisAtividade: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            anel(fracao(mover, moverMeta), WatchTheme.coral,
+            anel(fracao(mover, moverMeta), WatchTheme.corpoVerdeSuave,
                  valor: "\(Int(mover))", rotulo: "kcal")
-            anel(fracao(exercicio, exercicioMeta), WatchTheme.corpoOlivaClaro,
+            anel(fracao(exercicio, exercicioMeta), WatchTheme.corpoVerdeClaro,
                  valor: "\(Int(exercicio))", rotulo: "min")
-            anel(fracao(emPe, emPeMeta), WatchTheme.azure,
+            anel(fracao(emPe, emPeMeta), WatchTheme.corpoVerdeMedio,
                  valor: "\(Int(emPe))", rotulo: "h em pé")
         }
     }

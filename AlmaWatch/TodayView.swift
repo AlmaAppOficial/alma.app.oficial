@@ -91,11 +91,11 @@ struct TodayView: View {
 
     private var cartaoAgua: some View {
         HStack(spacing: 8) {
-            LinhaMetrica(icone: "drop.fill", cor: WatchTheme.azure,
+            LinhaMetrica(icone: "drop.fill", cor: WatchTheme.corpoVerdeMedio,
                          valor: "\(FormatoWatch.litros(sync.estado.aguaMl)) de \(FormatoWatch.litros(sync.estado.aguaMeta))",
                          rotulo: "água hoje")
             AnelProgresso(progresso: Double(sync.estado.aguaMl) / Double(max(sync.estado.aguaMeta, 1)),
-                          cor: WatchTheme.azure, espessura: 4)
+                          cor: WatchTheme.corpoVerdeMedio, espessura: 4)
                 .frame(width: 24, height: 24)
         }
         .cartaoWatch()
@@ -103,7 +103,7 @@ struct TodayView: View {
 
     private var cartaoTreino: some View {
         LinhaMetrica(icone: sync.estado.treinouHoje ? "checkmark.circle.fill" : "dumbbell.fill",
-                     cor: WatchTheme.corpoOlivaClaro,
+                     cor: WatchTheme.corpoVerdeClaro,
                      valor: sync.estado.treinouHoje ? "Treino feito" : "Sem treino ainda",
                      rotulo: sync.estado.treinouHoje ? "registrado hoje" : "gire a coroa para iniciar")
             .cartaoWatch()

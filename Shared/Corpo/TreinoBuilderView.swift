@@ -43,8 +43,7 @@ struct TreinoBuilderView: View {
                 LazyVStack(alignment: .leading, spacing: 12, pinnedViews: []) {
                     TextField("Nome do treino (ex.: Peito e tríceps)", text: $name)
                         .padding()
-                        .background(Theme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                        .vidroCorpo(raio: Theme.radiusSmall)
 
                     // Busca por nome — essencial com 1095 exercícios
                     HStack(spacing: 8) {
@@ -61,12 +60,11 @@ struct TreinoBuilderView: View {
                         }
                     }
                     .padding(12)
-                    .background(Theme.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                    .vidroCorpo(raio: Theme.radiusSmall)
 
                     if !selected.isEmpty {
                         HStack {
-                            Image(systemName: "checklist").foregroundStyle(Theme.primary)
+                            Image(systemName: "checklist").foregroundStyle(Theme.primaryInk)
                             Text("\(selected.count) exercício(s) selecionado(s)")
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Theme.ink)
@@ -88,7 +86,7 @@ struct TreinoBuilderView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationTitle("Montar treino")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

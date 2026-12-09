@@ -177,7 +177,7 @@ struct JejumView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -263,7 +263,7 @@ struct JejumView: View {
                     } else if atingiu {
                         Text("Você chegou à meta de \(textoDaDuracao(atual.protocolo.duracaoDoJejum)).")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.primary)
+                            .foregroundStyle(Theme.primaryInk)
                             .multilineTextAlignment(.center)
                     } else if let previsao = atual.previsaoDeTermino(agora: agora) {
                         Text("Faltam \(textoDaDuracao(atual.restante(agora: agora))) · termina às \(horaCurta(previsao))")
@@ -549,17 +549,16 @@ struct JejumView: View {
                         Spacer(minLength: 0)
                         if item.cumpriuAMeta {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(Theme.primary.opacity(0.8))
+                                .foregroundStyle(Theme.primaryInk.opacity(0.8))
                         }
                     }
                     .padding(14)
-                    .background(Theme.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .vidroCorpo(raio: 16)
                 }
 
                 Button("Apagar histórico do jejum") { jejum.apagarHistorico() }
                     .font(.caption)
-                    .foregroundStyle(Theme.coral)
+                    .foregroundStyle(Theme.alerta)
                     .padding(.top, 4)
             }
         }
@@ -729,7 +728,7 @@ struct AvisoDeSaudeDoJejum: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationTitle("Quando não jejuar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

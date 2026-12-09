@@ -104,7 +104,7 @@ struct QuebraDeJejumView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationTitle("Quebrar o jejum")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -129,7 +129,7 @@ struct QuebraDeJejumView: View {
                 Spacer()
                 Text("\(sugestao.kcalTotal) kcal")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryInk)
             }
             Text(sugestao.gentileza.explicacao)
                 .font(.caption)
@@ -245,7 +245,7 @@ struct QuebraDeJejumView: View {
                     Label("Deixei de fora: \(sugestao.gruposEvitados.map(\.rawValue).joined(separator: ", "))",
                           systemImage: "checkmark.shield")
                         .font(.caption)
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !sugestao.restricoesNaoLidas.isEmpty {
@@ -253,7 +253,7 @@ struct QuebraDeJejumView: View {
                     Label("Você escreveu \"\(sugestao.restricoesNaoLidas.joined(separator: ", "))\" nas suas restrições e eu não entendi. Confira a sugestão antes de registrar.",
                           systemImage: "exclamationmark.triangle")
                         .font(.caption)
-                        .foregroundStyle(Theme.coral)
+                        .foregroundStyle(Theme.alerta)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

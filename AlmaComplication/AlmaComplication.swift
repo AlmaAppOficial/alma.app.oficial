@@ -71,9 +71,10 @@ struct Provider: TimelineProvider {
 private enum CorC {
     static let violeta = Color(red: 0.486, green: 0.227, blue: 0.929)      // #7c3aed
     static let violetaClaro = Color(red: 0.624, green: 0.478, blue: 0.918) // #9F7AEA
-    static let laranja = Color(red: 0.965, green: 0.678, blue: 0.333)      // #F6AD55
-    static let azure = Color(red: 0.361, green: 0.576, blue: 0.722)        // #5C93B8
-    static let oliva = Color(red: 0.663, green: 0.737, blue: 0.420)        // #A9BC6B
+    // [09/12/2026] Paleta nova: lilás para o streak, verde para o Corpo.
+    static let lilas = Color(red: 0.847, green: 0.800, blue: 1.000)        // #D8CCFF
+    static let verdeMedio = Color(red: 0.271, green: 0.682, blue: 0.604)   // #45AE9A
+    static let verdeClaro = Color(red: 0.561, green: 0.890, blue: 0.816)   // #8FE3D0
 }
 
 // MARK: - Vistas por família
@@ -121,7 +122,7 @@ struct AlmaComplicationEntryView: View {
     private var corner: some View {
         Text("\(d.streak)")
             .font(.system(.title3, design: .rounded).weight(.bold))
-            .foregroundStyle(CorC.laranja)
+            .foregroundStyle(CorC.lilas)
             .widgetCurvesContent()
             .widgetLabel {
                 Text(d.streak == 1 ? "Alma · 1 dia" : "Alma · \(d.streak) dias")
@@ -150,18 +151,18 @@ struct AlmaComplicationEntryView: View {
                 Spacer()
                 Text("\(d.streak) \(d.streak == 1 ? "dia" : "dias")")
                     .font(.system(.footnote, design: .rounded).weight(.bold))
-                    .foregroundStyle(CorC.laranja)
+                    .foregroundStyle(CorC.lilas)
             }
             HStack(spacing: 4) {
                 Image(systemName: "drop.fill")
-                    .foregroundStyle(CorC.azure)
+                    .foregroundStyle(CorC.verdeMedio)
                     .font(.system(size: 10))
                 Text(agua)
                     .font(.system(.caption2, design: .rounded))
             }
             HStack(spacing: 4) {
                 Image(systemName: d.treinouHoje ? "checkmark.circle.fill" : "dumbbell.fill")
-                    .foregroundStyle(CorC.oliva)
+                    .foregroundStyle(CorC.verdeClaro)
                     .font(.system(size: 10))
                 Text(d.treinouHoje ? "Treino feito" : "Sem treino hoje")
                     .font(.system(.caption2, design: .rounded))

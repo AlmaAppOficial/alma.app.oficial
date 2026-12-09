@@ -316,7 +316,7 @@ struct HealthDisclaimerView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     Image(systemName: "exclamationmark.shield.fill")
                         .font(.system(size: 44))
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
 
                     Text("Aviso importante de saúde")
                         .font(.title2.bold())
@@ -334,7 +334,7 @@ struct HealthDisclaimerView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

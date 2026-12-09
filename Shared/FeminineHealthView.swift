@@ -152,8 +152,7 @@ struct FeminineHealthView: View {
             Spacer()
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     // MARK: - Estado vazio [Build 84]
@@ -184,8 +183,7 @@ struct FeminineHealthView: View {
             }
         }
         .padding(20)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
         .sheet(isPresented: $showCyclePicker) { periodDateSheet }
     }
 
@@ -262,8 +260,7 @@ struct FeminineHealthView: View {
             }
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
         .shadow(color: pink.opacity(0.08), radius: 8, x: 0, y: 4)
         .sheet(isPresented: $showCyclePicker) { periodDateSheet }
     }
@@ -305,8 +302,7 @@ struct FeminineHealthView: View {
                 .foregroundColor(CalmTheme.textSecondary)
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     // MARK: - Meus ciclos (estatísticas) [Build 84]
@@ -351,8 +347,7 @@ struct FeminineHealthView: View {
             }
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     private func statRow(title: String, value: String, badge: (String, Color)) -> some View {
@@ -429,8 +424,7 @@ struct FeminineHealthView: View {
             }
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     // MARK: - Histórico [Build 84]
@@ -477,8 +471,7 @@ struct FeminineHealthView: View {
                     }
                 }
                 .padding(16)
-                .background(CalmTheme.surface)
-                .cornerRadius(CalmTheme.rMedium)
+                .vidroAlma(raio: CalmTheme.rMedium)
             }
         }
     }
@@ -570,8 +563,7 @@ struct FeminineHealthView: View {
             }
             .padding(16)
         }
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
         .sheet(isPresented: $showCycleLengthPicker) {
             CycleLengthPickerSheet(cycleLength: $cycleLength)
         }
@@ -646,8 +638,7 @@ struct FeminineHealthView: View {
             dueDateButton(title: "Definir data prevista do parto", primary: true)
         }
         .padding(20)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     /// DPP informada: semana, trimestre e contagem regressiva.
@@ -672,8 +663,7 @@ struct FeminineHealthView: View {
             }
         }
         .padding(20)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
 
         // Progresso trimestre — [Build 84] boundaries alinhados ao texto
         VStack(alignment: .leading, spacing: 8) {
@@ -686,8 +676,7 @@ struct FeminineHealthView: View {
                 .lineSpacing(4)
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     private func dueDateButton(title: String, primary: Bool) -> some View {
@@ -729,8 +718,7 @@ struct FeminineHealthView: View {
             }
             .tint(pink)
             .padding(16)
-            .background(CalmTheme.surface)
-            .cornerRadius(CalmTheme.rMedium)
+            .vidroAlma(raio: CalmTheme.rMedium)
         }
     }
 

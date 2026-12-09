@@ -189,8 +189,7 @@ struct OnboardingBiometricsView: View {
                     .textInputAutocapitalization(.words)
                     .disableAutocorrection(true)
                     .padding(12)
-                    .background(CalmTheme.surface)
-                    .cornerRadius(10)
+                    .vidroAlma(raio: 10)
                     .font(.subheadline)
                     .foregroundColor(CalmTheme.textPrimary)
             }
@@ -318,13 +317,11 @@ struct OnboardingBiometricsView: View {
                 HStack(spacing: 10) {
                     TextField("Cidade", text: $birthCity)
                         .padding(12)
-                        .background(CalmTheme.surface)
-                        .cornerRadius(10)
+                        .vidroAlma(raio: 10)
                         .font(.subheadline)
                     TextField("País", text: $birthCountry)
                         .padding(12)
-                        .background(CalmTheme.surface)
-                        .cornerRadius(10)
+                        .vidroAlma(raio: 10)
                         .font(.subheadline)
                 }
             }
@@ -368,14 +365,12 @@ struct OnboardingBiometricsView: View {
                     TextField("Peso (kg)", text: $pesoTexto)
                         .keyboardType(.decimalPad)
                         .padding(12)
-                        .background(CalmTheme.surface)
-                        .cornerRadius(10)
+                        .vidroAlma(raio: 10)
                         .font(.subheadline)
                     TextField("Altura (cm)", text: $alturaTexto)
                         .keyboardType(.decimalPad)
                         .padding(12)
-                        .background(CalmTheme.surface)
-                        .cornerRadius(10)
+                        .vidroAlma(raio: 10)
                         .font(.subheadline)
                 }
             }
@@ -426,8 +421,7 @@ struct OnboardingBiometricsView: View {
         }
         .tint(CalmTheme.primary)
         .padding(12)
-        .background(CalmTheme.surface)
-        .cornerRadius(12)
+        .vidroAlma(raio: 12)
     }
 
     private var readyStep: some View {

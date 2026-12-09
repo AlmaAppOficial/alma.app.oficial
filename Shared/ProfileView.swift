@@ -101,7 +101,7 @@ struct ProfileView: View {
                     // então esconder a linha é cortesia, não segurança.
                     if ehAdministrador {
                         Divider().padding(.leading, 52)
-                        settingsRow(icon: "mic.fill", color: .orange,
+                        settingsRow(icon: "mic.fill", color: CalmTheme.primaryLight,
                                     title: "Áudio do dia (admin)", showChevron: true) {
                             mostrarAdminDoAudio = true
                         }
@@ -117,11 +117,11 @@ struct ProfileView: View {
 
                 // ── Informação ───────────────────────
                 settingsSection(title: "Informação") {
-                    settingsRow(icon: "info.circle.fill", color: .blue, title: "Sobre a Alma", showChevron: true) {
+                    settingsRow(icon: "info.circle.fill", color: CalmTheme.primaryLight, title: "Sobre a Alma", showChevron: true) {
                         showAboutSheet = true
                     }
                     Divider().padding(.leading, 52)
-                    settingsRow(icon: "lock.shield.fill", color: .green, title: "Privacidade", showChevron: true) {
+                    settingsRow(icon: "lock.shield.fill", color: CalmTheme.primaryLight, title: "Privacidade", showChevron: true) {
                         showPrivacySheet = true
                     }
                     Divider().padding(.leading, 52)
@@ -210,9 +210,9 @@ struct ProfileView: View {
             HStack(spacing: 12) {
                 Image(systemName: "star.circle.fill")
                     .font(.body)
-                    .foregroundColor(.yellow)
+                    .foregroundColor(CalmTheme.accent)
                     .frame(width: 32, height: 32)
-                    .background(Color.yellow.opacity(0.12))
+                    .background(CalmTheme.accent.opacity(0.12))
                     .cornerRadius(8)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(premiumRowTitle)
@@ -346,8 +346,7 @@ struct ProfileView: View {
             VStack(spacing: 0) {
                 content()
             }
-            .background(CalmTheme.surface)
-            .cornerRadius(CalmTheme.rMedium)
+            .vidroAlma(raio: CalmTheme.rMedium)
             .padding(.horizontal, 20)
         }
     }
@@ -436,7 +435,7 @@ struct ProfileView: View {
     private var feedNotificationsRow: some View {
         notifPrefRow(
             icon: "sparkles",
-            color: .purple,
+            color: CalmTheme.primaryLight,
             title: "Avisar sobre novas publicações",
             subtitle: "Receba uma notificação quando aparecer algo novo no Feed",
             ligado: avisoDeFeed,
@@ -448,7 +447,7 @@ struct ProfileView: View {
     private var dailyAudioNotificationsRow: some View {
         notifPrefRow(
             icon: "sunrise.fill",
-            color: .orange,
+            color: CalmTheme.primaryLight,
             title: "Avisar sobre o Áudio do dia",
             subtitle: "Um aviso às 6h da manhã, no seu horário, quando houver áudio novo",
             ligado: avisoDoAudio,
@@ -581,9 +580,9 @@ struct ProfileView: View {
         HStack(spacing: 12) {
             Image(systemName: "moon.fill")
                 .font(.body)
-                .foregroundColor(.indigo)
+                .foregroundColor(CalmTheme.primaryLight)
                 .frame(width: 32, height: 32)
-                .background(Color.indigo.opacity(0.12))
+                .background(CalmTheme.primaryLight.opacity(0.12))
                 .cornerRadius(8)
             Text("Modo escuro")
                 .font(.body)
@@ -656,8 +655,7 @@ struct ProfileStat: View {
         }
         .frame(maxWidth: .infinity)
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
         .shadow(color: CalmTheme.primary.opacity(0.06), radius: 6, x: 0, y: 3)
     }
 }
@@ -682,7 +680,7 @@ struct AboutView: View {
                     }
                     .padding(.top, 20)
 
-                    aboutCard(icon: "heart.fill", color: .pink, title: "Nossa Missão",
+                    aboutCard(icon: "heart.fill", color: CalmTheme.primaryLight, title: "Nossa Missão",
                         body: "A Alma nasceu para ser sua companheira de bem-estar emocional. Acreditamos que cuidar da mente é tão importante quanto cuidar do corpo — e que todos merecem acesso a uma mentora empática, disponível a qualquer hora.\n\nNossa missão é democratizar o apoio emocional e tornar o mindfulness acessível a todos.")
 
                     aboutCard(icon: "brain.head.profile", color: CalmTheme.primary, title: "Como Funciona",
@@ -694,10 +692,10 @@ struct AboutView: View {
                         // ver" — agora as duas dizem a mesma coisa.
                         body: "A Alma usa inteligência artificial para ouvi-la sem julgamentos. As sessões de chat são processadas de forma segura.\n\nSeus dados de saúde são lidos diretamente do Apple Health e ficam no aparelho: o que pode acompanhar a conversa é um resumo curto do seu dia (por exemplo, \"6h30 de sono, 7.432 passos\") — e só das categorias que você autorizar em \"O que a Alma pode ver\". Nada é enviado com tudo desligado.\n\nAs meditações guiadas e os sons são criados para apoiar momentos de pausa e descanso.")
 
-                    aboutCard(icon: "cpu", color: .orange, title: "Tecnologia",
+                    aboutCard(icon: "cpu", color: CalmTheme.primaryLight, title: "Tecnologia",
                         body: "Construída com SwiftUI para uma experiência nativa no iOS e no Smartwatch. Integrada com HealthKit para dados de saúde em tempo real. A IA conversacional é alimentada por modelos de linguagem de última geração.\n\nTodos os dados sensíveis são criptografados e sua privacidade é nossa prioridade.")
 
-                    aboutCard(icon: "person.2.fill", color: .green, title: "Feito com ♡",
+                    aboutCard(icon: "person.2.fill", color: CalmTheme.primaryLight, title: "Feito com ♡",
                         body: "A Alma é desenvolvida com dedicação, por uma equipe que acredita que a tecnologia pode fazer o bem. Cada funcionalidade é pensada para genuinamente melhorar o seu bem-estar.")
 
                     Text("© 2026 Alma App. Todos os direitos reservados.")
@@ -728,7 +726,7 @@ struct AboutView: View {
             Text(body).font(.subheadline).foregroundColor(CalmTheme.textSecondary)
                 .lineSpacing(5).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16).background(CalmTheme.surface).cornerRadius(CalmTheme.rMedium)
+        .padding(16).vidroAlma(raio: CalmTheme.rMedium)
     }
 }
 
@@ -752,16 +750,16 @@ struct PrivacyView: View {
                     }
                     .padding(.top, 20)
 
-                    privacyCard(icon: "lock.fill", color: .green, title: "Dados de Saúde",
+                    privacyCard(icon: "lock.fill", color: CalmTheme.primaryLight, title: "Dados de Saúde",
                         body: "Seus dados do Apple Health (frequência cardíaca, sono, passos, variabilidade) são lidos diretamente no seu dispositivo e NUNCA saem do seu dispositivo. São usados exclusivamente para personalizar sua experiência dentro do app.")
 
                     privacyCard(icon: "bubble.left.and.bubble.right.fill", color: CalmTheme.primary, title: "Conversas com a Alma",
                         body: "As mensagens são processadas por sistemas de IA (OpenAI) sob acordo de confidencialidade. Não compartilhamos conteúdo com outros terceiros nem para publicidade. Você pode excluir o histórico a qualquer momento.")
 
-                    privacyCard(icon: "eye.slash.fill", color: .orange, title: "Sem Publicidade",
+                    privacyCard(icon: "eye.slash.fill", color: CalmTheme.primaryLight, title: "Sem Publicidade",
                         body: "A Alma não contém publicidade. Não vendemos seus dados a anunciantes. Nosso modelo de negócio baseia-se apenas nas assinaturas — o que significa que nossos interesses estão sempre alinhados com os seus.")
 
-                    privacyCard(icon: "icloud.and.arrow.down", color: .blue, title: "Armazenamento e Segurança",
+                    privacyCard(icon: "icloud.and.arrow.down", color: CalmTheme.primaryLight, title: "Armazenamento e Segurança",
                         // [2026-08-04 — A15] "Dados biométricos" era ambíguo:
                         // dava para ler como as medidas do corpo. Aqui sempre
                         // se falou de Face ID / Touch ID — agora está escrito.
@@ -805,7 +803,7 @@ struct PrivacyView: View {
             Text(body).font(.caption).foregroundColor(CalmTheme.textSecondary)
                 .lineSpacing(4).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(14).background(CalmTheme.surface).cornerRadius(CalmTheme.rMedium)
+        .padding(14).vidroAlma(raio: CalmTheme.rMedium)
     }
 }
 

@@ -77,7 +77,7 @@ struct SaudeView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .almaBackButton()
             .toolbar {
@@ -149,7 +149,7 @@ struct SaudeView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(imcClass(imc))
                         .font(.title3.bold())
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                     Text("Índice de Massa Corporal calculado a partir do seu peso e altura.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.inkSoft)
@@ -164,7 +164,7 @@ struct SaudeView: View {
                 HStack(spacing: 16) {
                     Image(systemName: "ruler.fill")
                         .font(.title2)
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Complete suas medidas")
                             .font(.headline)
@@ -209,7 +209,7 @@ struct SaudeView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 Spacer()
                 if fromHealth {
-                    Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.coral)
+                    Image(systemName: "heart.fill").font(.caption2).foregroundStyle(Theme.alerta)
                 }
             }
             VStack(alignment: .leading, spacing: 2) {

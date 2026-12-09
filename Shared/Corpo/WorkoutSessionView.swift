@@ -184,7 +184,7 @@ struct WorkoutSessionView: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            Theme.backgroundGradient.ignoresSafeArea()
             switch emCurso?.fase {
             case .descansando: restView
             case .concluida:   completionView
@@ -197,7 +197,7 @@ struct WorkoutSessionView: View {
                 // Sair no meio: a sessão acaba. Não há "retomar" um treino
                 // abandonado de propósito — quem saiu, saiu.
                 Button("Sair") { encerrarESair() }
-                    .foregroundStyle(Theme.coral)
+                    .foregroundStyle(Theme.alerta)
             }
             // Teclado numérico não tem "return": este OK é a saída.
             ToolbarItemGroup(placement: .keyboard) {

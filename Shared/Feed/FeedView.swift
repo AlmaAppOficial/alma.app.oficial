@@ -188,8 +188,7 @@ struct FeedView: View {
             Spacer()
         }
         .padding(12)
-        .background(CalmTheme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: CalmTheme.rSmall))
+        .vidroAlma(raio: CalmTheme.rSmall)
     }
 
     // MARK: - Open URL

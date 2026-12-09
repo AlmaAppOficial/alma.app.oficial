@@ -314,7 +314,7 @@ struct CorpoPaywallView: View {
                 HStack(spacing: 14) {
                     Image(systemName: icon)
                         .font(.headline)
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                         .frame(width: 28)
                     Text(text)
                         .font(.subheadline.weight(.medium))
@@ -322,7 +322,7 @@ struct CorpoPaywallView: View {
                     Spacer()
                     Image(systemName: "checkmark")
                         .font(.caption.bold())
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                 }
             }
         }

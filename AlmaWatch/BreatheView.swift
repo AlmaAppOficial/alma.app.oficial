@@ -98,7 +98,7 @@ struct BreatheView: View {
         VStack(spacing: 8) {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 30))
-                .foregroundStyle(WatchTheme.corpoOlivaClaro)
+                .foregroundStyle(WatchTheme.corpoVerdeClaro)
             Text("Prática registrada")
                 .font(.system(.body, design: .rounded).weight(.semibold))
                 .foregroundStyle(WatchTheme.textPrimary)

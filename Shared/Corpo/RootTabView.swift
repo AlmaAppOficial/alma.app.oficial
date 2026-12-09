@@ -47,6 +47,7 @@ struct RootTabView: View {
                 .tabItem { Label("Insights", systemImage: "sparkles") }
                 .tag(4)
         }
+        .tint(Theme.primary)   // [2026-12-09] acento verde nas abas e nos controles do Corpo
         // `onAppear` é o caso que importa aqui: quando a notificação de almoço
         // apresenta o módulo, esta view NASCE já com a aba pendente esperando.
         // `onChange` cobre o módulo já aberto (a pessoa está no Corpo, chega a

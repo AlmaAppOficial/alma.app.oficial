@@ -377,10 +377,7 @@ struct HomeView: View {
                     .multilineTextAlignment(.leading)
             }
             .padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(CalmTheme.surface)
-            )
+            .vidroAlma(raio: 18)
         }
         .buttonStyle(.plain)
     }
@@ -425,8 +422,7 @@ struct HomeView: View {
                 .padding(.leading, 7)
                 .padding(.trailing, 14)
                 .frame(height: 44)
-                .background(CalmTheme.surface)
-                .clipShape(Capsule())
+                .vidroAlma(raio: 999)
                 .overlay(Capsule().stroke(CalmTheme.textSecondary.opacity(0.25), lineWidth: 1))
                 .quadroDoTour(.corpo)   // [2026-11-27] alvo da caixa 6 do tour
             }
@@ -480,8 +476,7 @@ struct HomeView: View {
             }
             .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
             .padding(12)
-            .background(CalmTheme.surface)
-            .cornerRadius(CalmTheme.rMedium)
+            .vidroAlma(raio: CalmTheme.rMedium)
             .shadow(color: CalmTheme.primary.opacity(0.08), radius: 6, x: 0, y: 3)
         }
         .buttonStyle(.plain)
@@ -658,8 +653,7 @@ struct HomeView: View {
                 }
             }
             .padding(16)
-            .background(CalmTheme.surface)
-            .cornerRadius(CalmTheme.rMedium)
+            .vidroAlma(raio: CalmTheme.rMedium)
             .shadow(color: Color(red: 0.90, green: 0.45, blue: 0.65).opacity(0.12), radius: 8, x: 0, y: 4)
         }
     }
@@ -715,8 +709,7 @@ struct HomeView: View {
                 }
             }
             .padding(16)
-            .background(CalmTheme.surface)
-            .cornerRadius(CalmTheme.rMedium)
+            .vidroAlma(raio: CalmTheme.rMedium)
             .shadow(color: Color(red: 0.20, green: 0.70, blue: 0.50).opacity(0.12), radius: 8, x: 0, y: 4)
         }
     }
@@ -1092,7 +1085,7 @@ struct AudioDoDiaBox: View {
             HStack(spacing: 8) {
                 Image(systemName: "sunrise.fill")
                     .font(.subheadline)
-                    .foregroundColor(.orange)
+                    .foregroundColor(CalmTheme.accent)
                 Text("Áudio do dia")
                     .font(.headline)
                     .foregroundColor(CalmTheme.textPrimary)
@@ -1136,8 +1129,7 @@ struct AudioDoDiaBox: View {
             }
         }
         .padding(16)
-        .background(CalmTheme.surface)
-        .cornerRadius(CalmTheme.rMedium)
+        .vidroAlma(raio: CalmTheme.rMedium)
     }
 
     private func tocarOuPausar() {

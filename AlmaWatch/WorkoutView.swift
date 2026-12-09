@@ -35,7 +35,7 @@ struct WorkoutView: View {
                         HStack(spacing: 8) {
                             Image(systemName: tipo.icone)
                                 .font(.system(size: 15))
-                                .foregroundStyle(WatchTheme.corpoOlivaClaro)
+                                .foregroundStyle(WatchTheme.corpoVerdeClaro)
                                 .frame(width: 22)
                             Text(tipo.nome)
                                 .font(.system(.body, design: .rounded).weight(.medium))
@@ -55,7 +55,7 @@ struct WorkoutView: View {
                 if let erro = treino.erro {
                     Text(erro)
                         .font(.system(size: 11, design: .rounded))
-                        .foregroundStyle(WatchTheme.coral)
+                        .foregroundStyle(WatchTheme.corpoVerdeSuave)
                 }
             }
             .padding(.horizontal, 4)
@@ -72,7 +72,7 @@ struct WorkoutView: View {
                 Text(treino.tipoAtual?.nome ?? "Treino")
                     .font(.system(size: 12, design: .rounded))
             }
-            .foregroundStyle(WatchTheme.corpoOlivaClaro)
+            .foregroundStyle(WatchTheme.corpoVerdeClaro)
 
             Text(treino.tempoFormatado)
                 .font(.system(size: 34, weight: .bold, design: .rounded))
@@ -83,7 +83,7 @@ struct WorkoutView: View {
                 metrica(icone: "heart.fill", cor: .red,
                         valor: treino.freqCardiaca > 0 ? "\(treino.freqCardiaca)" : "—",
                         rotulo: "bpm")
-                metrica(icone: "flame.fill", cor: WatchTheme.coral,
+                metrica(icone: "flame.fill", cor: WatchTheme.corpoVerdeSuave,
                         valor: "\(treino.kcalAtivas)", rotulo: "kcal")
             }
 
@@ -112,7 +112,7 @@ struct WorkoutView: View {
                     Image(systemName: "stop.fill")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 9)
-                        .background(WatchTheme.corpoOliva.opacity(0.6), in: Capsule())
+                        .background(WatchTheme.corpoVerde.opacity(0.6), in: Capsule())
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
@@ -127,20 +127,20 @@ struct WorkoutView: View {
         VStack(spacing: 8) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 28))
-                .foregroundStyle(WatchTheme.corpoOlivaClaro)
+                .foregroundStyle(WatchTheme.corpoVerdeClaro)
             Text("Treino registrado")
                 .font(.system(.body, design: .rounded).weight(.semibold))
                 .foregroundStyle(WatchTheme.textPrimary)
             HStack(spacing: 12) {
-                metrica(icone: "clock.fill", cor: WatchTheme.azure,
+                metrica(icone: "clock.fill", cor: WatchTheme.corpoVerdeMedio,
                         valor: treino.tempoFormatado, rotulo: "tempo")
-                metrica(icone: "flame.fill", cor: WatchTheme.coral,
+                metrica(icone: "flame.fill", cor: WatchTheme.corpoVerdeSuave,
                         valor: "\(treino.kcalAtivas)", rotulo: "kcal")
             }
             if let erro = treino.erro {
                 Text(erro)
                     .font(.system(size: 10, design: .rounded))
-                    .foregroundStyle(WatchTheme.coral)
+                    .foregroundStyle(WatchTheme.corpoVerdeSuave)
                     .multilineTextAlignment(.center)
             }
             Button("Concluir") { treino.limpar() }

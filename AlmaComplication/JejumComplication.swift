@@ -21,7 +21,7 @@
 //  Dados: App Group do relógio, via `JejumNoPulso` — o MESMO arquivo que o app
 //  do relógio compila. As cores são repetidas aqui de propósito, como as da
 //  `AlmaComplication`: dois hex custam menos que arrastar o tema inteiro para
-//  dentro do .appex. Violeta 8B7BD8 (correndo) e oliva claro A9BC6B (meta) —
+//  dentro do .appex. Verde médio 45AE9A (correndo) e verde claro 8FE3D0 (meta) —
 //  os mesmos da tela bloqueada e do WatchTheme. Mudou lá, muda aqui.
 //
 
@@ -75,8 +75,8 @@ struct JejumProvider: TimelineProvider {
 // MARK: - Cores locais (ver o cabeçalho)
 
 private enum CorJ {
-    static let violeta = Color(red: 0x8B / 255, green: 0x7B / 255, blue: 0xD8 / 255) // 8B7BD8
-    static let oliva   = Color(red: 0xA9 / 255, green: 0xBC / 255, blue: 0x6B / 255) // A9BC6B
+    static let correndo = Color(red: 0x45 / 255, green: 0xAE / 255, blue: 0x9A / 255) // 45AE9A
+    static let meta     = Color(red: 0x8F / 255, green: 0xE3 / 255, blue: 0xD0 / 255) // 8FE3D0
     static let pausado = Color.white.opacity(0.6)
 }
 
@@ -99,7 +99,7 @@ struct JejumComplicationEntryView: View {
 
     private func cor(atingiu: Bool, pausado: Bool) -> Color {
         if pausado { return CorJ.pausado }
-        return atingiu ? CorJ.oliva : CorJ.violeta
+        return atingiu ? CorJ.meta : CorJ.correndo
     }
 
     // MARK: Circular
@@ -193,18 +193,18 @@ struct JejumComplicationEntryView: View {
                     // = JejumView:106, letra por letra.
                     Text("Meta atingida")
                         .font(.system(.caption2, design: .rounded))
-                        .foregroundStyle(CorJ.oliva)
+                        .foregroundStyle(CorJ.meta)
                 } else {
                     ProgressView(timerInterval: jejum.base...max(jejum.meta, jejum.base.addingTimeInterval(1)),
                                  countsDown: false)
                         .labelsHidden()
                         .progressViewStyle(.linear)
-                        .tint(CorJ.violeta)
+                        .tint(CorJ.correndo)
                 }
             } else {
                 HStack(spacing: 4) {
                     Image(systemName: "timer")
-                        .foregroundStyle(CorJ.violeta)
+                        .foregroundStyle(CorJ.correndo)
                         .font(.system(size: 11))
                     Text("Jejum")
                         .font(.system(.footnote, design: .rounded).weight(.semibold))

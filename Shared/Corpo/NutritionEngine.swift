@@ -82,7 +82,7 @@ struct GoalEditorView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationTitle("Meta calórica")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -103,7 +103,7 @@ struct GoalEditorView: View {
             // meta — e é isso que o texto passa a dizer.
             Text(model.suggestedKcalGoal.map { "\($0) kcal" } ?? "informe suas medidas")
                 .font(.system(size: 40, weight: .bold))
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(Theme.primaryInk)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
             // [2026-08-14] A legenda passou a ter dois estados, e a diferença
@@ -217,8 +217,7 @@ struct GoalEditorView: View {
                 TextField("Ex.: 2000", text: $customText)
                     .keyboardType(.numberPad)
                     .padding(12)
-                    .background(Theme.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSmall, style: .continuous))
+                    .vidroCorpo(raio: Theme.radiusSmall)
                 Text("kcal").foregroundStyle(Theme.inkSoft)
                 Button("Usar") { applyCustom() }
                     .font(.subheadline.weight(.semibold))
@@ -227,7 +226,7 @@ struct GoalEditorView: View {
             }
 
             if let err = validationError {
-                Text(err).font(.caption).foregroundStyle(Theme.coral)
+                Text(err).font(.caption).foregroundStyle(Theme.alerta)
             }
 
             if model.customKcalGoal != nil {

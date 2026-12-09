@@ -59,7 +59,7 @@ struct EditAssessmentView: View {
                         // e o app diz isso em vez de diagnosticar obesidade.
                         if model.hasBodyProfile {
                             Text(String(format: "%.1f · %@", model.imc, model.imcClassificacao))
-                                .foregroundStyle(Theme.primary)
+                                .foregroundStyle(Theme.primaryInk)
                                 .fontWeight(.semibold)
                         } else {
                             Text("informe peso e altura")

@@ -43,8 +43,7 @@ struct FeedCardView: View {
             footerArea
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(CalmTheme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .vidroAlma(raio: 16)
         .overlay(
             RoundedRectangle(cornerRadius: 16)
                 .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)

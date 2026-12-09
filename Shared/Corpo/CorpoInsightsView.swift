@@ -48,7 +48,7 @@ struct CorpoInsightsView: View {
                 }
                 .padding(20)
             }
-            .background(Theme.background.ignoresSafeArea())
+            .background(Theme.backgroundGradient.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .almaBackButton()
         }
@@ -60,7 +60,7 @@ struct CorpoInsightsView: View {
         HStack(spacing: 14) {
             Image(systemName: m.systemImage)
                 .font(.title3)
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(Theme.primaryInk)
                 .frame(width: 44, height: 44)
                 .background(Theme.primary.opacity(0.12))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
@@ -69,7 +69,7 @@ struct CorpoInsightsView: View {
                 Text(m.titulo).font(.caption).foregroundStyle(Theme.inkSoft)
                 Text(m.valor).font(.title3.bold())
                 if let v = m.variacao {
-                    Text(v).font(.caption).foregroundStyle(Theme.primary)
+                    Text(v).font(.caption).foregroundStyle(Theme.primaryInk)
                 }
                 // A base do número fica à vista — o usuário sabe de onde saiu.
                 Text("com base em \(m.diasDeDados) \(m.diasDeDados == 1 ? "registro" : "registros")")
@@ -101,9 +101,9 @@ struct CorpoInsightsView: View {
             Text("Seu peso").font(.headline)
             Chart(seriePeso) { p in
                 LineMark(x: .value("Data", p.label), y: .value("kg", p.value))
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryInk)
                 PointMark(x: .value("Data", p.label), y: .value("kg", p.value))
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryInk)
             }
             .frame(height: 170)
             Text("Cada ponto é uma pesagem que você registrou.")
@@ -118,7 +118,7 @@ struct CorpoInsightsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Image(systemName: "chart.line.uptrend.xyaxis")
                 .font(.system(size: 40))
-                .foregroundStyle(Theme.primary)
+                .foregroundStyle(Theme.primaryInk)
 
             Text("Ainda não tenho o que te mostrar").font(.title3.bold())
 
@@ -147,7 +147,7 @@ struct CorpoInsightsView: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "circle.fill")
                         .font(.system(size: 5))
-                        .foregroundStyle(Theme.primary)
+                        .foregroundStyle(Theme.primaryInk)
                         .padding(.top, 6)
                     Text(f).font(.footnote).foregroundStyle(Theme.inkSoft)
                 }

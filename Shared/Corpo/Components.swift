@@ -43,7 +43,7 @@ struct SectionTitle: View {
             if action != nil {
                 Button("Ver tudo", action: { action?() })
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.primary)
+                    .foregroundStyle(Theme.primaryInk)
             }
         }
     }
