@@ -232,6 +232,17 @@ class AudioManager: NSObject, ObservableObject {
                 self?.startTime = CACurrentMediaTime()
                 self?.pausedElapsed = 0
             }
+        } else {
+            // [2026-12-10] Sem loop, o fim e o fim REAL do arquivo. Antes o
+            // fim era decidido pelo relogio (ver `updateElapsedTime`), que
+            // cortava o final quando o stream demorava a carregar.
+            playerLoopObserver = NotificationCenter.default.addObserver(
+                forName: AVPlayerItem.didPlayToEndTimeNotification,
+                object: playerItem,
+                queue: .main
+            ) { [weak self] _ in
+                self?.stop()
+            }
         }
 
         // Observe playback errors
@@ -306,6 +317,16 @@ class AudioManager: NSObject, ObservableObject {
     /// Now Playing Center, lock screen, Control Center, and Apple Watch.
     func registerMeditationNowPlaying(title: String, durationMinutes: Int) {
         let dur = Double(durationMinutes * 60)
+        // [2026-12-10] Um stream anterior (ex.: Audio do dia) nao pode seguir
+        // tocando por baixo da meditacao, e o relogio da barra agora le o
+        // `player` quando ele existe. Encerra o stream antes de registrar.
+        player?.pause()
+        player = nil
+        if let obs = playerLoopObserver {
+            NotificationCenter.default.removeObserver(obs)
+            playerLoopObserver = nil
+        }
+        isLooping = false
         nowPlayingAlbum = "Meditação Guiada • Alma"
         currentTrackTitle = title
         currentDuration = dur
@@ -558,7 +579,19 @@ class AudioManager: NSObject, ObservableObject {
     }
 
     @objc private func updateElapsedTime() {
-        let currentElapsed = CACurrentMediaTime() - startTime
+        // [2026-12-10 - AUDIO DO DIA MUDO NO COMECO E CORTADO NO FIM]
+        // Para stream (AVPlayer), o tempo vem do PROPRIO player, nao do
+        // relogio. Com o relogio, enquanto o arquivo carregava (15 a 20 s no
+        // Audio do dia), a barra andava sem som; a voz comecava com a barra
+        // no meio, e o `stop()` abaixo cortava os ultimos 15 a 20 s.
+        // O motor sintetizado (sem `player`) continua no relogio.
+        let currentElapsed: Double
+        if let p = player {
+            let t = p.currentTime().seconds
+            currentElapsed = (t.isFinite && t > 0) ? t : 0
+        } else {
+            currentElapsed = CACurrentMediaTime() - startTime
+        }
         DispatchQueue.main.async {
             self.elapsed = currentElapsed
             // Keep Now Playing elapsed in sync
