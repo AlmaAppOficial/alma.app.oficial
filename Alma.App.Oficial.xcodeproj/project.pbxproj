@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		6A4D00000000000000000020 /* GarminPlano.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4D00000000000000000010 /* GarminPlano.swift */; };
+		6A4D00000000000000000021 /* AlmaGarminService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4D00000000000000000011 /* AlmaGarminService.swift */; };
+		6A4D00000000000000000022 /* GarminPlanoAdaptador.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4D00000000000000000012 /* GarminPlanoAdaptador.swift */; };
+		6A4D00000000000000000023 /* GarminIntegracao.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4D00000000000000000013 /* GarminIntegracao.swift */; };
+		6A4D00000000000000000024 /* GarminRelogioCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4D00000000000000000014 /* GarminRelogioCard.swift */; };
+		6A4D00000000000000000003 /* ConnectIQ in Frameworks */ = {isa = PBXBuildFile; productRef = 6A4D00000000000000000002 /* ConnectIQ */; };
 		0C2652A53797000000000000 /* RegrasDeSaude.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A7351D755A25B8B87DA1C1 /* RegrasDeSaude.swift */; };
 		31FFBA1088F1000000000000 /* AudioDoDiaRegras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11604D483FE7962E299009CC /* AudioDoDiaRegras.swift */; };
 		31FFBA1088F1000000000001 /* AudioDoDiaRegras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11604D483FE7962E299009CC /* AudioDoDiaRegras.swift */; };
@@ -368,6 +374,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		6A4D00000000000000000010 /* GarminPlano.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarminPlano.swift; sourceTree = "<group>"; };
+		6A4D00000000000000000011 /* AlmaGarminService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlmaGarminService.swift; sourceTree = "<group>"; };
+		6A4D00000000000000000012 /* GarminPlanoAdaptador.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarminPlanoAdaptador.swift; sourceTree = "<group>"; };
+		6A4D00000000000000000013 /* GarminIntegracao.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarminIntegracao.swift; sourceTree = "<group>"; };
+		6A4D00000000000000000014 /* GarminRelogioCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GarminRelogioCard.swift; sourceTree = "<group>"; };
 		01A7135E42C049DD21DB8EC4 /* Corpo/Refeicao.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Corpo/Refeicao.swift; sourceTree = "<group>"; };
 		B489B0660BAAD5306C2C69E6 /* Corpo/RegistroDeSeries.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/RegistroDeSeries.swift"; sourceTree = "<group>"; };
 		A1D0000000000000000P0003 /* Corpo/EditorDePadraoView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Corpo/EditorDePadraoView.swift"; sourceTree = "<group>"; };
@@ -632,6 +643,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6A4D00000000000000000003 /* ConnectIQ in Frameworks */,
 				9ECED1072F589311009412A7 /* FirebaseAnalytics in Frameworks */,
 				9ECED1092F589311009412A7 /* FirebaseAuth in Frameworks */,
 				ALMA00FF0001FEED0001FFFF /* FirebaseFirestore in Frameworks */,
@@ -688,6 +700,18 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		6A4D00000000000000000004 /* Garmin */ = {
+			isa = PBXGroup;
+			children = (
+				6A4D00000000000000000010 /* GarminPlano.swift */,
+				6A4D00000000000000000011 /* AlmaGarminService.swift */,
+				6A4D00000000000000000012 /* GarminPlanoAdaptador.swift */,
+				6A4D00000000000000000013 /* GarminIntegracao.swift */,
+				6A4D00000000000000000014 /* GarminRelogioCard.swift */,
+			);
+			path = Garmin;
+			sourceTree = "<group>";
+		};
 		7E80B9A204E436E459FE32F0 /* ClassicalMusic */ = {
 			isa = PBXGroup;
 			children = (
@@ -752,6 +776,7 @@
 		9ECED0A12F588F1D009412A7 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				6A4D00000000000000000004 /* Garmin */,
 				E2E5A2502F966F61003759A5 /* AccountDeletionService.swift */,
 				E2E5A2512F966F61003759A5 /* DeleteAccountView.swift */,
 				F1001000F1001000F1001000 /* InsightShareCardView.swift */,
@@ -1047,6 +1072,7 @@
 			);
 			name = "Alma.App.Oficial (iOS)";
 			packageProductDependencies = (
+				6A4D00000000000000000002 /* ConnectIQ */,
 				9ECED1062F589311009412A7 /* FirebaseAnalytics */,
 				9ECED1082F589311009412A7 /* FirebaseAuth */,
 				ALMA00FF0002FEED0002FFFF /* FirebaseFirestore */,
@@ -1216,6 +1242,7 @@
 			);
 			mainGroup = 9ECED09C2F588F1C009412A7;
 			packageReferences = (
+				6A4D00000000000000000001 /* XCRemoteSwiftPackageReference "connectiq-companion-app-sdk-ios" */,
 				9ECED1052F589311009412A7 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				FF0099FF0099FF0099FF0001 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				FF0099FF0099FF0099FF0002 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */,
@@ -1352,6 +1379,11 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6A4D00000000000000000020 /* GarminPlano.swift in Sources */,
+				6A4D00000000000000000021 /* AlmaGarminService.swift in Sources */,
+				6A4D00000000000000000022 /* GarminPlanoAdaptador.swift in Sources */,
+				6A4D00000000000000000023 /* GarminIntegracao.swift in Sources */,
+				6A4D00000000000000000024 /* GarminRelogioCard.swift in Sources */,
 				9ECED0E52F589020009412A7 /* ChatView.swift in Sources */,
 				9ECED1012F589030009412A7 /* ProfileView.swift in Sources */,
 				9ECED0F52F589030009412A7 /* LoginView.swift in Sources */,
@@ -1765,6 +1797,10 @@
 		9ECED0D32F588F21009412A7 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iOS.entitlements;
@@ -1799,6 +1835,10 @@
 		9ECED0D42F588F21009412A7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-ObjC",
+				);
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iOS.entitlements;
@@ -2262,6 +2302,14 @@
 				minimumVersion = 18.0.0;
 			};
 		};
+		6A4D00000000000000000001 /* XCRemoteSwiftPackageReference "connectiq-companion-app-sdk-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/garmin/connectiq-companion-app-sdk-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.8.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -2294,6 +2342,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FF0099FF0099FF0099FF0002 /* XCRemoteSwiftPackageReference "facebook-ios-sdk" */;
 			productName = FacebookLogin;
+		};
+		6A4D00000000000000000002 /* ConnectIQ */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6A4D00000000000000000001 /* XCRemoteSwiftPackageReference "connectiq-companion-app-sdk-ios" */;
+			productName = ConnectIQ;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

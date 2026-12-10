@@ -13,6 +13,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         FirebaseApp.configure()
 
+        #if canImport(ConnectIQ)
+        // [2026-12-09] Garmin: treino da semana no relógio (AlmaGarmin/README.md).
+        GarminIntegracao.iniciar()
+        #endif
+
         #if DEBUG
         // [Áudio do dia 2026-08-31 — QA] `-almaEmulador 1` liga o app nos
         // emuladores do Firebase (Auth 9099, Firestore 8080) e entra ANÔNIMO —
@@ -260,6 +265,15 @@ struct AlmaApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                #if canImport(ConnectIQ)
+                // [2026-12-09] Volta do Garmin Connect (alma-garmin://). Outra URL
+                // segue para o AppDelegate, como antes (Google Sign-In).
+                .onOpenURL { url in
+                    if !GarminIntegracao.tratarURL(url) {
+                        _ = delegate.application(UIApplication.shared, open: url)
+                    }
+                }
+                #endif
                 // [2026-08-04 — D-1] Se a exclusão de conta foi interrompida
                 // entre a escrita irreversível no servidor e o fim da limpeza
                 // local, a marca continua no disco e a limpeza é concluída

@@ -1,5 +1,5 @@
 {
-  "originHash" : "ea902cc0f183aba7ccf4beb54b1020c7c8f73d236b0acb0c461d299c3783f373",
+  "originHash" : "a84c86743483eb2e3e5d97b35fb475c0d37a0a5ef4489a735c286388e3f9b3e9",
   "pins" : [
     {
       "identity" : "abseil-cpp-binary",
@@ -26,6 +26,15 @@
       "state" : {
         "revision" : "2781038865a80e2c425a1da12cc1327bcd56501f",
         "version" : "1.7.6"
+      }
+    },
+    {
+      "identity" : "connectiq-companion-app-sdk-ios",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/garmin/connectiq-companion-app-sdk-ios",
+      "state" : {
+        "revision" : "f0d29ff691d700a132d86205ed9bb091e336c2f7",
+        "version" : "1.8.0"
       }
     },
     {

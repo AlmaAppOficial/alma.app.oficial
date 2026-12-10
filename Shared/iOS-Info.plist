@@ -60,6 +60,18 @@
 				<string>fb872133652529378</string>
 			</array>
 		</dict>
+		<!-- [2026-12-09] Garmin: o Garmin Connect volta para o Alma por este esquema
+		     depois da escolha do relógio (AlmaGarmin/README.md). -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.almaapp.app.garmin</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>alma-garmin</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
@@ -84,7 +96,10 @@
 		<string>fb-messenger-share-api</string>
 		<string>fbauth2</string>
 		<string>fbshareextension</string>
+		<string>gcm-ciq</string>
 	</array>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>O Alma usa o Bluetooth para enviar seus treinos ao relógio Garmin.</string>
 	<key>NSHealthClinicalHealthRecordsShareUsageDescription</key>
 	<string>O Alma usa seus dados de saúde para personalizar suas sessões de mindfulness e acompanhar seu bem-estar.</string>
 	<key>NSHealthShareUsageDescription</key>

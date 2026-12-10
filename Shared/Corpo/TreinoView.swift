@@ -152,6 +152,10 @@ struct TreinoView: View {
 
                     buildOwnCard
 
+                    #if canImport(ConnectIQ)
+                    GarminRelogioCard()
+                    #endif
+
                     if !model.customWorkouts.isEmpty {
                         SectionTitle(text: "Meus treinos")
                         VStack(spacing: 12) {
