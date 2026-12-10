@@ -99,6 +99,22 @@ checa("D9", "duração fracionária preservada (12.5)",
 checa("D10", "http simples é aceito (emulador serve por http)",
       AudioDoDiaRegras.decodificar(["downloadUrl": "http://127.0.0.1:9199/v0/b/x/o/a.m4a"]) != nil)
 
+// ── F. subtitulo — vem do servidor, nunca fixo no app ───────────────────────
+print("── F. subtítulo ──")
+let base: [String: Any] = ["downloadUrl": "https://h/a.m4a"]
+checa("F1", "sem subtitulo (doc antigo) → nil (só Áudio do dia)",
+      AudioDoDiaRegras.decodificar(base)?.subtitulo == nil)
+checa("F2", "subtitulo vazio → nil",
+      AudioDoDiaRegras.decodificar(base.merging(["subtitulo": ""]) { $1 })?.subtitulo == nil)
+checa("F3", "subtitulo só com espaços → nil",
+      AudioDoDiaRegras.decodificar(base.merging(["subtitulo": "   "]) { $1 })?.subtitulo == nil)
+checa("F4", "subtitulo do servidor preservado (texto de teste, não o da série)",
+      AudioDoDiaRegras.decodificar(base.merging(["subtitulo": "Recado de quinta"]) { $1 })?.subtitulo == "Recado de quinta")
+checa("F5", "espaços nas pontas saem",
+      AudioDoDiaRegras.decodificar(base.merging(["subtitulo": "  Recado de quinta "]) { $1 })?.subtitulo == "Recado de quinta")
+checa("F6", "tipo errado (número) → nil",
+      AudioDoDiaRegras.decodificar(base.merging(["subtitulo": 42]) { $1 })?.subtitulo == nil)
+
 // ── E. mmss — o rótulo de duração ───────────────────────────────────────────
 print("── E. mm:ss ──")
 checa("E1", "312 s → 5:12", AudioDoDiaRegras.mmss(312) == "5:12")

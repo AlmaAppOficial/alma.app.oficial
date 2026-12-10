@@ -1086,9 +1086,19 @@ struct AudioDoDiaBox: View {
                 Image(systemName: "sunrise.fill")
                     .font(.subheadline)
                     .foregroundColor(CalmTheme.accent)
-                Text("Áudio do dia")
-                    .font(.headline)
-                    .foregroundColor(CalmTheme.textPrimary)
+                // [2026-12-10] O subtítulo vem do servidor, por áudio. Vazio =
+                // só "Áudio do dia", como antes.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Áudio do dia")
+                        .font(.headline)
+                        .foregroundColor(CalmTheme.textPrimary)
+                    if let subtitulo = audio.subtitulo {
+                        Text(subtitulo)
+                            .font(.caption)
+                            .foregroundColor(CalmTheme.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
                 Spacer()
                 if audio.duracaoSeg > 0 {
                     Text(AudioDoDiaRegras.mmss(audio.duracaoSeg))

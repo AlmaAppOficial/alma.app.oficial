@@ -22,6 +22,10 @@ struct AudioDoDia: Equatable {
     /// Contrato da fase 2 (fila de ~20): STRING "YYYY-MM-DD", não Timestamp.
     /// `nil` em doc anterior ao campo — tratado como elegível.
     let publicarEmDia: String?
+    /// [2026-12-10] Linha embaixo de Áudio do dia, escrita no servidor
+    /// por áudio (`subtitulo`). `nil` quando vazio ou ausente: a caixa mostra
+    /// só Áudio do dia. O app não tem texto fixo para isto.
+    let subtitulo: String?
 }
 
 enum AudioDoDiaRegras {
@@ -69,8 +73,17 @@ enum AudioDoDiaRegras {
             downloadUrl: url,
             titulo: titulo,
             duracaoSeg: max(0, duracao),
-            publicarEmDia: dados["publicarEmDia"] as? String
+            publicarEmDia: dados["publicarEmDia"] as? String,
+            subtitulo: subtituloLimpo(dados["subtitulo"])
         )
+    }
+
+    /// O `subtitulo` do doc, sem espaços nas pontas. Vazio, só espaços, ausente
+    /// ou de outro tipo = `nil` (a caixa mostra só "Áudio do dia").
+    static func subtituloLimpo(_ valor: Any?) -> String? {
+        guard let texto = valor as? String else { return nil }
+        let limpo = texto.trimmingCharacters(in: .whitespacesAndNewlines)
+        return limpo.isEmpty ? nil : limpo
     }
 
     /// "5:12" a partir de segundos — rótulo de duração da caixa.

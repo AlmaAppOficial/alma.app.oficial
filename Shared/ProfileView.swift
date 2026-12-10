@@ -966,14 +966,17 @@ enum AudioDoDiaAdminAPI {
 
     /// Envia a gravação. `agora == true` troca o que está no ar; senão agenda
     /// para `dia`. `substituir` só vale para a fila.
-    static func enviar(arquivo: URL, titulo: String, dia: String, duracaoSeg: Double,
-                       agora: Bool, substituir: Bool) async throws {
+    static func enviar(arquivo: URL, titulo: String, subtitulo: String, dia: String,
+                       duracaoSeg: Double, agora: Bool, substituir: Bool) async throws {
         var req = try await pedido(agora ? "publicar" : "enfileirar", metodo: "POST")
         let bytes = try Data(contentsOf: arquivo)
         req.setValue("audio/mp4", forHTTPHeaderField: "Content-Type")
         req.setValue("audio/mp4", forHTTPHeaderField: "x-alma-content-type")
         req.setValue(titulo.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "",
                      forHTTPHeaderField: "x-alma-titulo")
+        // [2026-12-10] Linha embaixo de "Áudio do dia". Vazio = só "Áudio do dia".
+        req.setValue(subtitulo.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "",
+                     forHTTPHeaderField: "x-alma-subtitulo")
         req.setValue(dia, forHTTPHeaderField: "x-alma-publicar-em-dia")
         req.setValue(String(Int(duracaoSeg.rounded())), forHTTPHeaderField: "x-alma-duracao-seg")
         if substituir && !agora { req.setValue("1", forHTTPHeaderField: "x-alma-substituir") }
@@ -1113,6 +1116,7 @@ struct AudioDoDiaAdminView: View {
     @State private var erroDeCarga: String?
 
     @State private var titulo = ""
+    @State private var subtitulo = ""
     @State private var publicarAgora = false
     @State private var dia = Date()
     @State private var enviando = false
@@ -1183,6 +1187,7 @@ struct AudioDoDiaAdminView: View {
                 if gravador.arquivo != nil && !gravador.gravando {
                     Section("Enviar") {
                         TextField("Título do áudio", text: $titulo)
+                        TextField("Subtítulo (embaixo de “Áudio do dia”)", text: $subtitulo)
                         Toggle("Publicar agora (troca o que está no ar)", isOn: $publicarAgora)
                         if !publicarAgora {
                             DatePicker("Agendar para", selection: $dia, in: Date()...,
@@ -1279,13 +1284,16 @@ struct AudioDoDiaAdminView: View {
         defer { enviando = false }
         let limpo = titulo.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            try await AudioDoDiaAdminAPI.enviar(arquivo: arquivo, titulo: limpo, dia: diaISO,
+            try await AudioDoDiaAdminAPI.enviar(arquivo: arquivo, titulo: limpo,
+                                                subtitulo: subtitulo.trimmingCharacters(in: .whitespacesAndNewlines),
+                                                dia: diaISO,
                                                 duracaoSeg: gravador.duracao,
                                                 agora: publicarAgora, substituir: substituir)
             aviso = publicarAgora ? "Publicado: “\(limpo)” está no ar."
                                   : "Agendado: “\(limpo)” para \(diaISO)."
             gravador.descartar()
             titulo = ""
+            subtitulo = ""
             await carregar()
         } catch let e as AudioDoDiaAdminAPI.Erro where e.ehConflito && !publicarAgora && !substituir {
             conflito = e.mensagem
