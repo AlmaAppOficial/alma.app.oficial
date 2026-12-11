@@ -175,7 +175,7 @@ struct PremiumWallView: View {
                                // Dizer o número é mais honesto e vende melhor
                                // que "completas": a pessoa sabe o tamanho do
                                // que está comprando.
-                               text: "Meditações do dia 4 ao 30 e os sons para dormir")
+                               text: "Meditações do dia 4 ao 30 e a biblioteca completa de sons") // 3.0: sons para dormir saíram
                     featureRow(icon: "chart.line.uptrend.xyaxis",
                                // [2026-08-06] Mantida — e conferida, porque
                                // nesta tela nenhuma linha passa sem conferência.

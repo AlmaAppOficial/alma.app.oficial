@@ -16,7 +16,7 @@ struct LoginView: View {
     let slides: [(icon: String, title: String, subtitle: String)] = [
         ("heart.fill",       "Bem-vindo à Alma",       "Seu espaço seguro para cuidar da saúde mental."),
         ("bubble.left.fill", "Fala com a Alma IA",     "Uma mentora empática disponível a qualquer hora."),
-        ("chart.bar.fill",   "Acompanhe seu humor",     "Descubra padrões e evolua dia após dia."),
+        ("leaf.fill",        "Práticas para o seu dia", "Meditações, sons e afirmações quando você precisar."), // 3.0: o humor saiu
     ]
 
     var body: some View {

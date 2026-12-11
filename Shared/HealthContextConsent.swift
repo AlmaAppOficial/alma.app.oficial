@@ -80,7 +80,10 @@ enum HealthConsentCategory: String, CaseIterable, Identifiable {
         switch self {
         // [2026-08-02] fitnessAndDiet e mood liberados: o módulo Corpo está
         // dentro do app e o humor passa a viajar como sinal traduzido.
-        case .movementAndSleep, .meditation, .fitnessAndDiet, .mood: return true
+        case .movementAndSleep, .meditation, .fitnessAndDiet: return true
+        // [11/12/2026, 3.0] O registro de humor saiu do app: a opção some da tela
+        // e nenhum sinal de humor vai mais para a Alma.
+        case .mood: return false
         // [2026-11-27] Ciclo e vícios liberados — ver os `case` acima.
         case .cycle, .addiction: return true
         }
